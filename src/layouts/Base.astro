@@ -15,7 +15,7 @@ import { absUrl } from '../lib/abs-url.ts';
  *                a page without an entry there (a question page) uses its title and description.
  *   ogImage      path under /public for a hand-made share image (overrides `share`)
  *   noindex      true for utility pages such as the styleguide
- *   home         true on the landing page: <title> is "site name — tagline"
+ *   home         true on the landing page: <title> is "site.homeTitle — site name"
  *   money        true on pages with date-dependent subsidy copy (home, /electric/,
  *                /act/): prints the date-state snapshot and loads its runtime once.
  *                See src/lib/site-state.ts
@@ -82,7 +82,7 @@ const card = shareCard(share, locale);
 const pagePath = Astro.url.pathname.slice(import.meta.env.BASE_URL.replace(/\/$/, '').length).replace(/^\/en(?=\/|$)/, '');
 
 const siteName = site.name[locale];
-const fullTitle = home ? `${siteName} — ${site.tagline[locale]}` : `${title} — ${siteName}`;
+const fullTitle = home ? `${site.homeTitle[locale]} — ${siteName}` : `${title} — ${siteName}`;
 const og = (alternates && ogText(pagePath, locale)) || { title: home ? fullTitle : title, description };
 const abs = (p: string) => absUrl(p, Astro.site);
 const canonical = abs(Astro.url.pathname);

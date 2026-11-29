@@ -43,11 +43,20 @@ function mainPathGases(cell: string, maskEn: string): string {
   if (!cell.startsWith(CO_SENTENCE)) throw new Error(`MaskTable: research/masks/VERIFIED.json's gases cell "${cell}" no longer starts with "${CO_SENTENCE}"; re-read it before printing it.`);
   return cell.slice(CO_SENTENCE.length);
 }
+// MERGE-RULINGS M48: the display name turns a name's last word " respirator" into " mask" for the
+// reader ("N95 mask", SPEC-GLOSSARY); the signed research file is not edited. This one line is the
+// whole mapping; questions.test.ts pins that it changes nothing else, and the row check below still
+// compares every name whole against the file.
+const maskName = (name: string): string => name.replace(/ respirator$/, ' mask');
+// Update 5 round 3 (SPEC-R3A B1, American English): the file's cells say "vapour(s)"; the copy says
+// "vapor(s)". This one line is the whole display mapping (the signed file is not edited); every cell is
+// still compared whole against the file through it, and questions.test.ts pins that it changes nothing else.
+const cellText = (cell: string): string => cell.replace(/\bvapour(s?)\b/g, 'vapor$1');
 const rows = source.map((src, i) => {
   const row = T.rows[i];
-  if (row.name.en !== src.maskEn) throw new Error(`MaskTable row ${i + 1}: the copy says "${row.name.en}", research/masks/VERIFIED.json says "${src.maskEn}".`);
+  if (row.name.en !== maskName(src.maskEn)) throw new Error(`MaskTable row ${i + 1}: the copy says "${row.name.en}", research/masks/VERIFIED.json says "${src.maskEn}" (printed as "${maskName(src.maskEn)}").`);
   for (const c of cols) {
-    const want = c === 'gases' ? mainPathGases(src.gases, src.maskEn) : src[c];
+    const want = cellText(c === 'gases' ? mainPathGases(src.gases, src.maskEn) : src[c]);
     if (row[c].en !== want) throw new Error(`MaskTable row ${i + 1} (${src.maskEn}), ${c}: the copy says "${row[c].en}", research/masks/VERIFIED.json says "${want}".`);
   }
   const basis = [...new Set(src.basis.match(/mask-[a-z0-9-]+/g) ?? [])];

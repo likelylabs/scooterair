@@ -4,8 +4,9 @@
  * shape, each written to stand alone for a reader who arrives from a LINE share:
  *
  *   the question (h1)  →  one picture  →  the answer in one sentence (large)  →  at most two
- *   more sentences and one quiet line  →  怎麼知道的？ (the sheet)  →  at most two more pictures
- *   →  the next question  →  the share block
+ *   more sentences and one quiet line  →  怎麼知道的？ (the sheet)  →  the words used on the page
+ *   (closed)  →  at most two more pictures  →  "What you can do now" (QAct)  →  the next
+ *   question  →  the share block (SPEC-PAGES §Q0.1, §Q0.3)
  *
  * Each page is its own component in src/components/pages/questions/ (QSmell, QBesideMe, …),
  * built from lane B's <Screen>, lane C's scenes and lane D's charts. Copy:
@@ -24,9 +25,11 @@ import QMyChild from '@/components/pages/questions/QMyChild.astro';
 import QRider from '@/components/pages/questions/QRider.astro';
 import QMask from '@/components/pages/questions/QMask.astro';
 import ShareBlock from '@/components/pages/questions/ShareBlock.astro';
-import WordHelp from '@/components/ui/WordHelp.astro';
-import type { WordId } from '@/i18n/ui';
-import { filler, nextQuestion, plain, slugs, type Slug } from '@/components/pages/questions/q';
+import QAct from '@/components/pages/questions/QAct.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { words as W, type WordId } from '@/i18n/ui';
+import home from '@/i18n/pages/home';
+import { filler, nextQuestion, questionMeta, slugs, type Slug } from '@/components/pages/questions/q';
 import { href, localeFromParam, localeStaticPaths } from '@/i18n';
 import { colon, typeset } from '@/i18n/ui';
 import questions from '@/i18n/pages/questions';
@@ -43,21 +46,40 @@ const f = filler(locale);
 const next = nextQuestion(slug, locale);
 const pages = { smell: QSmell, 'beside-me': QBesideMe, app: QApp, 'one-red-light': QOneRedLight, 'my-child': QMyChild, rider: QRider, mask: QMask } satisfies Record<Slug, unknown>;
 const Page = pages[slug];
-// the hard words each page uses, explained under its title (brief 6.6: gloss at first use)
-const pageWords: Record<Slug, WordId[]> = { smell: ['benzene', 'ppb'], 'beside-me': ['benzene', 'ppb', 'pm25', 'ug'], app: ['ppb', 'pm25'], 'one-red-light': ['pm25', 'ufp', 'ec'], 'my-child': ['pm25'], rider: ['pm25'], mask: ['benzene', 'ufp'] };
+// The hard words each page's visible screen text uses (not its sheets: a word used only in a
+// sheet is glossed where it is used), in a closed fold after the answer screen, so the answer's
+// headline is in the first window (SPEC-PAGES §Q0.1). Site check 34 holds each list to the
+// page's visible text; where they disagree, the check wins: the rider page's chart prints µg/m³,
+// so it lists 'ug' beside §Q0.1's 'pm25'; the app page's screens (§Q7) use none of the words (PM2.5
+// is only in its sheet), so it has no words line.
+const pageWords: Record<Slug, WordId[]> = { smell: ['benzene', 'ppb'], 'one-red-light': ['pm25'], 'my-child': ['pm25'], 'beside-me': ['pm25', 'benzene'], mask: ['benzene', 'ufp', 'pm25'], rider: ['pm25', 'ug'], app: [] };
+const sep = locale === 'en' ? '. ' : '。';
+const end = locale === 'en' ? '.' : '。';
+// the title and description (also og:description and twitter:description) of SPEC-PAGES §Q0.5;
+// a redirect that lands here previews with the same two (questionMeta, layouts/Redirect.astro)
+const { title, description } = questionMeta(slug, locale);
+// the share text (§Q0.4); the one-red-light page adds home screen 8's four-a-day line, as its index card does
+const shareText = f(item.share[locale]) + (slug === 'one-red-light' ? (locale === 'en' ? ' ' : '') + home.s7.body[4][locale] : '');
 ---
 
-<Base locale={locale} title={typeset(plain(item.q[locale]), locale)} description={f(item.card[locale])} share={slug}>
+<Base locale={locale} title={title} description={description} share={slug}>
   <div class="qp">
     <header class="qp-head">
       <a class="qp-back" href={href('/questions/', locale)}><svg class="qp-back__arrow" viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12H5M11 6l-6 6 6 6" /></svg>{P.back[locale]}</a>
       <h1 class="qp-q"><span class="vh">{P.questionLabel[locale]}{colon(locale)}</span><Phrased text={typeset(item.q[locale], locale)} locale={locale} /></h1>
-      <WordHelp locale={locale} words={pageWords[slug]} />
     </header>
 
-    <Page locale={locale} next={next} />
+    <Page locale={locale} next={next}>
+      {pageWords[slug].length > 0 && (
+        <details class="qp-words" slot="words" data-words={pageWords[slug].join(' ')}>
+          <summary><span>{W.label[locale]}</span><Icon name="chevron-down" size="1.25rem" /></summary>
+          <p>{pageWords[slug].map((w) => typeset(W[w][locale], locale)).join(sep)}{end}</p>
+        </details>
+      )}
+      <QAct slot="act" locale={locale} slug={slug} />
+    </Page>
 
-    <ShareBlock locale={locale} id={slug} />
+    <ShareBlock locale={locale} id={slug} text={shareText} title={title} />
   </div>
 </Base>
 
@@ -88,10 +110,12 @@ const pageWords: Record<Slug, WordId[]> = { smell: ['benzene', 'ppb'], 'beside-m
   .qp-back:hover {
     text-decoration: underline;
   }
+  /* the question is at least as large as the answer's headline under it (Screen
+     .screen__headline: the same size rule), at every text size (SPEC-PAGES §Q0.2) */
   .qp-q {
     margin: 0;
     font-family: var(--font-heading);
-    font-size: var(--fs-md);
+    font-size: clamp(1.375rem, 6.9vw, var(--fs-headline));
     font-weight: var(--fw-black);
     line-height: 1.3;
     letter-spacing: 0;
@@ -107,6 +131,47 @@ const pageWords: Record<Slug, WordId[]> = { smell: ['benzene', 'ppb'], 'beside-m
     border-radius: 50%;
     background: var(--signal-red);
     vertical-align: 0.05em;
+  }
+
+  /* the words used on the page: closed, after the answer screen, in the page's column */
+  .qp-words {
+    box-sizing: border-box;
+    inline-size: min(100% - 2 * var(--gutter), var(--screen-max));
+    margin: var(--sp-4) auto 0;
+    border-block: 1px solid var(--line);
+  }
+  .qp-words summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    min-block-size: var(--tap);
+    font-size: var(--fs-base);
+    font-weight: var(--fw-bold);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .qp-words summary::-webkit-details-marker {
+    display: none;
+  }
+  .qp-words summary :global(svg) {
+    flex: none;
+    transition: transform 0.15s;
+  }
+  .qp-words[open] summary :global(svg) {
+    transform: rotate(180deg);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .qp-words summary :global(svg) {
+      transition: none;
+    }
+  }
+  .qp-words p {
+    margin: 0 0 var(--sp-3);
+    max-inline-size: 40rem;
+    font-size: var(--fs-base);
+    line-height: var(--lh-read);
+    color: var(--ink-2);
   }
 
   /* pictures that are not drawings (a chart, a table, the smell strip): keep the page's gutter
@@ -154,9 +219,6 @@ const pageWords: Record<Slug, WordId[]> = { smell: ['benzene', 'ppb'], 'beside-m
   @media (min-width: 43em) {
     .qp-head {
       padding-block: var(--sp-5) 0;
-    }
-    .qp-q {
-      font-size: 1.5rem;
     }
     .qp :global(.q-plate) {
       padding: 0;

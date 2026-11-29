@@ -7,7 +7,7 @@
  *   mode="flow"  boxes joined by arrows and NO operator signs, where it does not (the kerb
  *                estimate is a simulation, not a multiplication)
  *
- * The result is in a dashed ochre box with the 推估 chip when it is an estimate, in a solid ink
+ * The result is in a solid ochre box on the wash with the 推估 chip when it is an estimate, in a solid ink
  * box with its chip otherwise. Stacked on a phone, left to right in a wide container.
  *
  * Use a preset, so no number is typed in a page (all read src/data/estimate.ts):
@@ -40,4 +40,5 @@ const { id, class: cls, ...props } = Astro.props;
 if (!props.steps?.length || !props.result?.value) throw new Error('WorkingSum: needs at least one step and a result.');
 ---
 
-<div id={id} class:list={['hc', 'hc-working', cls]} data-chart="working" role="group" aria-label={props.title ?? workingSumTitle(props.locale)} set:html={renderWorkingSum(props as WorkingSumProps)} />
+{/* data-sum-lines: the lines of a sum (MERGE-RULINGS M33: the site check on sentences skips them by this attribute) */}
+<div id={id} class:list={['hc', 'hc-working', cls]} data-chart="working" data-sum-lines role="group" aria-label={props.title ?? workingSumTitle(props.locale)} set:html={renderWorkingSum(props as WorkingSumProps)} />

@@ -38,9 +38,10 @@ const glue = (s: string) => /^[，。、；：,.;:)）」’”]+/.exec(s)?.[0] 
 
 <Tag class={cls}>{parts.map((p, i) => {
   if (i % 2 === 0) return i > 0 ? p.slice(glue(p).length) : p;
+  // the punctuation after the figure goes inside the control, before its chip: the chip and the arrow
+  // then follow the sentence's own full stop, never stand inside it (r3b finding 80)
   const after = glue(parts[i + 1] ?? '');
-  const value = <EstimateValue locale={locale} slotId={slots[p]} value={simRange(slots[p])} anchor={simRange(slots[p]).anchor ?? 'simulation'} sheet={sheet} />;
-  return after ? <span class="sim-text__glue">{value}{after}</span> : value;
+  return <EstimateValue locale={locale} slotId={slots[p]} value={simRange(slots[p])} anchor={simRange(slots[p]).anchor ?? 'simulation'} sheet={sheet} after={after} />;
 })}</Tag>
 
 <style>

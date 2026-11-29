@@ -3,10 +3,15 @@ import { absUrl } from '../../../lib/abs-url.ts';
 /**
  * /print/poster/ — 校門口海報 / the school-gate poster (brief 7.9), one A4 page per language.
  *
- * G4 at the dozen scenario; the poster's headline; three lines with no number (what you smell is
- * not benzene, but benzene comes with it; home screen 2's first line; no smell does not mean clean
- * air, with the older-scooters caveat), under one 推估 chip; the mask line; the sentence a reader should repeat; a QR code to the home page (drawn at build
- * time by components/pages/action/qr.ts, with the address printed beside it); one request.
+ * Top to bottom (SPEC-HOME §E1): kicker; the poster's headline; G4 at the dozen scenario, the
+ * full text width, its height fitted to the space left; the engine request as a bold band (the
+ * second-largest text on the page); three lines with no number (what you smell is not benzene,
+ * but benzene comes with it; home screen 2's first line; no smell does not mean clean air, with
+ * the older-scooters caveat), under one 推估 chip; the poster's mask and stand-back line
+ * (`poster.tip`); the sentence a reader should repeat; a QR code to the home page (drawn at build
+ * time by components/pages/action/qr.ts, with the address printed beside it).
+ * scripts/check-site.mjs checks, in print media, that the sheet does not overflow its A4 box and
+ * that the engine band sits inside it.
  * Light tokens on paper and no site chrome (PrintPage). On screen a small toolbar sits above
  * the sheet; in print only the sheet prints.
  *
@@ -31,9 +36,10 @@ const h = localize(home, locale);
 const target = absUrl(href('/', locale), Astro.site);
 const shortUrl = target.replace(/^https?:\/\//, '').replace(/\/$/, '');
 const qr = qrSvg(target, fill(p.qrAlt, { url: shortUrl }));
+// the link preview is the sober brief card, never home's joke card: a notice board is no place for the joke (SPEC-HERO §2.2)
 ---
 
-<PrintPage locale={locale} title={p.metaTitle} description={p.metaDescription} share="how-much">
+<PrintPage locale={locale} title={p.metaTitle} description={p.metaDescription} share="brief">
   <div class="toolbar">
     <p>{p.screenNote}</p>
     <div class="toolbar__row">
@@ -48,6 +54,12 @@ const qr = qrSvg(target, fill(p.qrAlt, { url: shortUrl }));
       <h1 id="poster-t" class="poster__title"><Phrased text={p.title} /></h1>
     </header>
 
+    <div class="poster__pic" data-fit>
+      <Picture locale={locale} kind="kerb" scenario="dozen" />
+    </div>
+
+    <p class="poster__engine" data-poster-engine>{p.engine}</p>
+
     <div class="poster__numbers">
       <p class="poster__line poster__line--lead">{p.smell}</p>
       <p class="poster__line">{h.s2.body[0]}</p>
@@ -55,11 +67,7 @@ const qr = qrSvg(target, fill(p.qrAlt, { url: shortUrl }));
       <KindChip locale={locale} kind="estimate" />
     </div>
 
-    <div class="poster__pic" data-fit>
-      <Picture locale={locale} kind="kerb" scenario="dozen" />
-    </div>
-
-    <p class="poster__mask">{t.walk.mask}</p>
+    <p class="poster__mask">{p.tip}</p>
     <p class="poster__sentence">{site.sentence[locale]}</p>
 
     <footer class="poster__foot">
@@ -68,10 +76,9 @@ const qr = qrSvg(target, fill(p.qrAlt, { url: shortUrl }));
         <div class="poster__qrtext">
           <p class="poster__qrlabel">{p.qr}</p>
           <p class="poster__url">{shortUrl}</p>
-          <p class="poster__site"><b>{site.name[locale]}</b> · {site.tagline[locale]}</p>
+          <p class="poster__site"><b>{site.name[locale]}</b>{(locale === 'en' ? ' · ' : '‧')}{site.tagline[locale]}</p>
         </div>
       </div>
-      <p class="poster__engine">{p.engine}</p>
     </footer>
   </article>
 </PrintPage>
@@ -232,48 +239,87 @@ const qr = qrSvg(target, fill(p.qrAlt, { url: shortUrl }));
     overflow-wrap: anywhere;
     color: var(--ink-2);
   }
-  .poster__site,
-  .poster__engine {
+  .poster__site {
     font-size: var(--fs-sm);
     color: var(--ink-2);
+  }
+  /* the request: a bold band right under the picture, the size of the tailpipe sentence */
+  .poster__engine {
+    padding: 10px 14px;
+    border-radius: 6px;
+    background: var(--ink);
+    color: #fff;
+    font-family: var(--font-heading);
+    font-weight: var(--fw-black);
+    font-size: clamp(1.125rem, 3.6vw, 1.5rem);
+    line-height: 1.4;
+    text-wrap: pretty;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   @media print {
     .toolbar {
       display: none !important;
     }
+    /* one A4 page with 8 mm or more of white round the text: a column whose picture takes the
+       height the words leave (the drawing keeps its shape inside that box) */
     .poster {
+      display: flex;
+      flex-direction: column;
       inline-size: 210mm;
       block-size: 297mm;
       margin: 0;
-      padding: 12mm 14mm 10mm;
-      gap: 4.5mm;
+      padding: 10mm 12mm 9mm;
+      gap: 4mm;
       box-shadow: none;
       overflow: hidden;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
+    .poster > * {
+      flex: none;
+    }
     .poster__title {
-      font-size: 30pt;
+      font-size: 28pt;
     }
     .poster__title:lang(en) {
-      font-size: 26pt;
+      font-size: 24pt;
     }
     :global(html:lang(en)) {
       font-size: 92%;
     }
-    .poster__pic {
-      --fit-h: 92mm;
-    }
-    .poster:lang(en) .poster__pic {
-      --fit-h: 82mm;
+    /* the picture box takes what is left; the drawing is as wide as the text unless that would
+       make it taller than the box (its shape, --ar, is read from the svg's viewBox) */
+    .poster .poster__pic {
+      flex: 1 1 0;
+      min-block-size: 30mm;
+      container-type: size;
+      overflow: hidden;
     }
     [data-fit] :global(.scene) {
-      inline-size: min(100%, calc(var(--fit-h) * var(--ar, 1.3)));
+      inline-size: min(100%, calc((100cqh - var(--pic-words, 12mm)) * var(--ar, 1.3)));
       margin-inline: auto;
     }
+    /* the illustration tag runs the full text width under the drawing (centred on it), so it
+       stays one line however narrow the height makes the drawing */
+    [data-fit] :global([data-illustration-tag]) {
+      inline-size: 186mm; /* the A4 text width: 210 mm less the 12 mm margins */
+      margin-inline-start: calc((100% - 186mm) / 2);
+      text-align: center;
+    }
+    .poster__engine,
     .poster__sentence {
       font-size: 15pt;
+    }
+    /* English runs longer: the two bands a little smaller, so the picture keeps its room */
+    .poster:lang(en) .poster__engine,
+    .poster:lang(en) .poster__sentence {
+      font-size: 13pt;
+      line-height: 1.35;
+    }
+    .poster:lang(en) .poster__line {
+      line-height: 1.4;
     }
     .poster__code {
       inline-size: 30mm;

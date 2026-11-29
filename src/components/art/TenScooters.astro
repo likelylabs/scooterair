@@ -4,7 +4,9 @@
  *
  * Ten small scooters in two rows of five. Nine leave a small puff of fume. One, with no
  * rider on it (nobody is blamed), leaves a big cloud, drawn darker than the small puffs, and is
- * named in words right above it (該修的那一輛), so the cloud is not read as its neighbour's. The cloud is drawn so its area is the
+ * named in words right above it (該修的那一輛), with a short line from the words to its tailpipe.
+ * It stands at the far left of the front row, so its cloud (the exhaust drifts left) spreads into
+ * open space the picture leaves for it and covers no other scooter (x-layout-1). The cloud is drawn so its area is the
  * share of all the fume in the picture that the highest tenth of inspection readings hold of
  * all the carbon monoxide: est.inspect.top10share (middle of the range), about a third. The
  * size is worked out here, never typed. This picture leaves the street's own air out, so that
@@ -28,9 +30,10 @@ import { art, fill } from '@/i18n/art';
 import { est } from '@/data/estimate';
 import SceneFrame from './SceneFrame.astro';
 import SceneLabel from './SceneLabel.astro';
-import { air, type Box } from './air';
+import { air, unitsPerPx, type Box } from './air';
 import { artId, scooter } from './parts';
 import { pickSources, put, tailOf, type Placed } from './kit';
+import { leader } from './scene';
 
 interface Props {
   locale: Locale;
@@ -42,10 +45,11 @@ interface Props {
 const { locale, fixed = false, tag = false, id, class: cls } = Astro.props;
 
 const TOTAL = 10;
-const VB: Box = { x: 0, y: -700, w: 1310, h: 870 };
+// open space on the left for the one cloud, so it is not clipped
+const VB: Box = { x: -310, y: -700, w: 1520, h: 870 };
 const rows = [-400, 0]; // ground line of the back and the front row
-const pack: Placed[] = rows.flatMap((ground) => Array.from({ length: 5 }, (_, i) => ({ x: 118 + i * 243, lift: -ground, s: 1, row: 1 as const })));
-const BIG = 8; // the one that needs repair: front row, fourth along, so its cloud lies over the row
+const pack: Placed[] = rows.flatMap((ground) => Array.from({ length: 5 }, (_, i) => ({ x: 118 + i * 226, lift: -ground, s: 1, row: 1 as const })));
+const BIG = 5; // the one that needs repair: front row, far left, so its cloud lies over no other scooter
 
 // How big the cloud is: the nine small puffs are each drawn at scale SMALL. The one's cloud is the
 // same puff scaled up by `boost`, so its area is boost² times one small puff. It holds the share of
@@ -71,11 +75,12 @@ const a = air({
   ],
 });
 const mouth = tail(pack[BIG]);
+const LBL = { x: pack[BIG].x + 92, y: -176 }; // the words, centred right above the scooter
 const isBig = (k: number) => k === TOTAL;
 const one = (i: number) => pickSources(a.cores, (k) => k === i) + pickSources(a.marks, (k) => k === i);
-const ground = rows.map((y) => `<path class="a-line" stroke-width="3" d="M40,${y}H${VB.w - 40}"/>`).join('');
+const ground = rows.map((y) => `<path class="a-line" stroke-width="3" d="M${VB.x + 40},${y}H${VB.x + VB.w - 40}"/>`).join('');
 const scene = [
-  `<rect class="a-plane" x="0" y="${VB.y}" width="${VB.w}" height="${VB.h}"/>`,
+  `<rect class="a-plane" x="${VB.x}" y="${VB.y}" width="${VB.w}" height="${VB.h}"/>`,
   a.defs + ground,
   // drawn three times over, so the one cloud is clearly darker as well as bigger than the small puffs
   `<g class="ten-big" style="transform-origin:${mouth.x}px ${mouth.y + 20}px">${pickSources(a.cores, isBig).repeat(3)}</g>`,
@@ -84,6 +89,8 @@ const scene = [
   pack.map((q, i) => put(q.x, -q.lift, scooter({ kind: 'gas', rider: i !== BIG }), { cls: 'a-figure' })).join(''),
   // the big cloud's wisps lie over the scooters it reaches
   `<g class="ten-big ten-big--marks" style="transform-origin:${mouth.x}px ${mouth.y + 20}px">${pickSources(a.marks, isBig)}</g>`,
+  // a short line from its words down to its tailpipe (gone with the words once it is fixed)
+  `<g class="ten-lead">${leader(LBL.x - 30, LBL.y + 6, mouth.x + 2, mouth.y - 10, unitsPerPx(VB.w))}</g>`,
 ].join('');
 const alt =
   fill(art.ten.alt, locale, { total: TOTAL, rest: TOTAL - 1, share: sharePct, fix: art.ten.fix[locale] }) + (locale === 'en' ? ' ' : '') + art.alt2.plain[locale];
@@ -92,5 +99,5 @@ const alt =
 <SceneFrame locale={locale} box={VB} alt={alt} tag={tag} id={id} class={['scene--ten', cls].filter(Boolean).join(' ')} data-fixed={fixed ? '' : undefined} data-share={sharePct}>
   <Fragment set:html={scene} />
   {/* the one to fix is named in words right above it, so its cloud is not taken for its neighbour's; gone once fixed */}
-  <SceneLabel slot="labels" box={VB} x={pack[BIG].x + 92} y={-176} anchor="center bottom" max={46} plate class="ten-label">{art.ten.label[locale]}</SceneLabel>
+  <SceneLabel slot="labels" box={VB} x={LBL.x} y={LBL.y} anchor="center bottom" max={46} plate class="ten-label">{art.ten.label[locale]}</SceneLabel>
 </SceneFrame>

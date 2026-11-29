@@ -7,6 +7,7 @@
 // when the browser is idle, and run for every change of the answers.
 
 import { formatDate, moneyState, todayInTaipei, type MoneySnapshot } from '../../../lib/site-state.ts';
+import { singularOne } from '../../../i18n/pages/_copy.ts';
 import type { JurisdictionId } from '../../../data/econ/types.ts';
 import type { Answers, Lever, Rendered, RenderCtx } from './model.ts';
 
@@ -16,7 +17,12 @@ interface Cfg {
   flags: Record<string, string[]>;
   remote: Record<string, string>;
   cityNames: Record<string, string>;
-  cityNotes: Record<string, { note: string; links: { label: string; url: string }[] }>;
+  /**
+   * `phones`: built at build time from src/data (SPEC-FACTS rules 9, 10), as HTML for the checklist
+   * (the county's phone lines as tel: links, or its no-line fact). The #status note adds neither:
+   * the county's status note already gives its phones, or says its page lists no subsidy line.
+   */
+  cityNotes: Record<string, { note: string; links: { label: string; url: string }[]; phones: string }>;
   links: RenderCtx['links'];
   tableLabel: string;
   statusWords: Record<string, string>;
@@ -34,7 +40,6 @@ interface Cfg {
     noCity: string;
     statusNote: string;
     officialLinks: string;
-    announce: string;
     barEmpty: string;
     barFix: string;
   };
@@ -48,7 +53,7 @@ const cfgEl = document.getElementById('el-calc-data');
 const cfg: Cfg | null = cfgEl?.textContent ? JSON.parse(cfgEl.textContent) : null;
 const form = document.querySelector<HTMLFormElement>('[data-el-calc] form');
 const city = document.querySelector<HTMLSelectElement>('#el-city');
-const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (m, k: string) => (k in v ? String(v[k]) : m));
+const fill = (s: string, v: Record<string, string | number>) => singularOne(s.replace(/\{(\w+)\}/g, (m, k: string) => (k in v ? String(v[k]) : m)));
 
 function snapshot(): MoneySnapshot | null {
   const el = document.querySelector('script[data-money-snapshot]');
@@ -140,7 +145,7 @@ function syncForm() {
         const q = document.createElement('p');
         q.append(cfg.text.officialLinks + ' ');
         n.links.forEach((l, i) => {
-          if (i) q.append(' · ');
+          if (i) q.append((cfg.locale === 'en' ? ' · ' : '‧'));
           const a = document.createElement('a');
           a.href = l.url;
           a.rel = 'noopener';
@@ -152,6 +157,21 @@ function syncForm() {
       }
     }
   }
+  // the checklist's step 2 follows the chosen place: its official page and its phone lines (§12.3)
+  const n = id ? cfg.cityNotes[id] : null;
+  const link = document.querySelector<HTMLElement>('[data-el-checklist-link]');
+  const first = n?.links[0];
+  if (link && n && first) {
+    link.replaceChildren(`${(link.dataset.template ?? '').replace('{county}', cfg.cityNames[id!] ?? '')}`);
+    const a = document.createElement('a');
+    a.href = first.url;
+    a.rel = 'noopener';
+    a.target = '_blank';
+    a.textContent = first.label;
+    link.append(a);
+  }
+  const phones = document.querySelector<HTMLElement>('[data-el-checklist-phones]');
+  if (phones && n) phones.innerHTML = n.phones;
 }
 
 function answers(): Answers | null {
@@ -221,7 +241,7 @@ function renderLevers(levers: Lever[], cityName: string) {
       const v = document.createElement('span');
       v.className = 'el-lever__amt';
       const money = (n: number) => {
-        const v = new Intl.NumberFormat(cfg.locale === 'en' ? 'en-GB' : 'zh-TW').format(Math.round(n));
+        const v = new Intl.NumberFormat(cfg.locale === 'en' ? 'en-US' : 'zh-TW').format(Math.round(n));
         return cfg.locale === 'en' ? `NT$${v}` : `${v}\u00a0元`;
       };
       v.textContent = l.key === 'plan' ? fill(cfg.text.leverPlanNote, { amount: money(l.monthly ?? 0) }) : fill(cfg.text.worth, { amount: money(l.amount) });
@@ -329,6 +349,8 @@ function restoreUrl() {
   const q = new URLSearchParams(location.search);
   // ?county= from the home page and from this page; ?city= from links made before the redesign
   const id = q.get('county') ?? q.get('city');
+  // answers carried in from the opening or the home page say so beside their questions (§9.2)
+  if (q.get('county') && (q.get('scrap') || q.get('km'))) document.querySelectorAll<HTMLElement>('[data-el-carried]').forEach((el) => (el.hidden = false));
   if (id && cfg?.cityNames[id]) {
     city.value = id;
     city.dispatchEvent(new Event('change', { bubbles: true }));
@@ -352,6 +374,8 @@ function restoreUrl() {
   set('#el-ev', q.get('ev'));
   set('#el-gas', q.get('gas'));
   const flags = new Set((q.get('flags') ?? '').split(','));
+  // SPEC-MONEY §10.5: ?foreign=1 (and only that value) ticks the foreign-national box
+  if (q.get('foreign') === '1') flags.add('foreignNational');
   form.querySelectorAll<HTMLInputElement>('input[data-el-flag]').forEach((c) => (c.checked = flags.has(c.dataset.elFlag!)));
   form.querySelector('#el-km')?.dispatchEvent(new Event('input', { bubbles: true }));
 }
@@ -364,10 +388,14 @@ const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => set
 
 let seq = 0;
 let lastDate = '';
+// the spoken line is said only after the reader changes something, never on first load (§9.7)
+let changed = false;
 async function run(): Promise<void> {
   if (!cfg || !live || !section) return;
   const a = answers();
-  saveUrl();
+  // the address changes only after the reader changes something: a first load keeps the address it
+  // came with (r3b finding 96)
+  if (changed) saveUrl();
   if (!a) {
     seq++;
     live.hidden = true;
@@ -412,10 +440,9 @@ async function run(): Promise<void> {
     if (placeholder) placeholder.hidden = true;
     dayCounts(live);
     section.removeAttribute('aria-busy');
-    // one line that a screen reader always hears, and the same answer in the bar
-    const head = `${r.title} ${r.prefix && r.prefix !== 'NT$' ? r.prefix : r.prefix === 'NT$' ? 'NT$' : ''}${r.value}${r.unit ? ` ${r.unit}` : ''}`.replace(/[ \t\n]+/g, ' ').trim();
-    if (status) status.textContent = r.spoken || fill(cfg.text.announce, { title: r.title, value: head.slice(r.title.length).trim() });
-    setBar(r.short || head, true);
+    // a screen reader hears the answer after a change (the region is visually hidden); the bar shows it
+    if (status) status.textContent = changed ? r.spoken : '';
+    setBar(r.short, true);
     // the levers (#closer) take a few more engine runs: when the browser is free
     idle(() => {
       if (mine !== seq) return;
@@ -452,6 +479,7 @@ if (form && cfg) {
   });
   form.addEventListener('change', (ev) => {
     const t = ev.target as HTMLElement;
+    if (ev.isTrusted) changed = true;
     if (t === cityQ) return;
     // changing what kind of scooter resets a hand-picked model
     if (t.matches('input[name="el-plate"], input[name="el-power"], input[name="el-charge"]')) {
@@ -462,6 +490,7 @@ if (form && cfg) {
     schedule(50);
   });
   form.addEventListener('input', (ev) => {
+    if (ev.isTrusted) changed = true;
     if ((ev.target as HTMLElement).matches('#el-km, #el-age')) schedule(300);
   });
   city?.addEventListener('change', () => {
@@ -475,11 +504,16 @@ if (form && cfg) {
   // the opening above (ElectricOpening): a change there is the same answer here. The first state
   // came from the address, which restoreUrl() has already read, so only the reader's changes count.
   document.addEventListener('el:open', (ev) => {
-    const o = (ev as CustomEvent<{ county: string; scrap: 'yes' | 'no'; km: number; charge: 'yes' | 'no'; initial?: boolean }>).detail;
-    if (!o || o.initial || !city) return;
+    const o = (ev as CustomEvent<{ county: string; scrap: 'yes' | 'no'; km: number; charge: 'yes' | 'no'; initial?: boolean; fromHome?: boolean; ev?: string }>).detail;
+    if (!o || !city) return;
+    // the questions the opening answered say so (「已從上面帶入」)
+    if (!o.initial || o.fromHome) document.querySelectorAll<HTMLElement>('[data-el-carried]').forEach((el) => (el.hidden = false));
+    if (o.initial) return;
+    changed = true;
     if (city.value !== o.county && cfg.cityNames[o.county]) {
       city.value = o.county;
-      syncForm();
+      // the status banner and the timeline follow the same county
+      city.dispatchEvent(new Event('change', { bubbles: true }));
     }
     setRadio('el-scrap', o.scrap);
     setRadio('el-charge', o.charge);
@@ -490,8 +524,28 @@ if (form && cfg) {
       km.value = String(o.km);
       km.dispatchEvent(new Event('input', { bubbles: true }));
     }
+    // the five-year pick of "Ways to pay less": that scooter and plan, chosen
+    const evSel = form.querySelector<HTMLSelectElement>('#el-ev');
+    if (evSel && o.ev && [...evSel.options].some((x) => x.value === o.ev)) evSel.value = o.ev;
     syncForm();
     schedule(150);
+  });
+  // the buttons under card 3 of a result: switch the charging answer, or use the five-year pick
+  document.addEventListener('click', (ev) => {
+    const b = (ev.target as Element | null)?.closest<HTMLButtonElement>('[data-money-act]');
+    if (!b || b.closest('[data-op]') || !b.dataset.value) return;
+    changed = true;
+    if (b.dataset.moneyAct === 'charge') {
+      setRadio('el-charge', b.dataset.value);
+      setRadio('el-power', b.dataset.value === 'yes' ? 'home' : 'subscription');
+      const evSel = form.querySelector<HTMLSelectElement>('#el-ev');
+      if (evSel) evSel.value = '';
+    } else if (b.dataset.moneyAct === 'ev') {
+      const evSel = form.querySelector<HTMLSelectElement>('#el-ev');
+      if (evSel && [...evSel.options].some((x) => x.value === b.dataset.value)) evSel.value = b.dataset.value;
+    }
+    syncForm();
+    void schedule(0).then(() => document.getElementById('result')?.scrollIntoView({ behavior: 'instant' as ScrollBehavior, block: 'start' }));
   });
   // a tab left open across midnight on 31 December must not keep yesterday's answer
   document.addEventListener('visibilitychange', () => {

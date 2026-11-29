@@ -1,0 +1,163 @@
+---
+/**
+ * TurnBoxSide — G3 on the home page (screen 3): the scooter turn box from the side, at the curb
+ * (Update 5). The same kit and the same low view as the curb pictures of screens 6 and 7, so the
+ * reader sees the people, the tailpipes and the fume between them as they would standing there.
+ *
+ * Left to right on one ground line: the curb, where an older woman, an adult with a stroller and
+ * a schoolchild in a yellow cap wait at the crosswalk's edge; the crosswalk, its stripes painted on
+ * the road; a small unpainted gap; the painted turn box with four scooters in it (two rows), tails
+ * toward the crosswalk. Their tailpipes are at knee height; the fume leaves them low and reaches
+ * the people on the curb (air.ts: the puff at each tailpipe and the plume of the dozen case).
+ *
+ * In the top corner, the inset of the old plan: one scooter from the side, its tailpipe under a
+ * thin solid one-meter line, with 「排氣管約 {cm} 公分」 at the pipe.
+ *
+ * Words on the picture, each with a short pointer line from the word's edge into the thing it
+ * names: 等過馬路的人 / People waiting to cross, 機車排的氣 / Scooter exhaust, 斑馬線 / Crosswalk,
+ * 「{cm} 公分以上」 at the gap, 待轉區 / Scooter turn box. Literal drawing only: no arrows, dots or
+ * numbered pins (the owner's rule).
+ *
+ * Both numbers come from the registry:
+ *   gap     `marking-rules-turn-box` → 50 公分以上
+ *   height  `iot-exhaust-height-assumption` → 排氣管約 50 公分
+ *
+ * Props
+ *   locale  Locale
+ *   tag     false (default; <Screen illustration> prints it) | 'street'
+ *   id, class
+ *
+ *   <TurnBoxSide slot="picture" locale={locale} />
+ */
+import '@/styles/art.css';
+import type { Locale } from '@/i18n';
+import { art, fill } from '@/i18n/art';
+import { est } from '@/data/estimate';
+import { fact } from '@/data/facts';
+import SceneFrame from './SceneFrame.astro';
+import SceneLabel from './SceneLabel.astro';
+import { air, unitsPerPx, type Box } from './air';
+import { AIR_EXTRA } from './air-slots';
+import { TAILPIPE, artId, person, scooter } from './parts';
+import { placed, put, shopfronts, tailOf, type Placed } from './kit';
+import { leader, sceneAlt } from './scene';
+
+interface Props {
+  locale: Locale;
+  tag?: false | 'street';
+  id?: string;
+  class?: string;
+}
+const { locale, tag = false, id, class: cls } = Astro.props;
+
+const cm = (factId: string, key: string): number => {
+  const v = (fact(factId as Parameters<typeof fact>[0]).data as Record<string, { value: number; unit: string }>)[key];
+  if (!v || v.unit !== 'metres') throw new Error(`TurnBoxSide: ${factId}.${key} is not a length in metres`);
+  return Math.round(v.value * 100);
+};
+const gapCm = cm('marking-rules-turn-box', 'turnBoxGap');
+const gapLabel = fill(art.plan3.gap, locale, { cm: gapCm });
+const heightLabel = fill(art.plan3.height, locale, { cm: cm('iot-exhaust-height-assumption', 'exhaustHeight') });
+
+// one unit is about a centimetre (a scooter is 184 long): the gap is drawn its own size
+// tall enough that the words have room to grow with 字大 (特大, English) without covering a face
+const VB: Box = { x: -10, y: -500, w: 800, h: 680 };
+const upp = unitsPerPx(VB.w);
+const KERB = 226; // the curb's edge: the crosswalk starts here
+const CROSS = { x0: KERB + 10, x1: KERB + 120 };
+const BOX = { x0: CROSS.x1 + gapCm, x1: 780 }; // the turn box's rear line, the gap's own width from the crosswalk
+const BAND = 58; // the road surface in front of the ground line, where the paint is seen
+const people = { elder: 26, parent: 80, child: 196 };
+// four scooters in the box, tails toward the crosswalk: a front row and a row behind it
+const front: Placed[] = [
+  { x: BOX.x0 + 16, lift: 0, s: 1, row: 1 },
+  { x: BOX.x0 + 206, lift: 0, s: 1, row: 1 },
+];
+const behind: Placed[] = [
+  { x: BOX.x0 + 92, lift: 30, s: 0.88, row: 2 },
+  { x: BOX.x0 + 270, lift: 30, s: 0.88, row: 2 },
+];
+
+const a = air({
+  frame: VB,
+  seed: 21,
+  id: artId('air'),
+  scenario: 'dozen',
+  extra: AIR_EXTRA,
+  // the plume from the nearest tailpipe across the gap and the crosswalk to the people on the curb
+  kerb: { x0: 4, x1: KERB + 6, sourceX: tailOf(front[0]).x },
+  tailpipes: [...behind.map(tailOf), ...front.map(tailOf)],
+});
+
+const stripes = Array.from({ length: 4 }, (_, i) => {
+  const x = CROSS.x0 + 6 + i * 28;
+  return `M${x},4L${x + 16},4L${x + 6},${BAND - 4}L${x - 10},${BAND - 4}Z`;
+}).join('');
+const street = [
+  shopfronts({ x0: VB.x - 4, x1: VB.x + VB.w + 4, base: 0, top: VB.y, bay: 210, shift: 40 }),
+  // the road surface, then the curb the people stand on
+  `<rect class="a-road" x="${KERB - 6}" y="0" width="${VB.x + VB.w - KERB + 10}" height="${VB.y + VB.h + 4}"/>`,
+  `<path class="a-kerb" d="M${VB.x - 4},-1H${KERB}V${BAND}H${VB.x - 4}Z"/>`,
+  `<path class="a-line" d="M${KERB},0H${VB.x + VB.w + 4}"/>`,
+  // paint on the road: the crosswalk's stripes and the turn box's outline (the gap between them unpainted)
+  `<path class="a-paint" d="${stripes}"/>`,
+  `<path class="plan3-box" d="M${BOX.x0},6H${BOX.x1 + 20}M${BOX.x0},6V${BAND - 6}H${BOX.x1 + 20}"/>`,
+].join('');
+const rows = behind.map((q) => placed(q, 'gas')).join('') + front.map((q) => placed(q, 'gas', { cls: 'a-figure' })).join('');
+const folk = [
+  put(people.elder, 0, person('elder-woman'), { cls: 'a-figure' }),
+  put(people.parent, 0, person('stroller'), { cls: 'a-figure' }),
+  put(people.child, 0, person('schoolchild'), { cls: 'a-figure' }),
+].join('');
+
+// the inset: one scooter from the side, its tailpipe under a thin solid one-meter line
+const K = 0.62;
+// (wide enough that 「排氣管約 50 公分」 / "Tailpipe: about 50 cm" stays on one line under the thin
+// line at 特大 on a phone; the sky to its left is empty)
+const IN_X = 130;
+const IN = { x: IN_X, y: VB.y + 8, w: VB.x + VB.w - 8 - IN_X, h: 156 };
+const inGround = IN.y + IN.h - 40;
+const inX = IN.x + IN.w - 184 * K - 18;
+const inPipe = { x: inX + TAILPIPE.x * K, y: inGround + TAILPIPE.y * K };
+const inset =
+  `<g class="plan3-inset"><rect class="plan3-inset-bg" x="${IN.x}" y="${IN.y}" width="${IN.w}" height="${IN.h}" rx="12"/>` +
+  `<path class="a-line" stroke-width="2.5" d="M${IN.x + 10},${inGround}H${IN.x + IN.w - 10}"/>` +
+  `<g transform="translate(${inX} ${inGround}) scale(${K})">${scooter({ kind: 'gas', rider: true })}</g>` +
+  `<path class="hs-metre" stroke-width="2.4" d="M${IN.x + 12},${inGround - 100 * K}H${IN.x + IN.w - 12}"/>` +
+  `<path class="a-leader" stroke-width="2.5" d="M${inPipe.x - 10},${inPipe.y - 2}h-22"/></g>`;
+
+// the words and where their lines end
+// (the people's words grow downward from the top edge; those under the road grow downward too:
+// the crosswalk's and the gap's on the first row, the turn box's on the second)
+const BELOW = BAND + 6; // the first row of words under the road
+const ROW2 = BAND + 62; // the second row
+const L = {
+  people: { x: VB.x + 8, y: -300, from: { x: people.parent + 2, y: -262 }, to: { x: people.parent + 4, y: -150 } },
+  fume: { x: KERB + 20, y: -112, from: { x: KERB + 56, y: -116 }, to: { x: CROSS.x1 - 10, y: -52 } },
+  crossing: { x: CROSS.x1 - 20, y: BELOW, from: { x: CROSS.x1 - 30, y: BELOW + 2 }, to: { x: CROSS.x1 - 40, y: BAND - 12 } },
+  gap: { x: CROSS.x1 + gapCm / 2 - 10, y: BELOW, from: { x: CROSS.x1 + gapCm / 2, y: BELOW + 2 }, to: { x: CROSS.x1 + gapCm / 2, y: BAND - 14 } },
+  box: { x: BOX.x1 - 4, y: ROW2, from: { x: BOX.x1 - 60, y: ROW2 + 2 }, to: { x: BOX.x1 - 60, y: BAND - 6 } },
+};
+const leads = Object.values(L).map((l) => leader(l.from.x, l.from.y, l.to.x, l.to.y, upp)).join('');
+
+const scene = a.defs + street + a.wash + a.cores + rows + a.marks + folk + inset + leads;
+const alt = sceneAlt(locale, fill(art.plan3.altSide, locale, { gap: gapLabel, height: heightLabel }), { scenario: 'dozen', count: est.scn.dozen.count });
+---
+
+<SceneFrame locale={locale} box={VB} alt={alt} tag={tag} scenario="dozen" drift id={id} class={['scene--turnside', cls].filter(Boolean).join(' ')}>
+  <Fragment set:html={scene} />
+  <Fragment slot="labels">
+    <SceneLabel box={VB} x={L.people.x} y={L.people.y} anchor="start top" max={40} plate>{art.plan3.waiting[locale]}</SceneLabel>
+    <SceneLabel box={VB} x={L.fume.x} y={L.fume.y} anchor="start bottom" max={24} plate class="fume-label">{art.fume.label[locale]}</SceneLabel>
+    <SceneLabel box={VB} x={L.crossing.x} y={L.crossing.y} anchor="end top" max={30} plate>{art.plan3.side.crosswalk[locale]}</SceneLabel>
+    <SceneLabel box={VB} x={L.gap.x} y={L.gap.y} anchor="start top" max={42} plate class="plan3-gap-side">{gapLabel}</SceneLabel>
+    <SceneLabel box={VB} x={L.box.x} y={L.box.y} anchor="end top" max={46} plate>{art.plan3.side.turnBox[locale]}</SceneLabel>
+    <SceneLabel box={VB} x={IN.x + 14} y={inGround - 100 * K - 4} anchor="start bottom">{art.words.oneMetre[locale]}</SceneLabel>
+    <SceneLabel box={VB} x={inPipe.x - 36} y={inGround - 100 * K + 12} anchor="end top" max={62} class="hs-pipe-label">{heightLabel}</SceneLabel>
+  </Fragment>
+</SceneFrame>
+
+<style is:global>
+  .scene--turnside .hs-pipe-label { color: var(--exhaust-ink); }
+  .scene--turnside .plan3-gap-side { font-weight: 800; }
+</style>

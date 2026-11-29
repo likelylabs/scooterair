@@ -18,12 +18,14 @@ interface Props {
   locale: Locale;
   kind?: 'street' | 'body';
   overlay?: boolean;
+  /** A picture's own tag where the standard ones do not describe it (it must still say 示意圖 / Illustration). */
+  text?: string;
   class?: string;
 }
-const { locale, kind = 'street', overlay = false, class: cls } = Astro.props;
+const { locale, kind = 'street', overlay = false, text, class: cls } = Astro.props;
 ---
 
-<p class:list={['ill-tag', overlay && 'ill-tag--overlay', cls]} data-illustration-tag>{kind === 'body' ? illustration.body[locale] : illustration.tag[locale]}</p>
+<p class:list={['ill-tag', overlay && 'ill-tag--overlay', cls]} data-illustration-tag>{text ?? (kind === 'body' ? illustration.body[locale] : illustration.tag[locale])}</p>
 
 <style>
   .ill-tag {

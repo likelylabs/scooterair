@@ -1,58 +1,27 @@
-// The /electric/ opening (brief 7.7; acceptance checks 23–25): every county, answer and distance
-// renders a finished result from the engine's figures, on each date on which the sums change.
+// The /electric/ opening (brief 7.7; acceptance checks 23–25): the case line, the distance snap,
+// the bars' short names, and the one answer table it shares with home (SPEC-MONEY §4.3). The
+// views themselves (cards, headline, dates) are tested in money-view.test.ts and model.test.ts.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { openingData } from '../opening-data.ts';
-import { buyHtml, buyHeadline, caseText, monthHtml, monthLine, shortModel, shortName, snapKm, tableOn, type OpenText } from '../opening-view.ts';
-import { scrapHtml, scrapChange, buyBody, priceBarsProps, worstFold, type HomeMoneyPayload } from '../../home/money-view.ts';
-import { worstFoldHtml } from '../opening-view.ts';
-import { homeMoney } from '../../../../lib/home-money.ts';
+import { caseText, phoneText, shortModel, shortName, snapKm, statusHtml, type OpenData, type OpenText } from '../opening-view.ts';
 import electric from '../../../../i18n/pages/electric.ts';
 import { localize } from '../../../../i18n/pages/_copy.ts';
 
-const DATES = ['2026-11-26', '2026-12-01', '2027-01-01'];
-
-test('every county, scrapping answer, distance and charging answer renders, with no blank or unfilled token', () => {
-  for (const loc of ['zh-TW', 'en'] as const)
-    for (const d of DATES) {
-      const D = openingData(loc, d);
-      const T = localize(electric, loc).open as unknown as OpenText;
-      const t = tableOn(D, d);
-      for (const { id } of D.counties)
-        for (const scrap of ['yes', 'no'] as const) {
-          const html = buyHtml(D, T, t, id, scrap) + D.km.map((km) => monthHtml(D, T, t, km) + monthLine(D, T, t, { county: id, scrap, km, charge: 'yes' }) + monthLine(D, T, t, { county: id, scrap, km, charge: 'no' })).join('');
-          assert.doesNotMatch(html, /\{\w+\}|undefined|NaN|無資料/, `${loc} ${d} ${id} ${scrap}`);
-        }
-    }
-});
-
-test('the figures equal the engine’s (home-money)', () => {
-  for (const d of DATES) {
-    const m = homeMoney(d);
-    const t = tableOn(openingData('zh-TW', d), d);
-    for (const c of m.counties)
-      for (const s of ['yes', 'no'] as const) {
-        assert.equal(t.buy[c.id][s].d, m.buy[c.id][s].difference);
-        assert.equal(t.buy[c.id][s].e, m.buy[c.id][s].electric.net);
-        assert.equal(t.buy[c.id][s].g, m.buy[c.id][s].gasoline.net);
-      }
-    assert.equal(t.month[300].petrol, m.month[300].petrol.monthly.typical);
-  }
-});
-
-test('headline rule and strip follow the date', () => {
-  const T = localize(electric, 'zh-TW').open as unknown as OpenText;
-  const nov = tableOn(openingData('zh-TW', '2026-11-26'), '2026-11-26');
-  assert.equal(buyHeadline(T, nov.buy['new-taipei'].yes, 'yes'), T.headCheaperScrap);
-  const D = openingData('zh-TW', '2027-01-01');
-  assert.match(D.words[tableOn(D, '2027-01-01').buy['new-taipei'].yes.strip], /2027 年的補助還沒有確定/);
-});
+const D: OpenData = {
+  locale: 'zh-TW',
+  built: '2026-11-26',
+  defaults: { county: 'new-taipei', scrap: 'yes', km: 300, charge: 'no' },
+  km: [150, 300, 500, 800],
+  counties: [
+    { id: 'new-taipei', name: '新北市' },
+    { id: 'kaohsiung', name: '高雄市' },
+  ],
+};
 
 test('the hand-off line names what was chosen; distances snap to the four on the switch', () => {
-  const D = openingData('zh-TW', '2026-11-26');
   const T = localize(electric, 'zh-TW').open as unknown as OpenText;
-  assert.equal(caseText(D, T, { county: 'kaohsiung', scrap: 'no', km: 500, charge: 'no' }), '高雄市・沒有機車可報廢・每月 500 公里');
+  assert.equal(caseText(D, T, { county: 'kaohsiung', scrap: 'no', km: 500, charge: 'no' }), '高雄市‧沒有機車可報廢‧每月 500 公里');
   assert.equal(snapKm(D, 520), 500);
   assert.equal(snapKm(D, 2000), 800);
   assert.equal(shortName('EZZY（綠牌）'), 'EZZY');
@@ -67,70 +36,114 @@ test('each bar names its scooter, maker first; the full name stays in the workin
   assert.equal(shortModel('山葉', 'Jog 125（2026 年式，前後鼓煞）'), '山葉 Jog 125');
   assert.equal(shortModel('KYMCO', 'New Haomai 125, drum brake (SZ25AE)'), 'KYMCO New Haomai 125');
   assert.equal(shortModel('Yamaha', 'Jog 125 (2026, drum brake)'), 'Yamaha Jog 125');
-  const D = openingData('en', '2026-11-26');
-  const t = tableOn(D, '2026-11-26');
-  for (const { id } of D.counties)
-    for (const s of ['yes', 'no'] as const) {
-      const c = t.buy[id][s];
-      assert.ok(D.words[c.es] && D.words[c.gs], `${id} ${s}`);
-    }
-  assert.equal(D.words[t.buy['new-taipei'].yes.es], 'Gogoro EZZY');
-  assert.equal(D.words[t.buy['new-taipei'].no.es], 'Ionex CoolOne');
-  assert.equal(D.words[t.buy['new-taipei'].no.gs], 'KYMCO New Haomai 125');
-  assert.equal(D.words[t.buy['new-taipei'].yes.gs], 'Yamaha Jog 125');
 });
 
-test('New Taipei: scrapping is a drop from one price to another on both sides; both changes of model are said', () => {
-  const d = '2026-11-26';
+test('SPEC-MONEY §4.3, T1: the opening and home print one answer table, with the same periods', async () => {
+  // money-answer.ts reaches model.ts and the chart cores (extensionless imports): resolver first
+  const { register } = await import('node:module');
+  register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s, c, n) { try { return await n(s, c); } catch (e) { if (s.startsWith('.')) { for (const x of ['.ts', '/index.ts']) { try { return await n(s + x, c); } catch {} } } throw e; } }`));
+  const { openingMoney } = await import('../opening-answers.ts');
+  const { answerTimeline, moneyAnswer, slimCore } = await import('../../../../lib/money-answer.ts');
+  const O = openingMoney('zh-TW', '2026-11-28');
+  const home = answerTimeline('zh-TW', { from: '2026-11-28' });
+  assert.deepEqual(O.periods.map((p) => p.from), home.map((p) => p.from));
+  assert.deepEqual(O.periods.map((p) => p.from), ['2026-11-28', '2026-12-01']);
+  for (const [i, p] of home.entries()) {
+    const cell = O.tables[O.periods[i].t]['new-taipei'].yes[300];
+    assert.deepEqual(cell, p.table.cells['new-taipei'].yes[300]);
+    assert.deepEqual(cell.no, slimCore(moneyAnswer({ county: 'new-taipei', scrap: 'yes', km: 300, charge: 'no', date: p.from }, 'zh-TW')));
+  }
+  assert.equal(O.tables[0]['new-taipei'].yes[300].no.car, -2120);
+  assert.equal(O.tables[1]['new-taipei'].yes[300].no.car, -11520);
+  // the precomputed table holds no ledger rows
+  assert.equal('eLines' in O.tables[0].kaohsiung.no[150].yes, false);
+});
+
+test('the answer names both scooters in short, maker first (the bars and the sentences)', async () => {
+  const { moneyAnswer } = await import('../../../../lib/money-answer.ts');
+  const a = (scrap: 'yes' | 'no') => moneyAnswer({ county: 'new-taipei', scrap, km: 300, charge: 'no', date: '2026-11-26' }, 'en');
+  assert.equal(a('yes').ev.short, 'Gogoro EZZY');
+  assert.equal(a('no').ev.short, 'Ionex CoolOne');
+  assert.equal(a('no').gas.short, 'KYMCO New Haomai 125');
+  assert.equal(a('yes').gas.short, 'Yamaha Jog 125');
+});
+
+test('§12.1: phones in English group as written locally (8 digits 4-4, 7 digits 3-4, 6 digits 3-3)', () => {
+  assert.equal(phoneText('en', '02-24660327'), '(02) 2466-0327');
+  assert.equal(phoneText('en', '082-336823'), '(082) 336-823');
+  assert.equal(phoneText('en', '049-2222106'), '(049) 222-2106');
+  assert.equal(phoneText('zh-TW', '082-336823'), '082-336823');
+});
+
+test('§12.1: once a county’s own subsidy has closed or run out, the way to ask does not ask about spots', () => {
   for (const loc of ['zh-TW', 'en'] as const) {
-    const D = openingData(loc, d);
-    const T = localize(electric, loc).open as unknown as OpenText;
-    const t = tableOn(D, d);
-    const P = { D, T } as unknown as HomeMoneyPayload;
-    const yesC = { county: 'new-taipei', scrap: 'yes', km: 300 } as const;
-    const noC = { county: 'new-taipei', scrap: 'no', km: 300 } as const;
-    const yesNote = scrapHtml(P, t, yesC).replace(/\u00a0/g, ' ');
-    const noNote = scrapHtml(P, t, noC).replace(/\u00a0/g, ' ');
-    const yes = yesNote + scrapChange(P, t, yesC).replace(/\u00a0/g, ' ');
-    const no = noNote + scrapChange(P, t, noC).replace(/\u00a0/g, ' ');
-    // with nothing to scrap 49,812 and 53,500, named as such (never read as a list price); with one, 44,580 and 46,700
-    assert.match(yesNote, loc === 'en' ? /With nothing to scrap.*NT\$49,812.*NT\$53,500.*NT\$44,580.*NT\$46,700.*gap narrows/ : /沒有機車可報廢時.*49,812 元.*53,500 元.*44,580 元.*46,700 元，差距變小/);
-    // the change of model goes into the sheet, not under the bars
-    assert.doesNotMatch(yesNote, /Ionex CoolOne/);
-    // never a second "less" figure that could be read as another electric-against-petrol gap
-    assert.doesNotMatch(yes, /5,232|6,800|少 /);
-    // the other answer's scooters are named, both of them (the bars name this answer's)
-    assert.match(yes, /Ionex CoolOne/);
-    assert.match(yes, loc === 'en' ? /KYMCO New Haomai 125/ : /光陽新豪邁125/);
-    assert.match(no, /Gogoro EZZY/);
-    assert.match(no, loc === 'en' ? /Yamaha Jog 125/ : /山葉 Jog 125/);
-    assert.match(noNote, loc === 'en' ? /NT\$44,580.*NT\$46,700/ : /44,580 元.*46,700 元/);
-    // no stray space between Han words
-    if (loc === 'zh-TW') assert.doesNotMatch(yes + no, /[\u4e00-\u9fff] [\u4e00-\u9fff]/);
-    // the worst case is folded away, never in the body
-    assert.doesNotMatch(buyBody({ ...P, H: { bodyClass: 'x，', swapOnly: 'y' } } as unknown as HomeMoneyPayload, t, { county: 'new-taipei', scrap: 'yes', km: 300 }), /15,880/);
-    assert.match(worstFold(P, t), /<details[^>]*><summary>/);
-    // when no case is dearer, no fold says 「有時候電動機車比較貴」
-    assert.doesNotMatch(worstFoldHtml(T.worstNone, T), /<summary>|<details/);
-    // both bars carry the scooter's name
-    const bars = priceBarsProps(P, t, { county: 'new-taipei', scrap: 'yes', km: 300 });
-    assert.match(bars.petrol.label!, /Jog 125/);
-    assert.match(bars.electric.label!, /Gogoro EZZY/);
-    // the no-subsidy note names the model and says it is not confirmed
-    assert.match(D.words[t.buy['new-taipei'].no.strip], loc === 'en' ? /The Ionex CoolOne’s MOEA and local subsidies are not confirmed/ : /Ionex CoolOne 的經濟部和縣市補助還沒確認/);
-    // ...and says so with a scooter to scrap too, wherever that model is the one compared (Kaohsiung)
-    assert.equal(D.words[t.buy.kaohsiung.yes.es], 'Ionex CoolOne');
-    assert.match(D.words[t.buy.kaohsiung.yes.strip], loc === 'en' ? /The Ionex CoolOne’s MOEA and local subsidies are not confirmed/ : /Ionex CoolOne 的經濟部和縣市補助還沒確認/);
-    assert.doesNotMatch(D.words[t.buy['new-taipei'].yes.strip], /CoolOne|EZZY/);
-    // home screen 13 keeps "not counted" on screen and moves the dealer hint and the deadlines into its sheet
-    const k = t.buy.kaohsiung.yes;
-    assert.match(D.words[k.ss], loc === 'en' ? /not confirmed, so they are not counted\.$/ : /還沒確認，先不算。$/);
-    assert.doesNotMatch(D.words[k.ss], loc === 'en' ? /dealer|December/ : /車行|12 月/);
-    assert.match(D.words[k.sf], loc === 'en' ? /dealer.*31 December/ : /車行.*12 月 31 日/);
-    if (loc === 'zh-TW') assert.doesNotMatch(D.words[k.ss] + D.words[k.sf], /[一-鿿] [一-鿿]/);
-    // nothing moves when the model's subsidies are confirmed
-    assert.equal(D.words[t.buy['new-taipei'].yes.ss], D.words[t.buy['new-taipei'].yes.strip]);
-    assert.equal(D.words[t.buy['new-taipei'].yes.sf], '');
+    const St = localize(electric, loc).status as unknown as Record<string, string>;
+    const banner = { 'A-city-ended': loc === 'en' ? '{city}’s subsidy closed on {date}.' : '{city}的補助已在 {date}截止。', 'A-city-exhausted': loc === 'en' ? '{city}’s subsidy ran out on {date}.' : '{city}的補助已在 {date}用完。', 'A-city-open': loc === 'en' ? '{city}: spots left.' : '{city}：還有名額。' };
+    const city = { name: { 'zh-TW': '金門縣', en: 'Kinmen County' }, asOf: '2026-11-30' };
+    const phone = [{ label: loc === 'en' ? 'the Kinmen County EPB' : '金門縣環保局', phone: '082-336823' }];
+    const link = { label: 'page', url: 'https://example.org/' };
+    for (const id of ['A-city-ended', 'A-city-exhausted'])
+      for (const [c, l] of [[phone, null], [[], link]] as const) {
+        const h = statusHtml(loc, banner, St, { id, deadline: '2026-12-31', city }, [...c], l, city.name[loc]).replace(/<[^>]+>/g, '');
+        assert.match(h, /截止|用完|closed|ran out/);
+        assert.doesNotMatch(h, /名額|spots/, `${loc} ${id}`);
+      }
+    // an open programme still asks about spots
+    assert.match(statusHtml(loc, banner, St, { id: 'A-city-open', deadline: '2026-12-31', city }, phone, null, city.name[loc]).replace(/<[^>]+>/g, ''), loc === 'en' ? /To ask if spots are left, call/ : /還有沒有名額，打給/);
   }
 });
 
+test('merge ruling M66: the opening says what each phone is for, asks about spots only where there can be spots, and prints phones as phoneShown does', async () => {
+  const { contactViews } = await import('../contacts.ts');
+  const { econData } = await import('../../../../data/econ/index.ts');
+  const { moneyState } = await import('../../../../lib/site-state.ts');
+  const { snapshot } = await import('../../../../lib/site-state.data.ts');
+  const money = (await import('../../../../i18n/pages/money.ts')).default;
+  const { readerText } = await import('../../../../i18n/ui.ts');
+  const day = '2026-11-28';
+  for (const loc of ['zh-TW', 'en'] as const) {
+    const St = localize(electric, loc).status as unknown as Record<string, string>;
+    const banner = Object.fromEntries(Object.entries(money.banner).map(([k, v]) => [k, (v as Record<string, string>)[loc]]));
+    const html = (id: 'kaohsiung' | 'chiayi-city' | 'new-taipei' | 'penghu' | 'nantou') => {
+      const j = econData.jurisdictions[id];
+      const l = j.officialLinks[0];
+      return statusHtml(loc, banner, St, moneyState(day, id, snapshot), contactViews(loc, id), l ? { label: readerText(l.label[loc]), url: l.url } : null, readerText(j.name[loc]));
+    };
+    const text = (h: string) => h.replace(/<[^>]+>/g, '');
+    const spots = loc === 'en' ? /spots/ : /名額/;
+    // Kaohsiung: money used up; its one line is for checking an application already made, 0800 as written
+    const kh = html('kaohsiung');
+    assert.equal(moneyState(day, 'kaohsiung', snapshot).id, 'A-city-exhausted');
+    assert.doesNotMatch(text(kh), spots, `${loc} kaohsiung`);
+    assert.match(text(kh), loc === 'en' ? /Already applied\? To check on it, call the Kaohsiung EPB/ : /已經申請的，查進度打給高雄市環保局/);
+    assert.match(text(kh), /0800-073-073/);
+    assert.doesNotMatch(text(kh), /\(0800\)/);
+    // Chiayi City: stopped on 2026-08-14; no phone line, nothing about spots
+    const cy = html('chiayi-city');
+    assert.match(moneyState(day, 'chiayi-city', snapshot).id, /^A-city-(ended|exhausted)$/);
+    assert.doesNotMatch(text(cy), spots, `${loc} chiayi-city`);
+    assert.doesNotMatch(cy, /href="tel:/);
+    // New Taipei: the subsidy line asks about spots once; the switchboard is said as one, in the agency's form
+    const nt = text(html('new-taipei'));
+    assert.equal(nt.split(loc === 'en' ? 'To ask if spots are left' : '還有沒有名額').length - 1, 1, `${loc} new-taipei`);
+    assert.match(nt, loc === 'en' ? /You can also call the New Taipei subsidy site switchboard: \(02\) 2953-2111 ext\. 1048/ : /也可以打給新北市機車汰舊換新補助網總機：（02）2953-2111 分機 1048/);
+    assert.match(nt, loc === 'en' ? /\(02\) 2965-1501/ : /（02）2965-1501/);
+    // Penghu: we could not check; no subsidy phone (its one number is for reports), the official page instead
+    const ph = html('penghu');
+    assert.equal(moneyState(day, 'penghu', snapshot).id, 'A-city-unknown');
+    assert.doesNotMatch(ph, /href="tel:/);
+    assert.doesNotMatch(text(ph), spots, `${loc} penghu`);
+    assert.match(ph, /https:\/\/www\.phepb\.gov\.tw\//);
+    // no county asks about spots more than once (review finding 1: Nantou and Taoyuan asked twice)
+    for (const id of Object.keys(econData.jurisdictions) as (keyof typeof econData.jurisdictions)[]) {
+      const j = econData.jurisdictions[id];
+      const l = j.officialLinks[0];
+      const t = text(statusHtml(loc, banner, St, moneyState(day, id, snapshot), contactViews(loc, id), l ? { label: readerText(l.label[loc]), url: l.url } : null, readerText(j.name[loc])));
+      const n = t.split(loc === 'en' ? /To ask if spots are left|To check for spots/ : /還有沒有名額/).length - 1;
+      assert.ok(n <= 1, `${loc} ${id}: asks about spots ${n} times`);
+    }
+    // Nantou: the subsidy line asks, its switchboard is said as one
+    const nn = text(html('nantou'));
+    assert.match(nn, loc === 'en' ? /You can also call the Nantou County Environmental Protection Bureau switchboard: \S*049\S* ?223-?7530/ : /也可以打給南投縣環保局總機：\S*049\S* ?223-?7530/);
+  }
+});

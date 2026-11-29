@@ -1,0 +1,82 @@
+{
+  "topic": "small-counties",
+  "summary": "No official 2026 (115) electric-scooter subsidy page could be found for Hualien, Taitung, Penghu or Lienchiang. Hualien EPB's site could be reached: its forms list and its own full-text search show the newest scooter notice is for 114 (2025), and its standing 'electric scooter subsidy' page still describes 112 (2023). The Taitung, Penghu and Lienchiang bureau and county sites, the Pingtung sites and the MOEA county table (meid.nat.gov.tw, now 'Request Rejected') could not be reached. The Penghu county homepage loaded through WebFetch, but none of the announcements on its first page are about scooters. For Hsinchu City the only 2026 low-income figures are in the city government's 2026-03-04 press release. It is hosted on CNA's press-release platform because hccg.gov.tw returns a Cloudflare 403. The figures are combined central+city totals of NT$36,600-50,500, including NT$8,000 charging money; the release does not give the city-only part. No official 2026 Pingtung low-income, remote-township or family figures could be opened.",
+  "facts": [
+    {
+      "id": "small-counties-1",
+      "claimEn": "On the Hualien County EPB forms list, the newest scooter scrap-and-replace notice is the one for 2025 (ROC 114). There is no 2026 (115) notice; the 2025 notice page was last updated 2025-01-15.",
+      "claimZh": "花蓮縣環保局表格下載頁上，最新的機車汰舊換新補助注意事項是114年度（2025年）的，沒有115年度的；114年度那頁最後更新日期為114-01-15。",
+      "url": "https://www.hlepb.gov.tw/cht/index.php?code=list&ids=131",
+      "publisher": "花蓮縣環境保護局 (Hualien County Environmental Protection Bureau)",
+      "quote": "花蓮縣114年度機車汰舊換新補助注意事項 / 花蓮縣113年度機車汰舊換新補助注意事項 / 花蓮縣112年度機車汰舊換新補助注意事項 (detail page article_id=4341: 文章最後更新日期：114-01-15)",
+      "confidence": "high",
+      "accessed": "2026-11-28",
+      "pageDate": "2025-01-15 (detail page article_id=4341)",
+      "pageTitle": "花蓮環境保護局 > 空氣品質 > 表格下載",
+      "caveat": "This shows only that no 115 notice is posted, not that there is no programme. A full-text search of the same site for 汰舊換新 and 電動機車 (2026-11-28) also turned up nothing newer than 114. Detail page: https://www.hlepb.gov.tw/cht/index.php?code=list&flag=detail&ids=131&article_id=4341"
+    },
+    {
+      "id": "small-counties-2",
+      "claimEn": "Hualien EPB's standing 'electric scooter subsidy (non-fuel vehicles)' service page still describes the 2023 (112) programme and was last updated 2023-01-19, so it is not a 2026 source.",
+      "claimZh": "花蓮縣環保局「電動機車補助作業(非燃油車)」服務頁仍是112年度的內容，最後更新日期112-01-19，不能當作115年的資料。",
+      "url": "https://www.hlepb.gov.tw/cht/index.php?code=list&flag=detail&ids=89&article_id=831",
+      "publisher": "花蓮縣環境保護局 (Hualien County Environmental Protection Bureau)",
+      "quote": "申請時間：112年度補助期間自112年1月1日至民國112年12月5日(含)止。 … 文章最後更新日期：112-01-19",
+      "confidence": "high",
+      "accessed": "2026-11-28",
+      "pageDate": "2023-01-19",
+      "pageTitle": "電動機車補助作業(非燃油車)",
+      "caveat": "2023 page. The site's footer shows 更新日期 2026-11-27, but this article was not updated."
+    },
+    {
+      "id": "small-counties-3",
+      "claimEn": "Hsinchu City 2026: low-income (中低收入戶) residents who scrap a fuel scooter and buy an electric one can get NT$28,600-42,500 plus NT$8,000 charging money, NT$36,600-50,500 in all. The totals include central money.",
+      "claimZh": "新竹市115年：中低收入戶汰舊換購電動機車可獲補助2萬8,600元至4萬2,500元，另加充電費用8,000元，合計3萬6,600元至5萬500元（含中央補助）。",
+      "url": "https://www.cna.com.tw/postwrite/chi/427201",
+      "publisher": "新竹市政府 (Hsinchu City Government) press release, on the CNA press-release platform (訊息來源：新竹市政府)",
+      "quote": "中低收入戶換購可獲補助為2萬8,600元至4萬2,500元及充電費用8,000元，合計可獲補助為3萬6,600元至5萬500元。補助期限追溯至今年1月1日，提醒民眾儘速辦理申請。",
+      "confidence": "medium",
+      "accessed": "2026-11-28",
+      "pageDate": "2026-03-04",
+      "pageTitle": "補助加碼創新高 高虹安市長宣布竹市汰舊換購電動機車最高補助5萬500元",
+      "caveat": "This is the city's own press release, but it is hosted on CNA's paid platform rather than a city site. hccg.gov.tw returned a Cloudflare 403 and the EPB site would not connect. The release says '中央及市府加碼補助' and gives only the combined totals. It does not split out the city's share or say how the 8,000 charging money is paid. No quota or deadline for the low-income line is given."
+    },
+    {
+      "id": "small-counties-4",
+      "claimEn": "Hsinchu City 2026 programme: the city put NT$5.2 million into it, and it applies to people registered in Hsinchu City by the end of 2025 (ROC 114).",
+      "claimZh": "新竹市115年汰舊換購電動機車加碼補助投入520萬元，對象為114年底前設籍竹市的民眾。",
+      "url": "https://www.cna.com.tw/postwrite/chi/427201",
+      "publisher": "新竹市政府 (Hsinchu City Government) press release, on the CNA press-release platform",
+      "quote": "市長高虹安今（4）日於記者會宣布今年再投入520萬元，擴大辦理燃油機車汰換為電動機車補助措施。 … 114年底前設籍竹市的民眾，淘汰燃油機車並換購電動機車，每輛皆可獲得中央及市府加碼補助。",
+      "confidence": "medium",
+      "accessed": "2026-11-28",
+      "pageDate": "2026-03-04",
+      "pageTitle": "補助加碼創新高 高虹安市長宣布竹市汰舊換購電動機車最高補助5萬500元",
+      "caveat": "Same hosting caveat as small-counties-3. The release says the details are on the EPB website's bulletin board, which could not be reached. Enquiries: 03-5368920 ext. 2014, 2002."
+    }
+  ],
+  "notFound": [
+    "Hualien 2026 (115) county subsidy (amounts, deadline, quota). Checked on hlepb.gov.tw: the forms list (ids=131), the standing subsidy page (article 831), news lists ids=35/36/37 (36 pages 1-3) and full-text search for 機車補助, 汰舊換新, 電動機車 and 115年度機車; also hl.gov.tw news list n=32860 page 1. The newest scooter notice anywhere is for 114.",
+    "Taitung 2026 county subsidy. ttepb.taitung.gov.tw and www.taitung.gov.tw failed: curl got a connection reset, WebFetch got 503. Web searches found only 112-era Taitung EPB news (花東基金, 400 places), which is not 2026.",
+    "Penghu 2026 county subsidy. www.phepb.gov.tw got a connection reset, phepb.gov.tw would not resolve in WebFetch, and law.penghu.gov.tw (新購電動機車補助要點 GL000722) got 503. The www.penghu.gov.tw announcement list (id=10092, page 1, 2026-09-28 to 2026-11-25) loaded through WebFetch and has no scooter items. Search turned up only a 109 (2020) EPB programme.",
+    "Lienchiang (Matsu) 2026 county subsidy. www.matsu.gov.tw, www.lienchiang.gov.tw and lcepb.matsu.gov.tw failed (connection reset / 503). Searches found nothing official.",
+    "Pingtung 2026 low-income, remote-township (偏鄉) or family top-up amounts. www.pthg.gov.tw and www.ptepb.gov.tw failed (connection reset / 503). The only official pages that turned up in search were from 109-114. The 15,000 remote-area figure is in news (NOWnews) only.",
+    "Hsinchu City 2026 city-only low-income amount, low-income quota and application deadline. hccg.gov.tw returns a Cloudflare 403 and the EPB site would not connect, so only the press release totals could be read.",
+    "MOEA county table (meid.nat.gov.tw/lev/subsidy/city and the 1150721 PDF) answered 'Request Rejected' on 2026-11-28, so it could not be rechecked for these counties."
+  ],
+  "blockedHosts": [
+    "ttepb.taitung.gov.tw",
+    "www.taitung.gov.tw",
+    "www.phepb.gov.tw",
+    "phepb.gov.tw",
+    "law.penghu.gov.tw",
+    "www.matsu.gov.tw",
+    "www.lienchiang.gov.tw",
+    "lcepb.matsu.gov.tw",
+    "www.pthg.gov.tw",
+    "www.ptepb.gov.tw",
+    "www.hccg.gov.tw (Cloudflare 403 from the site itself)",
+    "www.hccepb.gov.tw",
+    "meid.nat.gov.tw (Request Rejected)"
+  ]
+}

@@ -9,7 +9,7 @@
 //   5. background  nothing above: claim rules, answers or context only
 // Every other group it belongs to is listed as `also`, and that group shows a small link to it.
 
-import { chainLinks, facts, factList, getSource, sourceIds, type Source, type SourceId } from '@/data';
+import { chainLinks, citeDate, facts, factList, sourceIds, type Source, type SourceId } from '@/data';
 import { estimateSourceIds } from '@/data/estimate';
 import { econData } from '@/data/econ';
 import type { Locale } from '@/i18n';
@@ -87,10 +87,8 @@ export function sourceWhere(s: Source, locale: Locale): string[] {
   return parts;
 }
 
-/** The year, or a news item's full date (the reference list's normal form; `noYear` when the document prints none). */
-export function sourceWhen(s: Source, noYear: string): string {
-  if (s.date && s.kind === 'news') return s.date;
+/** The year, or a news item's full date as readers read it (the reference list's normal form; `noYear` when the document prints none). */
+export function sourceWhen(s: Source, noYear: string, locale: Locale): string {
+  if (s.date && s.kind === 'news') return citeDate(s.date, locale);
   return s.year ? String(s.year) : noYear;
 }
-
-export const getSrc = getSource;

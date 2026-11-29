@@ -18,7 +18,7 @@ export const at = (box: Box, x: number, y: number): { left: number; top: number 
 /** Every scene's description must say it is an illustration (acceptance check 17). */
 export function assertSceneAlt(alt: string, locale: Locale): void {
   const ok = locale === 'en' ? /illustration/i.test(alt) : alt.includes('示意圖');
-  if (!ok) throw new Error(`A scene's alt text must say it is an illustration (${locale === 'en' ? '"illustration"' : '示意圖'}). Got: "${alt.slice(0, 60)}…". Build it with sceneAlt().`);
+  if (!ok) throw new Error(`A scene's alt text must say it is an illustration (${locale === 'en' ? '“illustration”' : '示意圖'}). Got: "${alt.slice(0, 60)}…". Build it with sceneAlt().`);
 }
 
 /**

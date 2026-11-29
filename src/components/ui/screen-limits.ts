@@ -70,7 +70,10 @@ export function screenCopyProblems(input: ScreenCopy): CopyProblem[] {
   over('body', copy.body, SCREEN_LIMITS.body);
   over('quiet', copy.quiet, SCREEN_LIMITS.quiet);
   if (copy.body && hanCount(copy.body) > 0) {
-    const sentences = stripTags(copy.body)
+    // an inline estimate's chip and its hidden 怎麼知道的？ are not a sentence of their own: since its full stop
+    // sits before them (EstimateValue `after`, r3b finding 80) they are left out of the split only. The
+    // character counts above still count them, as before.
+    const sentences = stripTags(copy.body.replace(/<span class="est__tail[\s\S]*?<\/a>/g, '</a>'))
       .split(/[。？！]/)
       .map((x) => x.trim())
       .filter(Boolean);

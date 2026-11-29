@@ -56,14 +56,15 @@ function ticks(min: number, max: number, count = 4) {
 
 // ---------------------------------------------------------------------------------------
 // Signed bars around zero, in groups (V22 phase excess, V29 stroller studies, V32 quiet
-// route, the scenario model results). A hollow bar marks a point the source itself qualifies
-// (not significant, or failed the model check); the legend says which.
+// route, the scenario model results). A paler bar (the same tone, solid, lighter) marks a point
+// the source itself qualifies (not significant, or failed the model check); the legend and the
+// caption say which in words (SPEC-R3A M75: no outline that stands for something).
 // ---------------------------------------------------------------------------------------
 
 export interface SignedRow {
   label: string;
   value: number | null;
-  /** drawn as an outline: qualified by the source */
+  /** drawn paler (solid, lighter): qualified by the source */
   hollow?: boolean;
   /** printed before the value ("up to", "more than") */
   prefix?: string;
@@ -120,7 +121,7 @@ export function renderSigned(p: SignedProps): ChartRender {
       const lines = wrapLabel(r.label, (MIN_W - valW - 8) / 14);
       const by = y + lines.length * LINE + 5;
       const tone = r.tone ?? p.tone ?? 'exhaust';
-      let row = `<g class="c-row" data-tip="${esc(`${g.label ? g.label + ' · ' : ''}${r.label}: ${vt}`)}">`;
+      let row = `<g class="c-row" data-tip="${esc(`${g.label ? g.label + (locale === 'en' ? ' · ' : '‧') : ''}${r.label}: ${vt}`)}">`;
       row += `<rect class="c-hit" x="0" y="${y}" width="100%" height="${lines.length * LINE + 26}"/>`;
       lines.forEach((ln, k) => (row += bgText('c-label', '0', y + 14 + k * LINE, ln)));
       row += bgText('c-value', '100%', y + 14, vt, 15);
@@ -130,7 +131,7 @@ export function renderSigned(p: SignedProps): ChartRender {
         const a = Math.min(xp(0), xp(r.value));
         const w = Math.max(Math.abs(xp(r.value) - xp(0)), 0.6);
         row += r.hollow
-          ? `<rect class="evc-hollow c-stroke-${tone} c-mark" x="${a}%" y="${by}" width="${r2(w)}%" height="12" rx="2"/>`
+          ? `<rect class="evc-hollow c-fill-${tone} c-mark" x="${a}%" y="${by}" width="${r2(w)}%" height="12" rx="2"/>`
           : `<rect class="c-fill-${tone} c-mark" x="${a}%" y="${by}" width="${r2(w)}%" height="12" rx="2"/>`;
       }
       body.push(row + '</g>');
@@ -167,7 +168,7 @@ export function renderSigned(p: SignedProps): ChartRender {
   let i = 0;
   groups.forEach((g) =>
     g.rows.forEach((r) => {
-      rows.push([g.label ? `${g.label} · ${r.label}` : r.label, valueText(r), (p.notes?.[i] ?? []).join(locale === 'en' ? ', ' : '、')]);
+      rows.push([g.label ? `${g.label}${(locale === 'en' ? ' · ' : '‧')}${r.label}` : r.label, valueText(r), (p.notes?.[i] ?? []).join(locale === 'en' ? ', ' : '、')]);
       i++;
     }),
   );
@@ -229,14 +230,14 @@ export function renderIntervals(p: IntervalProps): ChartRender {
       const cy = y + labLines.length * LINE + 10;
       const tone = p.tone ?? 'exhaust';
       const dim = r.strong === false;
-      let row = `<g class="c-row" data-tip="${esc(`${g.label} · ${r.label}: ${vt(r)}`)}">`;
+      let row = `<g class="c-row" data-tip="${esc(`${g.label}${(locale === 'en' ? ' · ' : '‧')}${r.label}: ${vt(r)}`)}">`;
       row += `<rect class="c-hit" x="0" y="${y}" width="100%" height="${labLines.length * LINE + 24}"/>`;
       labLines.forEach((ln, k) => (row += bgText(dim ? 'c-label c-dim' : 'c-label', '0', y + 14 + k * LINE, ln)));
       row += bgText(dim ? 'c-value c-dim' : 'c-value', '100%', y + 14, vt(r), 15);
       row += `<line class="c-span c-stroke-${dim ? 'neutral' : tone}" x1="${xp(r.low)}%" x2="${xp(r.high)}%" y1="${cy}" y2="${cy}"/>`;
       row += `<line class="c-cap c-stroke-${dim ? 'neutral' : tone}" x1="${xp(r.low)}%" x2="${xp(r.low)}%" y1="${cy - 5}" y2="${cy + 5}"/><line class="c-cap c-stroke-${dim ? 'neutral' : tone}" x1="${xp(r.high)}%" x2="${xp(r.high)}%" y1="${cy - 5}" y2="${cy + 5}"/>`;
       row += dim
-        ? `<circle class="evc-hollow c-stroke-neutral c-mark" cx="${xp(r.mid)}%" cy="${cy}" r="5"/>`
+        ? `<circle class="evc-hollow c-fill-neutral c-mark" cx="${xp(r.mid)}%" cy="${cy}" r="5"/>`
         : `<circle class="c-dot c-fill-${tone} c-mark" cx="${xp(r.mid)}%" cy="${cy}" r="5.5"/>`;
       body.push(row + '</g>');
       y = cy + 18;
@@ -260,7 +261,7 @@ export function renderIntervals(p: IntervalProps): ChartRender {
     legend: p.legend,
     table: {
       head: [p.categoryLabel, p.midLabel, p.lowLabel, p.highLabel],
-      rows: groups.flatMap((g) => g.rows.map((r) => [`${g.label} · ${r.label}`, `${f(r.mid)}${unit}`, `${f(r.low)}${unit}`, `${f(r.high)}${unit}`])),
+      rows: groups.flatMap((g) => g.rows.map((r) => [`${g.label}${(locale === 'en' ? ' · ' : '‧')}${r.label}`, `${f(r.mid)}${unit}`, `${f(r.low)}${unit}`, `${f(r.high)}${unit}`])),
     },
   };
 }
@@ -574,7 +575,7 @@ export function renderOdour(p: OdourProps): ChartRender {
   const tableRows: string[][] = [];
   rows.forEach((r) => {
     if (r.none) tableRows.push([r.label, r.none]);
-    r.marks.forEach((m) => tableRows.push([`${r.label} · ${m.source}`, `${f(m.low)}${m.high !== undefined && m.high > m.low ? ' – ' + f(m.high) : ''} ${p.unit}`]));
+    r.marks.forEach((m) => tableRows.push([`${r.label}${(locale === 'en' ? ' · ' : '‧')}${m.source}`, `${f(m.low)}${m.high !== undefined && m.high > m.low ? ' – ' + f(m.high) : ''} ${p.unit}`]));
   });
   return {
     kind: 'evc-odour',

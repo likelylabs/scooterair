@@ -59,7 +59,7 @@ export interface SimCompareRow {
   band: { lo: number; hi: number };
   /** the pushchair row only: an arrow from the band's end to the axis end, with its words */
   over?: string;
-  /** a lower-confidence row is drawn lighter AND says 信心低 in its sub, never by colour alone */
+  /** a lower-confidence row is drawn lighter AND says 可信程度低 in its sub, never by colour alone */
   lowConfidence?: boolean;
 }
 
@@ -107,7 +107,7 @@ export function simCompareModel(locale: Loc): SimCompareModel {
     rows: [
       [paren(rows[0].label, rows[0].sub, locale), paren(one.text, est, locale)],
       [paren(rows[1].label, rows[1].sub, locale), paren(stay.text, est, locale)],
-      [paren(rows[2].label, rows[2].sub, locale), paren(fill(T.tableOver, locale, { middle: `${middleWord}${locale === 'en' ? ' ' : ''}${mid.text}`, who: whoText }), locale === 'en' ? 'Estimate, low confidence' : '推估，信心低', locale)],
+      [paren(rows[2].label, rows[2].sub, locale), paren(fill(T.tableOver, locale, { middle: `${middleWord}${locale === 'en' ? ' ' : ''}${mid.text}`, who: whoText }), locale === 'en' ? 'Estimate, low confidence' : '推估，可信程度低', locale)],
       [T.tableWho[locale], paren(locale === 'en' ? `about ${whoText}` : `約 ${whoText}`, locale === 'en' ? 'Official' : '官方', locale)],
     ],
   };

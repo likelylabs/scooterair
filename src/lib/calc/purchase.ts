@@ -480,7 +480,7 @@ export function purchaseLedger(side: 'electric' | 'gasoline', input: Situation, 
     if (l.cappedFrom !== undefined) {
       l.note = join(
         l.note ?? t('', ''),
-        t(`（受「補助不超過購車金額」上限限制，由${ntd(l.cappedFrom)['zh-TW']}降為${ntd(l.amount)['zh-TW']}。）`, `(Reduced from ${ntd(l.cappedFrom).en} to ${ntd(l.amount).en} by the rule that payouts cannot exceed the purchase price.)`),
+        t(`（受「補助不超過購車金額」上限限制，由 ${ntd(l.cappedFrom)['zh-TW']}降為 ${ntd(l.amount)['zh-TW']}。）`, `(Reduced from ${ntd(l.cappedFrom).en} to ${ntd(l.amount).en} by the rule that payouts cannot exceed the purchase price.)`),
       );
     }
   }

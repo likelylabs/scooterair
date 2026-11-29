@@ -329,6 +329,12 @@ input[type='number'] {
 .nobr {
   white-space: nowrap;
 }
+/* 注音 inside a headline (Phrased): the headline's display face has no zhuyin glyphs */
+.zy {
+  font-family: var(--font-body);
+  font-size: max(0.55em, var(--fs-xs)); /* never under the 14 px floor (a smaller heading than a screen's) */
+  letter-spacing: 0;
+}
 
 /* Phrase unit inside a headline: the line may break between phrases but
    never inside one. Use via <Phrased text="…|…" />. */

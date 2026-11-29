@@ -11,7 +11,7 @@
  *        to the high case (P50 with the wind held in 45 % of reds to P95 at 65 %), which is what
  *        statement 8's "1 to 4 times" rests on
  *
- * Rules it keeps: hatched bands with a dashed edge, no middle mark; no odour-unit number; no
+ * Rules it keeps: pale solid bands with a solid edge (M75), no middle mark; no odour-unit number; no
  * carbon monoxide on either axis; no one-red benzene row; no cancer or risk word; no comparison
  * with carbon monoxide or particles. Data: src/data/simulation.ts (simAboveModel()).
  *
@@ -21,7 +21,7 @@ import '@/styles/charts.css';
 import type { Locale } from '@/i18n';
 import { uid as makeId } from '@/components/uid';
 import { simAboveModel, type SimBandRow } from './core/simCharts';
-import { chipHtml, guides, hatchDef, pc } from './core/html';
+import { chipHtml, guides, estimateFillDef, pc } from './core/html';
 import { tableHtml } from './core/shared';
 import { chartText } from './strings';
 
@@ -66,7 +66,7 @@ const xOf = (max: number) => (v: number) => (v / max) * 100;
                   </span>
                 </div>
                 <svg class="hc-plot" width="100%" height={H} aria-hidden="true" focusable="false">
-                  <Fragment set:html={hatchDef(`${u}-${p.key}-${i}`)} />
+                  <Fragment set:html={estimateFillDef(`${u}-${p.key}-${i}`)} />
                   <rect class="hc-track" x="0" y={H / 2 - 9} width="100%" height="18" rx="2" />
                   <Fragment set:html={guides(tickXs, H)} />
                   <rect class="hc-band hc-g" data-mark="estimate" x={pc(x(r.lo))} y={H / 2 - 10} width={pc(Math.max(x(r.hi) - x(r.lo), 0.8))} height="20" rx="2" fill={`url(#${u}-${p.key}-${i})`} />

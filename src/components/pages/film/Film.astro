@@ -28,6 +28,7 @@ import { join } from 'node:path';
 import { asset, href, type Locale } from '@/i18n';
 import { localize, fill } from '@/i18n/pages/_copy';
 import filmCopy from '@/i18n/pages/film';
+import homeCopy from '@/i18n/pages/home';
 import questions from '@/i18n/pages/questions';
 import { chipWhere, illustration, kSentences, redHoursSentence, site } from '@/i18n/ui';
 import { est, waitPerRed_s } from '@/data/estimate';
@@ -39,11 +40,13 @@ import HowSheet from '@/components/ui/HowSheet.astro';
 import IllustrationTag from '@/components/ui/IllustrationTag.astro';
 import KindChip from '@/components/ui/KindChip.astro';
 import { createFilm, SVG_LAYERS } from './scene';
-import { hudHTML } from './hud';
-import { glueZh } from '@/lib/glue.mjs';
+import { PAUSE_MARK, hudHTML } from './hud';
+import { captionHtml } from './caption-html';
 import { signGlyphs } from './glyphs';
-import { BEATS, DURATION, DURATION_MINUTES, beatAt, clock, cueAt, type CueId } from './timeline';
-import { filmData, filmLengthLabel, filmPeriods } from './film-data';
+import { BEATS, DURATION, beatAt, clock, cueAt, type CueId } from './timeline';
+import { bareAddress, filmData, filmLengthLabel, filmPeriods, stillCaption } from './film-data';
+import { OWNER } from '@/components/pages/action/owner';
+import { filmLengthWords } from '@/components/pages/home/home-figures';
 
 interface Props {
   locale: Locale;
@@ -52,8 +55,23 @@ const { locale } = Astro.props;
 const t = localize(filmCopy, locale);
 const en = locale === 'en';
 const d = filmData(locale);
-// a caption line keeps its words whole (src/lib/glue.mjs), as the playing caption does
-const glueLine = (x: string) => glueZh(x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+// a caption line breaks where the playing caption breaks: between phrases (zh) or sentences (en) (./caption-html.ts)
+const capLine = (x: string) => captionHtml(x, locale);
+// home's signed words, read by key: the IARC sentence and its mix line (transcript and health sheet only, never with a smell line), the end button
+const hazard = homeCopy.s6.hazard[locale];
+const hazardFoot = homeCopy.s6.hazardFoot[locale];
+const endCalc = homeCopy.s15.start[locale];
+// an alt line: caption, quiet line and foot line, in one sentence
+const altLine = (parts: (string | undefined)[]) => {
+  // after a semicolon an English part goes on in lower case (not an acronym such as IARC)
+  const xs = parts
+    .filter((x): x is string => !!x)
+    .map((x) => x.replace(/[。.]$/, '').trim())
+    // (nor a name of two capitalised words, such as New Taipei)
+    .map((x, i) => (en && i > 0 && !/^.[A-Z]/.test(x) && !/^[A-Z][a-z]+ [A-Z]/.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x));
+  const body = xs.join(en ? '; ' : '；');
+  return /[。.？?！!…]$/.test(body) ? body : body + (en ? '.' : '。');
+};
 const asChecked = filmData(locale, { asChecked: true });
 const periods = filmPeriods(locale);
 const text = d.text;
@@ -73,8 +91,12 @@ const stills = stillTimes.map(({ time, beat }, i) => {
   const hud = f.hud(time);
   const all = Object.values(r).join('');
   if (/NaN|undefined/.test(all)) throw new Error(`film: the still at ${time} s has a broken value (${all.match(/.{40}(?:NaN|undefined).{20}/)?.[0]})`);
-  const cue = captionOf(cueAt(time).id);
-  const line = cue.main + (cue.note ? (en ? ' ' : '') + (en ? `(${cue.note})` : `（${cue.note}）`) : '');
+  const caption = captionOf(cueAt(time).id);
+  // the whole sentence where the caption ends one (the health line), with its quiet and foot lines
+  const cue = { ...stillCaption(caption), chip: caption.chip };
+  // a chip beside the quiet line (本站計算 / Our calculation) is said with it, in brackets
+  const note = cue.note && cue.chip ? (en ? `${cue.note.replace(/\.$/, '')} (${cue.chip.label.toLowerCase()})` : `${cue.note}（${cue.chip.label}）`) : cue.note;
+  const line = altLine([cue.main, note, cue.foot]);
   const scene = hud.tag !== 'none';
   return {
     n: i + 1,
@@ -87,7 +109,10 @@ const stills = stillTimes.map(({ time, beat }, i) => {
     tag: hud.tag,
     cue,
     scene,
-    alt: fill(t.still.alt, { n: i + 1, line }) + (scene ? (en ? ' ' : '') + (hud.tag === 'body' ? illustration.body[locale] : illustration.altNote[locale]) : ''),
+    // the illustration note is said once, above the stills (SPEC-MEDIA B9); a street still's alt says 示意圖 /
+    // illustration in a word (site check 17 asks every scene's alt to say it), and the body picture's own tag goes
+    // on its one still
+    alt: hud.tag === 'body' ? fill(t.still.alt, { n: i + 1, line }) + (en ? ' ' : '') + illustration.body[locale] : fill(scene ? t.still.altScene : t.still.alt, { n: i + 1, line }),
   };
 });
 
@@ -100,26 +125,38 @@ const mp4Href = mp4 && existsSync(join(process.cwd(), 'public/film', mp4.file)) 
 const mp4Size = mp4 ? (mp4.bytes / 1e6).toFixed(1) : '';
 
 const pageUrl = absUrl(href('/90/', locale), Astro.site);
-const lineHref = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(pageUrl)}&text=${encodeURIComponent(fill(t.player.lineText, { min: DURATION_MINUTES }))}`;
+// the MP4's end card (export only): the home page's address as the public reads it, built, never typed (B6)
+const endAddress = bareAddress(absUrl(href('/', locale), Astro.site));
+const endCredit = fill(t.endcard.credit, { name: site.name[locale], handle: OWNER.handle });
+const lineHref = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(pageUrl)}&text=${encodeURIComponent(fill(t.player.lineText, { length: filmLengthWords(locale) }))}`;
 
 // ---- transcript: every cue, what the picture adds to it, and what it rests on --------------
 type Ref = { chip?: { fact?: FactId; kind?: string; where?: string }; href?: string; sheet?: string };
 const dr = t.transcript.drawn;
 const m = d.money.money;
-const tagLine = (g: (typeof m.tags)[number]) => fill(dr.tag, { where: g.where, plate: g.plate, sum: [g.before, g.amount, g.after].filter(Boolean).join(' ') });
+const mt = d.money.transcript;
 const extra: Partial<Record<CueId, string[]>> = {
+  // the cold open is a moment from later in the film
+  smell: [dr.cold],
   arrive: [fill(dr.pack, { scenario: d.slots.scenario, n: d.slots.drawn })],
   howMuch: [dr.smellWind],
   under: [fill(dr.ruler, { lo: d.slots.band.lo, hi: d.slots.band.hi })],
+  hour: [dr.guard],
+  // the signed IARC sentence and its mix line, each its own paragraph, under the health line: three lines
+  // (daily, years, linked) away from the fuel line, and never in a paragraph with a smell word (D6)
+  linked: [hazard, hazardFoot],
   // the assumption behind the yearly hours, in the same words as home screen 7
   daily: [redHoursSentence(locale, waitPerRed_s.lo, waitPerRed_s.hi)],
   fuel: [dr.fuelShares],
   thins: [dr.burst, kSentences.K6[locale]],
-  tags: [...m.tags.map(tagLine), m.chip],
-  monthly: [m.perMonth, ...m.bars.map((b) => fill(dr.bar, { label: b.label, value: b.value }))],
+  // the two tags in full (plate class; for tag B the scooter, its top speed and the confirm sentence), then the footer
+  tags: [...mt.tags, ...mt.footer],
+  monthly: [m.perMonth, ...mt.bars],
 };
 const refs: Partial<Record<CueId, Ref>> = {
-  smell: { chip: { fact: 'iot-pedestrian-wait' }, href: '/estimate/#count' },
+  // the cold open says home's joke and its turn: no kind chip under a joke (SPEC-HERO §1.1); its link goes to the
+  // record behind the joke, the home sheet #how-1 (the red light's length is on the drawn signal; the next cue carries the count)
+  smell: { href: '/#how-1' },
   arrive: { chip: { kind: 'estimate' }, href: '/estimate/#count' },
   knee: { chip: { fact: 'iot-exhaust-height-assumption' }, href: '/evidence/#link-2' },
   howMuch: { chip: { kind: 'estimate', where: simChipWhere[locale] }, sheet: 'how-film-smell' },
@@ -131,6 +168,8 @@ const refs: Partial<Record<CueId, Ref>> = {
   under: { chip: { fact: 'iot-exhaust-height-assumption' }, sheet: 'how-film-heights' },
   child: { chip: { fact: 'child-air-per-kg' }, sheet: 'how-film-heights' },
   rider: { chip: { fact: 'commute-scooter-vs-subway-chuang2020' }, href: '/questions/rider/' },
+  // the site's own list of the people who work at the curb all day (home screen 8, /questions/one-red-light/)
+  hour: { href: '/questions/one-red-light/' },
   daily: { chip: { kind: 'derived' }, href: '/questions/one-red-light/' },
   years: { chip: { kind: 'study', where: chipWhere.longTermAllTraffic[locale] }, sheet: 'how-film-health' },
   linked: { chip: { kind: 'study', where: chipWhere.longTermAllTraffic[locale] }, sheet: 'how-film-health' },
@@ -151,6 +190,8 @@ const datum = (f: { data?: Record<string, { value: number } | number> }, key: st
   return n;
 };
 const sheet = {
+  hazard,
+  hazardFoot,
   heights: fill(t.sheets.heights.what, { pipe: Math.round(datum(heightFact, 'exhaustHeight') * 100), lo: d.slots.band.lo, hi: d.slots.band.hi, airLo: est.child.airPerKg.lo, airHi: est.child.airPerKg.hi }),
   health: {
     who: fill(t.sheets.health.who, { n: datum(hei, 'studies') }),
@@ -195,7 +236,7 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
       </div>
       <div class="film__end" data-end>
         <p class="film__end-title">{t.end.title}</p>
-        <a class="film__cta film__cta--primary" href={href('/electric/', locale)}>{t.end.calc} →</a>
+        <a class="film__cta film__cta--primary" href={href('/electric/', locale)}>{endCalc} →</a>
         <div class="film__end-grid">
           <button type="button" class="film__cta" data-film-again>{t.end.again}</button>
           <a class="film__cta" href={lineHref} target="_blank" rel="noopener">{t.player.line}</a>
@@ -205,7 +246,7 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
         <a class="film__cta film__cta--quiet" href={href('/estimate/#measure', locale)}>{t.end.measure}</a>
       </div>
     </div>
-    <div class="film__caption" aria-hidden="true"><div data-capbox><p class="cap__main" data-cap data-headline-dynamic></p><p class="cap__note" data-note></p></div><p class="film__mark"><b>{site.name[locale]}</b><span>{label}</span></p></div>
+    <div class="film__caption" aria-hidden="true"><div data-capbox><p class="cap__lead" data-lead></p><p class="cap__main" data-cap data-headline-dynamic></p><p class="cap__note" data-note></p><p class="cap__foot" data-foot></p></div><p class="film__mark"><b>{site.name[locale]}</b><span>{label}</span></p></div>
     <div class="film__controls">
       <button type="button" class="film__btn" data-film-toggle aria-label={t.player.play}><svg class="ico--play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12.5-7.5z"></path></svg><svg class="ico--pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"></path></svg></button>
       <button type="button" class="film__btn" data-film-restart aria-label={t.player.restart}><svg class="ico--line" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12a7 7 0 1 0 2.2-5.1M4.5 4.5v4h4"></path></svg></button>
@@ -214,17 +255,23 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
       <button type="button" class="film__speed" data-film-speed aria-pressed="false" aria-label={`${t.player.speed.label}${en ? ': ' : '：'}${t.player.speed.slow}`}>{t.player.speed.slow}</button>
     </div>
     <p class="vh" aria-live="polite" data-film-say></p>
+    <div class="film__endcard" data-endcard hidden aria-hidden="true">
+      <p class="endcard__title">{t.end.title}</p>
+      <p class="endcard__ask">{t.endcard.ask}</p>
+      <p class="endcard__url" data-endcard-url>{endAddress}</p>
+      <p class="endcard__credit">{endCredit}</p>
+    </div>
   </div>
 
   <div class="film__under">
-    <p class="film__notes">{fill(t.player.notes, { red: d.slots.red })} <a class="film__inline" href={howHref}>{t.player.how} →</a></p>
+    <p class="film__notes">{fill(t.player.notes, { red: d.slots.red, pause: PAUSE_MARK })} <a class="film__inline" href={howHref}>{t.player.how} →</a></p>
     <p class="film__notes film__keys">{t.player.keys}</p>
     <div class="film__share">
       <a class="film__cta" href={lineHref} target="_blank" rel="noopener">{t.player.line}</a>
       {mp4Href && <a class="film__cta" href={mp4Href} download>{t.player.download}</a>}
       {mp4Href && <span class="film__share-note">{fill(t.player.downloadNote, { size: mp4Size })}</span>}
     </div>
-    <p class="film__stills-note">{t.still.note} <button type="button" class="film__optin" data-film-optin hidden>{t.still.optIn}</button></p>
+    <p class="film__stills-note">{t.still.noteLead} {illustration.altNote[locale]} <button type="button" class="film__optin" data-film-optin hidden>{t.still.optIn}</button></p>
     <ol class="film__stills">
       {stills.map((s) => (
         <li data-still-t={s.time} tabindex="-1">
@@ -237,14 +284,20 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
               {s.tag === 'body' && <IllustrationTag locale={locale} kind="body" overlay class="film__tag" />}
             </div>
             <figcaption>
-              <p class="still__when">{fill(t.still.frameN, { n: s.n })} · {clock(s.cueStart)} · {t.beats[s.beat.id]}</p>
-              <p class="still__line" set:html={glueLine(s.cue.main)} />
-              {s.cue.note && <p class="still__note">{s.cue.note}{s.cue.chip && <Fragment> <KindChip locale={locale} kind={s.cue.chip.kind} size="sm" /></Fragment>}</p>}
+              <p class="still__when">{fill(t.still.frameN, { n: s.n })}{(locale === 'en' ? ' · ' : '‧')}{clock(s.cueStart)}{(locale === 'en' ? ' · ' : '‧')}{t.beats[s.beat.id]}</p>
+              <p class="still__line" set:html={capLine(s.cue.main)} />
+              {s.cue.note && <p class="still__note"><Fragment set:html={capLine(s.cue.note)} />{s.cue.chip && <Fragment> <KindChip locale={locale} kind={s.cue.chip.kind} size="sm" /></Fragment>}</p>}
+              {s.cue.foot && <p class="still__foot" set:html={capLine(s.cue.foot)} />}
             </figcaption>
           </figure>
         </li>
       ))}
     </ol>
+    {/* without the player (no JavaScript, or the stills chosen) the film's closing line and its calculator button follow the stills (r3b finding 75) */}
+    <div class="film__end-still">
+      <p class="film__end-title">{t.end.title}</p>
+      <a class="film__cta film__cta--primary" href={href('/electric/', locale)}>{endCalc} →</a>
+    </div>
 
     <section class="film__transcript" aria-labelledby="film-transcript" data-transcript id="transcript">
       <h2 id="film-transcript">{t.transcript.title}</h2>
@@ -256,8 +309,9 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
             <li data-line={c.id}>
               <button type="button" class="film__jump" data-film-jump={c.t} data-js-only aria-label={fill(t.transcript.jump, { time: clock(c.t) })}>{clock(c.t)}</button>
               <div class="film__line">
-                <p class="film__line-text" set:html={glueLine(c.main)} />
+                <p class="film__line-text" set:html={capLine(c.full ?? c.main)} />
                 {c.note && <p class="film__line-note">{c.note}</p>}
+                {c.foot && <p class="film__line-note">{c.foot}</p>}
                 {c.extra.map((x) => <p class="film__line-note">{x}</p>)}
                 {c.ref && (
                   <p class="film__line-source">
@@ -276,6 +330,7 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
     <HowSheet id="how-film-smell" locale={locale} kind="estimate" anchor="simulation" stamp={simStamp[locale]} title={t.sheets.smell.title} facts={['sim-smell-seconds', 'smell-older-engines']} primary={{ href: href('/evidence/#smell-chemicals', locale) }}>
       <p slot="block2">{t.sheets.smell.who}</p>
       <p slot="block3">{t.sheets.smell.care}</p>
+      <p slot="block3">{t.sheets.smell.conf}</p>
       <p><a href={asset(smellFiles.method)}>{questions.smell.s1.sheet.method[locale]}</a></p>
     </HowSheet>
     <HowSheet id="how-film-heights" locale={locale} kind="study" title={t.sheets.heights.title} facts={['iot-exhaust-height-assumption', 'child-air-per-kg']} primary={{ href: href('/evidence/#link-6', locale) }}>
@@ -287,6 +342,8 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
       <p slot="block1">{sheet.health.who}</p>
       <p slot="block2">{t.sheets.health.what}</p>
       <p slot="block3">{sheet.health.care}</p>
+      <p slot="block3">{sheet.hazard}</p>
+      <p slot="block3">{sheet.hazardFoot}</p>
     </HowSheet>
   </div>
 
@@ -461,16 +518,19 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
     color: var(--ink-2);
   }
   .fo-side {
-    inset-block-end: 14%;
     padding: 0.2em 0.6em;
     font-size: clamp(calc(0.875 * var(--pr, 1rem)), 4.2cqw, calc(1.375 * var(--pr, 1rem)));
     font-weight: 800;
-    white-space: nowrap;
+    /* two even lines where the side is narrow (the label never runs off the picture) */
+    inline-size: max-content;
+    text-wrap: balance;
+    line-height: 1.2;
     color: #fff;
     border-radius: var(--radius-1);
   }
   .fo-side--petrol {
     background: var(--exhaust-600);
+    text-align: end;
   }
   .fo-side--electric {
     background: var(--clean-600);
@@ -484,21 +544,20 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
     translate: -50% -50%;
     container-type: size;
   }
-  .fo-pin {
-    translate: -50% -50%;
-  }
-  .fo-pin b {
-    display: grid;
-    place-items: center;
-    inline-size: clamp(calc(1.75 * var(--pr, 1rem)), 9cqw, calc(3.25 * var(--pr, 1rem)));
-    aspect-ratio: 1;
-    font-family: var(--font-latin), sans-serif;
-    font-size: clamp(calc(0.9375 * var(--pr, 1rem)), 5cqw, calc(1.75 * var(--pr, 1rem)));
+  /* the body picture's word labels, at the end of their leader lines: one size and one colour for all three */
+  .fo-organ {
+    translate: 0 -50%;
+    padding: 0.05em 0.35em;
+    font-size: clamp(calc(0.9375 * var(--pr, 1rem)), 4.2cqw, calc(1.5 * var(--pr, 1rem)));
     font-weight: 800;
-    color: var(--bg);
-    background: var(--ink);
-    border: 2px solid var(--bg);
-    border-radius: 50%;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--ink);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    border-radius: var(--radius-1);
+  }
+  .fo-organ--start {
+    translate: -100% -50%;
   }
   .fo-name {
     translate: -50% 0;
@@ -509,113 +568,85 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
   .fo-name--e {
     color: var(--clean-ink);
   }
-  /* the two price tags and their chip: one column, so a longer English line makes a taller tag, never an overlap */
-  /* the two tags and their chip, centred on the card (the paper is theirs alone while they are up) */
+  /* the money beat: a heading, two price tags and a plain footer, one column centred on the card (the
+     paper is theirs alone while they are up), so a longer English line makes a taller tag, never an overlap */
   .fo-stack {
-    inset: 50% 5% auto;
+    inset: 50% 0 auto;
+    inline-size: min(94%, 38em);
+    margin-inline: auto;
+    max-block-size: 98%;
     translate: 0 -50%;
     display: grid;
-    gap: calc(0.45 * var(--pr, 1rem));
+    gap: calc(0.3 * var(--pr, 1rem));
     justify-items: center;
+    text-align: center;
+  }
+  /* a line of the money cards never breaks inside a phrase (scene.ts phrases()) */
+  .film__over .ph {
+    display: inline-block;
+    max-inline-size: 100%;
+  }
+  .fo-tags-head {
+    position: static;
+    font-size: clamp(calc(0.9375 * var(--pr, 1rem)), 4.4cqw, calc(1.75 * var(--pr, 1rem)));
+    font-weight: 800;
+    line-height: 1.25;
   }
   .fo-tag {
     position: relative;
     display: grid;
-    gap: 0.1em;
+    gap: 0.12em;
     inline-size: 100%;
-    padding: 0.4em 0.7em 0.45em 1.9em;
+    padding: 0.3em 0.55em 0.35em;
+    text-align: start;
     background: var(--surface);
     border: 2px solid var(--ink);
     border-radius: 0.5em;
-    font-size: clamp(calc(0.875 * var(--pr, 1rem)), 4.3cqw, calc(1.5 * var(--pr, 1rem)));
+    /* --tag-k: one step down where a line would wrap (film.client.ts fitTags) */
+    font-size: calc(var(--tag-k, 1) * clamp(calc(0.875 * var(--pr, 1rem)), 3.9cqw, calc(1.625 * var(--pr, 1rem))));
+    line-height: 1.25;
     transform-origin: 1em 50%;
     box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 25%, transparent);
   }
-  /* the hole a price tag hangs by */
-  .fo-tag::before {
-    content: '';
-    position: absolute;
-    inset-inline-start: 0.6em;
-    inset-block-start: 50%;
-    inline-size: 0.7em;
-    aspect-ratio: 1;
-    translate: 0 -50%;
-    border: 2px solid var(--ink);
-    border-radius: 50%;
-    background: var(--bg);
-  }
-  .fo-tag__where {
+  .fo-tag__head {
     font-weight: 700;
     color: var(--ink-2);
   }
-  .fo-tag__sum {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 0.35em;
-    font-weight: 800;
-    line-height: 1.15;
-  }
-  .fo-tag__sum b {
-    font-family: var(--font-latin), var(--font-body);
-    font-size: 1.7em;
+  .fo-tag__line {
     font-weight: 800;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
   }
-  .fo-tag--less .fo-tag__sum {
+  /* each figure line in the colour of its own verdict: green less, amber more, ink about the same */
+  .fo-tone--less {
     color: var(--clean-ink);
   }
-  .fo-tag--more .fo-tag__sum {
+  .fo-tone--more {
     color: var(--exhaust-ink);
   }
-  /* 綠牌 / 白牌, drawn like the plate itself */
-  .fo-plate {
-    margin-inline-start: auto;
-    padding: 0.05em 0.5em;
-    font-size: calc(0.875 * var(--pr, 1rem));
-    font-style: normal;
-    font-weight: 700;
-    white-space: nowrap;
-    border: 1.5px solid var(--ink);
-    border-radius: 0.25em;
+  .fo-tone--same {
+    color: var(--ink);
   }
-  .fo-plate--light {
-    color: #fff;
-    background: var(--clean-600);
-    border-color: var(--clean-600);
-  }
-  .fo-plate--heavy {
-    color: #101416;
-    background: #fff;
-  }
-  .fo-chip {
+  .fo-tags-foot {
     position: static;
-    display: flex;
-    align-items: center;
-    gap: 0.35em;
-    max-inline-size: 100%;
-    padding: 0.15em 0.7em;
-    font-size: clamp(calc(0.875 * var(--pr, 1rem)), 3.7cqw, calc(1.125 * var(--pr, 1rem)));
+    display: grid;
+    gap: 0.1em;
+    font-size: clamp(calc(0.875 * var(--pr, 1rem)), 3.3cqw, calc(1.1875 * var(--pr, 1rem)));
     font-weight: 500;
     line-height: 1.3;
     color: var(--ink-2);
-    background: var(--surface);
-    border: 1px solid var(--line-strong);
-    border-radius: 1em;
   }
-  .fo-chip__g {
-    flex: none;
-    inline-size: 1em;
-    block-size: 1em;
+  .fo-tags-foot p {
+    margin: 0;
   }
   .fo-permonth {
+    inline-size: 92%;
     translate: -50% 0;
-    font-size: clamp(calc(0.9375 * var(--pr, 1rem)), 4.6cqw, calc(1.5 * var(--pr, 1rem)));
+    font-size: clamp(calc(0.875 * var(--pr, 1rem)), 4cqw, calc(1.375 * var(--pr, 1rem)));
     font-weight: 800;
-    white-space: nowrap;
+    line-height: 1.25;
+    text-align: center;
   }
-  /* the two bars, pushed in slowly during their hold: the same point as scene.ts PUSH (220/400, 204/300) */
+  /* the three bars, pushed in slowly during their hold: the same point as scene.ts PUSH (220/400, 204/300) */
   .fo-bars {
     inset: 0;
     transform-origin: 55% 68%;
@@ -626,24 +657,33 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
   }
   .fo-bar {
     display: grid;
-    gap: 0.2em;
+    gap: 0.15em;
     inline-size: 74%;
-    font-size: clamp(calc(0.9375 * var(--pr, 1rem)), 4.6cqw, calc(1.5 * var(--pr, 1rem)));
+    font-size: clamp(calc(0.875 * var(--pr, 1rem)), 4cqw, calc(1.375 * var(--pr, 1rem)));
     line-height: 1.2;
   }
   .fo-bar__label {
     font-weight: 700;
   }
+  /* the bar and its figure at its end, on one row */
+  .fo-bar__row {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+  }
   .fo-bar__value {
+    flex: none;
     font-family: var(--font-latin), var(--font-body);
-    font-size: 1.2em;
+    font-size: 1.1em;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
   .fo-bar__track {
     display: block;
-    block-size: clamp(calc(1 * var(--pr, 1rem)), 7.6cqw, calc(2.5 * var(--pr, 1rem)));
+    flex: none;
+    min-inline-size: 4px;
+    block-size: clamp(calc(0.875 * var(--pr, 1rem)), 5.4cqw, calc(1.875 * var(--pr, 1rem)));
   }
   .fo-bar__track i {
     display: block;
@@ -653,9 +693,13 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
     border-radius: 0 0.25em 0.25em 0;
     background: var(--chart-exhaust);
   }
+  .fo-bar--s .fo-bar__track i {
+    background: color-mix(in srgb, var(--chart-clean) 55%, var(--bg));
+  }
   .fo-bar--e .fo-bar__track i {
     background: var(--chart-clean);
   }
+  .fo-bar--s .fo-bar__value,
   .fo-bar--e .fo-bar__value {
     color: var(--clean-ink);
   }
@@ -667,6 +711,13 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
   .film__pic .film__tag,
   .still__pic .film__tag {
     z-index: 1;
+  }
+  /* the street tag sits at the top left of the stage (SPEC-MEDIA F13), clear of the curb, the people and the
+     caption band; it may take two lines there, and the HUD moves under it. The body card's tag, and the
+     tags of the stills (whose HUD stays at the top), stay at the bottom left */
+  .film__pic .film__tag--street {
+    inset-block: 0.5rem auto;
+    max-inline-size: min(calc(100% - 1rem), 30em);
   }
   .film__pic[data-tag='street'] .film__tag--body,
   .film__pic[data-tag='body'] .film__tag--street,
@@ -763,6 +814,12 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
     display: none;
   }
 
+  /* in the player the street tag takes the top of the stage (F13): the clock and the count of scooters sit
+     under it, always at the same place (film.client.ts measures the tag into --tag-h) */
+  .film__pic[data-tag="street"] > .hud {
+    padding-block-start: calc(var(--tag-h, 0px) + 0.5rem + 0.35rem);
+  }
+
   /* nothing sits over the poster but its own title and button */
   .film:not([data-begun]) .film__pic .hud {
     display: none;
@@ -783,8 +840,16 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
   }
   .film__poster {
     gap: calc(0.35 * var(--pr, 1rem));
-    /* the ruler shot shows through, paler where the words are */
-    background: radial-gradient(ellipse 62% 48% at 50% 50%, color-mix(in srgb, var(--bg) 92%, transparent), color-mix(in srgb, var(--bg) 62%, transparent));
+    /* the hook shows through (the schoolchild, a palm over nose and mouth, in the fume): washed 30 % at
+       most, the words above the family's heads on a paper edge of their own */
+    place-content: start center;
+    padding-block-start: calc(1.1 * var(--pr, 1rem));
+    background: color-mix(in srgb, var(--bg) 30%, transparent);
+  }
+  .film__poster :is(.film__kicker, .film__title, .film__len) {
+    padding: 0.05em 0.45em;
+    border-radius: var(--radius-1);
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
   }
   .film__poster[hidden] {
     display: none;
@@ -851,6 +916,16 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
   .film__end[data-on] {
     visibility: visible;
   }
+  /* the closing line and the calculator button after the stills, where the player is not running (r3b finding 75) */
+  .film__end-still {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+    padding-block: 1rem;
+  }
+  .film-live .film__end-still {
+    display: none;
+  }
   .film__end > .film__end-title {
     inline-size: min(100%, calc(44 * var(--pr, 1rem)));
   }
@@ -892,6 +967,14 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
     background: var(--accent);
     border-color: var(--accent);
   }
+  /* hovered (and a tapped button on a touch screen stays hovered): the darker green under the same
+     on-accent text, never the site's a:hover text colour, which is that green itself (1.5:1) */
+  .film__cta--primary:hover,
+  .film__cta--primary:focus-visible {
+    color: var(--on-accent);
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
   .film__cta--quiet {
     color: var(--accent);
     background: none;
@@ -925,7 +1008,15 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
     letter-spacing: var(--ls-heading);
     text-wrap: balance;
     word-break: keep-all;
+  }
+  /* a caption breaks between its phrases (zh) or sentences (en) only (./caption-html.ts) */
+  :is(.cap__main, .cap__note, .cap__foot, .cap__lead, .still__line, .still__note, .still__foot, .film__line-text) .ph {
+    display: inline-block;
     overflow-wrap: anywhere;
+  }
+  :is(.cap__main, .cap__note, .cap__foot, .cap__lead, .still__line, .still__note, .still__foot, .film__line-text) .sent {
+    display: block;
+    text-wrap: balance;
   }
   :lang(en) .cap__main {
     font-size: clamp(1.1875rem, 5.4cqw, 2rem);
@@ -940,8 +1031,32 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
     color: var(--film-quiet);
     text-wrap: balance;
   }
-  .cap__note:empty {
+  .cap__note:empty,
+  .cap__foot:empty,
+  .cap__lead:empty {
     display: none;
+  }
+  /* the subject of the sentence the caption ends: smaller, above it */
+  .cap__lead {
+    margin: 0 0 0.1rem;
+    font-family: var(--font-heading);
+    font-size: clamp(0.9375rem, 4.3cqw, 1.5rem);
+    font-weight: 800;
+    line-height: 1.2;
+    color: var(--film-quiet);
+    text-wrap: balance;
+  }
+  :lang(en) .cap__lead {
+    font-size: clamp(0.875rem, 3.8cqw, 1.375rem);
+    font-stretch: 88%;
+  }
+  /* a signed condition carried on the frame: small, under the quiet line (never under the site's 14 px floor) */
+  .cap__foot {
+    margin: 0.15rem 0 0;
+    font-size: max(0.875rem, clamp(0.9375rem, 2.6cqw, 1.25rem) * 0.7);
+    line-height: 1.25;
+    color: var(--film-quiet);
+    text-wrap: balance;
   }
   .cap__chip {
     display: inline-flex;
@@ -1206,10 +1321,14 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
     font-weight: 900;
     line-height: var(--lh-heading);
   }
-  .still__note {
+  .still__note,
+  .still__foot {
     margin: 0;
     font-size: var(--fs-sm);
     color: var(--ink-2);
+  }
+  .still__foot {
+    font-size: var(--fs-xs);
   }
   .film__lines {
     margin: 0;
@@ -1223,6 +1342,10 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
     align-items: start;
     padding-block: 0.5rem;
     border-block-start: 1px solid var(--line);
+  }
+  /* without JavaScript the time buttons are not there: the line takes the whole row */
+  html:not(.js) .film__lines li {
+    grid-template-columns: minmax(0, 1fr);
   }
   .film__lines li[data-now] {
     background: var(--mark-bg);
@@ -1337,22 +1460,12 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
   }
   /* a puff leaving a tailpipe: a soft round of fume (its fill is a gradient in the colour of the puff it gathers into) */
   /* who is closest */
-  .f-stroller-band {
-    fill: var(--ink);
-    fill-opacity: 0.14;
-  }
-  .f-stroller-edge {
+  /* the stroller band, marked on the ruler as a section of it */
+  .f-ruler-band {
     fill: none;
-    stroke: var(--ink-2);
-    stroke-width: 1.2;
-    stroke-dasharray: 3 4;
-  }
-  .f-level {
-    fill: none;
-    stroke: var(--exhaust-ink);
-    stroke-width: 2.4;
-    stroke-dasharray: 9 7;
-    stroke-linecap: round;
+    stroke: var(--ink);
+    stroke-opacity: 0.35;
+    stroke-width: 6;
   }
   .f-ruler {
     fill: none;
@@ -1390,15 +1503,6 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
   .f-night {
     fill: var(--bg);
   }
-  .f-rew {
-    fill: none;
-    stroke: var(--ink-3);
-    stroke-width: 7;
-    stroke-linecap: round;
-  }
-  .f-rew-h {
-    fill: var(--ink-3);
-  }
   .f-ground {
     fill: none;
     stroke: var(--line-strong);
@@ -1422,15 +1526,34 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
     stroke: var(--ink);
     stroke-width: 4;
   }
-  .f-knob {
-    fill: var(--ink);
+  /* the body picture's leader lines: a thin ink line on a paper edge, so it reads over the figure and the paper */
+  .f-leader {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    stroke-linecap: round;
   }
-  .f-knob-a {
+  .f-leader-edge {
     fill: none;
     stroke: var(--bg);
-    stroke-width: 2.2;
+    stroke-width: 4.5;
     stroke-linecap: round;
-    stroke-linejoin: round;
+  }
+  /* the calendar's months (outlines of the site's font) */
+  .f-month {
+    fill: var(--art-ink);
+  }
+  /* the crossing guard's vest and flag, as on home screen 5 (KerbScene.astro): yellow-green from the drawing's
+     own yellow and green, so it re-themes with them */
+  .film .kerb-vest {
+    fill: color-mix(in srgb, var(--art-yellow) 62%, var(--art-green));
+  }
+  .film .kerb-vest__band {
+    fill: var(--art-paint);
+    fill-opacity: 0.75;
+  }
+  .film .kerb-flag {
+    fill: var(--art-yellow);
   }
 
   /* a phone held sideways: a shorter caption band, one row of controls, a wider frame */
@@ -1500,6 +1623,28 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
     margin-block-start: 0.45rem;
     font-size: 1.125rem;
   }
+  .film-export .cap__lead {
+    font-size: 1.3125rem;
+  }
+  .film-export :lang(en) .cap__lead {
+    font-size: 1.125rem;
+  }
+  .film-export .cap__foot {
+    margin-block-start: 0.3rem;
+    font-size: 0.875rem;
+  }
+  /* the street tag at the top, one font step down (the MP4 is 360 CSS px wide; never below 11 px) */
+  .film-export .film__tag {
+    font-size: 0.75rem;
+  }
+  /* in the MP4 the chip prints as plain words in parentheses (film.client.ts) */
+  .film-export .cap__chip {
+    border: 0;
+    padding: 0;
+  }
+  .film-export .cap__chip .chip-glyph {
+    display: none;
+  }
   .film-export .film__mark {
     position: fixed;
     inset: 0 0 auto;
@@ -1517,6 +1662,63 @@ const VB = `0 0 ${shared.VW} ${shared.VH}`;
     font-size: 1.25rem;
     font-weight: 900;
     color: var(--film-ink);
+  }
+
+  /* the MP4's last 3.0 s: the paper, under the brand bar, with the slogan, the address and the credit (B6) */
+  .film__endcard {
+    display: none;
+  }
+  .film-export .film__endcard:not([hidden]) {
+    position: fixed;
+    inset: var(--bar-h) 0 0;
+    z-index: 2;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 0;
+    padding: 1.5rem 1.25rem 3rem;
+    text-align: center;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .endcard__title {
+    margin: 0 0 2.25rem;
+    font-family: var(--font-heading);
+    font-size: 1.875rem;
+    font-weight: 900;
+    line-height: 1.3;
+    letter-spacing: var(--ls-heading);
+    text-wrap: balance;
+    word-break: keep-all;
+  }
+  :lang(en) .endcard__title {
+    font-size: 1.6875rem;
+    font-stretch: 88%;
+    line-height: 1.18;
+  }
+  .endcard__ask {
+    margin: 0 0 0.6rem;
+    font-size: 1.125rem;
+    line-height: 1.45;
+    color: var(--ink-2);
+    text-wrap: balance;
+  }
+  .endcard__url {
+    margin: 0 0 2.5rem;
+    padding: 0.55rem 0.9rem;
+    border: 2px solid var(--accent);
+    border-radius: 0.6rem;
+    font-family: var(--font-heading);
+    font-size: 1.3125rem;
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--ink);
+  }
+  .endcard__credit {
+    margin: 0;
+    font-size: 0.9375rem;
+    color: var(--ink-2);
   }
 
   @media print {

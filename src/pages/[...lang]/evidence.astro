@@ -7,8 +7,12 @@
  *   top            the seven-line connect board, each line with its chip(s) (chain.summary)
  *   #map           the evidence map: kinds of evidence × links, and a 推估 column
  *   #link-1 … 7    charts, then the answers for that link (AnswerCard, former gap ids kept as
- *                  anchors), then the evidence table; link 3 carries the estimate and K2 and the
- *                  mask line, link 5 carries K5
+ *                  anchors), then the evidence table. Key numbers (SPEC-PAGES §V1): link 1 the
+ *                  non-methane hydrocarbons share, link 3 the hour-stayers' benzene with every carry
+ *                  (its fold holds the carbon-monoxide box, K2, the mask line and the 30-minute /
+ *                  1-hour smell averages), link 4 the odor thresholds (its fold opens with
+ *                  #smell-chemicals: what comes with the smell, then the seconds you can smell it);
+ *                  link 5 carries K5; link 7 says why the held money figure is not printed
  *   #answers       (also #gaps) where the former gap list went
  *   #not-claimed   what we will not say (brief 4.6) and what would change our mind
  *   #not-used, #studies, #context, #method
@@ -24,6 +28,7 @@
  * Copy: src/i18n/pages/evidence.ts. Helpers and charts: src/components/pages/evidence/.
  */
 import Base from '@/layouts/Base.astro';
+import { dropSaid } from '@/lib/sentences';
 import Section from '@/components/ui/Section.astro';
 import Callout from '@/components/ui/Callout.astro';
 import Card from '@/components/ui/Card.astro';
@@ -44,6 +49,7 @@ import AnswerCard from '@/components/pages/evidence/AnswerCard.astro';
 import SeriesFigure from '@/components/pages/evidence/SeriesFigure.astro';
 import Fold from '@/components/pages/evidence/Fold.astro';
 import Mixed from '@/components/pages/evidence/Mixed.astro';
+import SimText from '@/components/pages/estimate/SimText.astro';
 import { seriesView, strollerView, sgn } from '@/components/pages/evidence/figures';
 import {
   casePanelFacts,
@@ -58,7 +64,7 @@ import {
   sourceShort,
   sourceUses,
 } from '@/components/pages/evidence/ev';
-import { asset, href, localeFromParam, localeStaticPaths, htmlLang } from '@/i18n';
+import { asset, href, localeFromParam, localeStaticPaths } from '@/i18n';
 import { chain, kSentences, readerText } from '@/i18n/ui';
 import { estimateText } from '@/data/estimate';
 import evidenceCopy from '@/i18n/pages/evidence';
@@ -78,14 +84,17 @@ import {
   readLevelLabels,
   readLevels,
   seriesForLink,
+  shortCitation,
   sourceIds,
+  sourceLangTag,
+  titleGloss,
   type ChainLink,
   type FactId,
   type SeriesId,
   type SourceId,
 } from '@/data';
 import { smellEvidenceGroups } from '@/data/facts-smell';
-import { smellFiles } from '@/data/simulation';
+import { sim, smellFiles } from '@/data/simulation';
 
 export const getStaticPaths = localeStaticPaths;
 const locale = localeFromParam(Astro.params.lang);
@@ -114,10 +123,10 @@ const featured: Record<ChainLink, SeriesId[]> = {
 };
 /** The fact each link's summary line rests on (for the chain overview's citations). */
 const keyFacts: Record<ChainLink, FactId[]> = {
-  1: ['teds13-mc-pm25-share', 'teds13-mc-co-share'],
+  1: ['teds13-mc-nmhc-share', 'teds13-mc-pm25-share'],
   2: ['first-metre-sharma-kumar-2018', 'marking-rules-turn-box'],
-  3: ['wu2021-station-correlation'],
-  4: ['co-odourless', 'odour-thresholds'],
+  3: ['sim-benzene-stayers-1h', 'wu2021-station-correlation'],
+  4: ['smell-comes-with-benzene', 'odour-thresholds'],
   5: ['hei-sr23-trap-associations'],
   6: ['commute-scooter-vs-subway-chuang2020', 'who-children-vulnerable'],
   7: ['teds13-electric-mc-pm25'],
@@ -207,15 +216,14 @@ const fullRead = sourceIds.filter((id) => getSource(id).readLevel === 'full-text
 const readCounts = readLevels.map((lvl) => ({ lvl, label: readerText(readLevelLabels[lvl][locale]), n: sourceIds.filter((id) => getSource(id).readLevel === lvl).length })).filter((r) => r.n > 0);
 
 // ---- context outside the chain ----------------------------------------------------------
-// the smell-chemicals facts have their own block (#smell-chemicals), not the context list
+// the smell-chemicals facts sit in links 4 and 3 (#smell-chemicals, the averages), not the context list
 const smellIds = new Set<string>(Object.values(smellEvidenceGroups).flat());
 const ctxAll = contextItems();
 const ctx = { ...ctxAll, facts: ctxAll.facts.filter((f) => !smellIds.has(f.id)) };
 
 const toc = [
   { href: '#chain', label: T.toc.chain },
-  ...chainLinks.map((n) => ({ href: `#${chain.anchor(n)}`, label: `${fill(T.toc.linkN, { n })} · ${linkName(n)}` })),
-  { href: '#smell-chemicals', label: T.toc.smell },
+  ...chainLinks.map((n) => ({ href: `#${chain.anchor(n)}`, label: `${fill(T.toc.linkN, { n })}${(locale === 'en' ? ' · ' : '‧')}${linkName(n)}` })),
   { href: '#map', label: T.toc.map },
   { href: '#answers', label: T.toc.answers },
   { href: '#not-claimed', label: T.toc.notClaimed },
@@ -226,18 +234,29 @@ const toc = [
 ];
 
 // ---- each link's key number (shown before the fold) -------------------------------------
-/** The one number each link leads with; link 3 leads with the site's estimate instead. */
+/** The one number each link leads with; link 3 leads with the hour-stayers' benzene estimate instead (SPEC-PAGES §V1). */
 const keyFact: Record<ChainLink, FactId | null> = {
-  1: 'teds13-mc-co-share',
+  1: 'teds13-mc-nmhc-share',
   2: 'marking-rules-turn-box',
   3: null,
-  4: 'co-odourless',
+  4: 'odour-thresholds',
   5: 'hei-sr23-trap-associations',
   6: 'commute-scooter-vs-subway-chuang2020',
   7: 'ev-share-2025',
 };
-/** How many items wait behind each link's fold: answers, table rows, more charts, pointers. */
-const foldItems = (l: (typeof links)[number]) => l.answers.length + l.own.length + foldCount(l.n, l.others.length) + l.pointers.length;
+/** The label over each link's key number. */
+const keyLabel = (n: ChainLink): string => (n === 1 ? T.key.link1 : n === 3 ? T.key.link3 : n === 4 ? T.key.link4 : (T.key.labels as Record<number, string>)[n]);
+/** Link 3's carry under the hour-stayers' benzene: every mustCarry of statement 8 and stay-through-benzene. */
+const link3Carry = fill(T.key.link3Carry, { h: sim.benzene.referenceBasis_h, eLo: sim.benzene.emissionUncertain.lo, eHi: sim.benzene.emissionUncertain.hi });
+/** SPEC-FACTS §2: the hours of people who stay (street-vendor-hours-2023, police-duty-hours-rule), under link 3's carry. */
+const link3Hours = fill(T.key.link3Hours, { vendor: nf(D('street-vendor-hours-2023', 'hoursPerDay'), 1), open: nf(D('street-vendor-hours-2023', 'openHours'), 1), police: nf(D('police-duty-hours-rule', 'hoursPerDay'), 0), lo: nf(D('police-duty-hours-rule', 'swapLowHours'), 0), hi: nf(D('police-duty-hours-rule', 'swapHighHours'), 0) });
+/** The smell rows by kind of value (SPEC-PAGES §V2): link 4 opens with these two lists, link 3 holds the averages. */
+const smellIn4 = [...smellEvidenceGroups.what, ...smellEvidenceGroups.seconds].length;
+const smellIn3 = smellEvidenceGroups.averages.length;
+/** Link 7: the held Liou & Wu fact is absent; one line says why (SPEC-PAGES §V6). */
+const heldIn7 = Object.values(facts).some((f) => f.chainLink === 7 && f.hold === 'O2');
+/** How many items wait behind each link's fold: answers, table rows, more charts, pointers (and the smell rows in links 3 and 4). */
+const foldItems = (l: (typeof links)[number]) => l.answers.length + l.own.length + foldCount(l.n, l.others.length) + l.pointers.length + (l.n === 4 ? smellIn4 : l.n === 3 ? smellIn3 + 1 : 0);
 ---
 
 <Base locale={locale} title={T.meta.title} description={T.meta.description} share="brief">
@@ -292,30 +311,43 @@ const foldItems = (l: (typeof links)[number]) => l.answers.length + l.own.length
     <section id={chain.anchor(l.n)} class:list={['ev-link', li % 2 === 1 && 'tone-sunken']} aria-labelledby={`${chain.anchor(l.n)}-title`} data-link={l.n}>
       <div class="container">
         <header class="ev-link__head">
-          <p class="eyebrow">{fill(chain.linkOf[locale], { n: l.n, total: chain.links.length })} · {linkName(l.n)}</p>
+          <p class="eyebrow">{fill(chain.linkOf[locale], { n: l.n, total: chain.links.length })}{(locale === 'en' ? ' · ' : '‧')}{linkName(l.n)}</p>
           <h2 class="h1 ev-link__title" id={`${chain.anchor(l.n)}-title`}><Phrased text={l.title} /></h2>
           {/* link 2's one-line summary says what its headline and key number already say */}
-          {l.n !== 2 && <p class="ev-link__claim">{b.text}</p>}
+          {/* a sentence the headline already says is not repeated under it (zh-evidence-2-23: link 5) */}
+          {l.n !== 2 && dropSaid(b.text, [l.title], locale) && <p class="ev-link__claim">{dropSaid(b.text, [l.title], locale)}</p>}
         </header>
 
         <div class="ev-link__grid">
           {kf && k ? (
             <div class="ev-key">
-              <p class="ev-key__label">{T.key.labels[l.n - 1]}</p>
+              <p class="ev-key__label">{keyLabel(l.n)}</p>
               <p class="ev-key__value"><Mixed text={k.display} locale={locale} /></p>
               <p class="ev-key__meta"><KindChip locale={locale} of={facts[kf]} /><span>{k.period}</span></p>
+              {k.requiresCaveat && k.caveat && <p class="ev-key__care" data-sheet><strong>{T.row.mustRead}{colon}</strong>{k.caveat}</p>}
               <a class="ev-key__go" href={`#${kf}`}>{T.key.source}<span class="vh">{colon}{k.display}</span><Icon name="arrow-down" size="1.05em" /></a>
+              {l.n === 5 && (
+                <div class="ev-key__more" data-fact="hei-sr23-traffic-markers">
+                  <p class="ev-l3__carry">{T.key.link5Markers}</p>
+                  {/* the back-pages lane's key-box structure: chip and period, the caveat it requires, the link */}
+                  <p class="ev-key__meta"><KindChip locale={locale} of={facts['hei-sr23-traffic-markers']} /><span>{lf('hei-sr23-traffic-markers', locale).period}</span></p>
+                  {facts['hei-sr23-traffic-markers'].requiresCaveat && lf('hei-sr23-traffic-markers', locale).caveat && <p class="ev-key__care" data-sheet><strong>{T.row.mustRead}{colon}</strong>{lf('hei-sr23-traffic-markers', locale).caveat}</p>}
+                  <a class="ev-key__go" href="#hei-sr23-traffic-markers">{T.key.link5MarkersGo}<Icon name="arrow-down" size="1.05em" /></a>
+                </div>
+              )}
             </div>
           ) : (
             <div class="ev-key ev-key--est">
-              <p class="ev-key__label">{T.key.labels[2]}</p>
-              <p class="ev-l3__p">{T.link3.estLead}</p>
-              <div class="ev-l3__row">
-                <span class="ev-l3__label">{estimateText.addedByPack[locale]}</span>
-                <EstimateValue locale={locale} slotId="co.dozen.add" />
+              <SimText locale={locale} text={T.key.link3} slots={{ times: 'sim.benzene.stay1hTimes' }} class="ev-key__label ev-key__label--sim" />
+              <p class="ev-l3__carry">{link3Carry}</p>
+              <a class="ev-key__go" href={href('/estimate/#smell-hour', locale)}>{T.link3.estMore}<Icon name="arrow-right" size="1.05em" /></a>
+              <div class="ev-key__more" data-fact="street-vendor-hours-2023 police-duty-hours-rule">
+                <p class="ev-l3__carry">{link3Hours}</p>
+                {/* the back-pages lane's key-box structure: chip and period of each, then the caveats they require */}
+                <p class="ev-key__meta">{(['street-vendor-hours-2023', 'police-duty-hours-rule'] as const).map((id) => <><KindChip locale={locale} of={facts[id]} /><span>{lf(id, locale).period}</span></>)}</p>
+                <p class="ev-key__care" data-sheet><strong>{T.row.mustRead}{colon}</strong>{(['street-vendor-hours-2023', 'police-duty-hours-rule'] as const).map((id) => lf(id, locale).caveat).join(en ? ' ' : '')}</p>
+                <a class="ev-key__go" href="#street-vendor-hours-2023">{T.key.link3HoursGo}<Icon name="arrow-down" size="1.05em" /></a>
               </div>
-              <p class="ev-l3__p">{kSentences.K2[locale]}</p>
-              <a class="ev-key__go" href={href('/estimate/', locale)}>{T.link3.estMore}<Icon name="arrow-right" size="1.05em" /></a>
             </div>
           )}
 
@@ -337,6 +369,28 @@ const foldItems = (l: (typeof links)[number]) => l.answers.length + l.own.length
           </summary>
           <div class="ev-more__body">
             <p class="ev-link__q"><b>{T.link.question}</b> {l.question}</p>
+
+            {l.n === 4 && (
+              <div id="smell-chemicals" class="ev-smell">
+                <h3 class="ev-sub ev-sub--first">{T.smellChem.what}</h3>
+                <FactList locale={locale} ids={[...smellEvidenceGroups.what] as FactId[]} visible={smellEvidenceGroups.what.length} />
+                <h3 class="ev-sub">{T.smellChem.seconds}</h3>
+                <FactList locale={locale} ids={[...smellEvidenceGroups.seconds] as FactId[]} visible={smellEvidenceGroups.seconds.length} />
+              </div>
+            )}
+
+            {l.n === 3 && (
+              <div class="ev-key ev-key--est ev-l3__co">
+                <p class="ev-key__label">{T.coBox.label}</p>
+                <p class="ev-l3__p">{T.link3.estLead}</p>
+                <div class="ev-l3__row">
+                  <span class="ev-l3__label">{estimateText.addedByPack[locale]}</span>
+                  <EstimateValue locale={locale} slotId="co.dozen.add" />
+                </div>
+                <p class="ev-l3__p">{kSentences.K2[locale]}</p>
+                <a class="ev-key__go" href={href('/estimate/#co', locale)}>{T.link3.estMore}<Icon name="arrow-right" size="1.05em" /></a>
+              </div>
+            )}
 
             {l.n === 3 && (
               <div class="ev-l3__mask">
@@ -369,6 +423,18 @@ const foldItems = (l: (typeof links)[number]) => l.answers.length + l.own.length
 
             <h3 class="ev-sub">{l.n === 5 ? T.link.table5 : T.link.table}</h3>
             <FactList locale={locale} ids={l.own} link={l.n} visible={3} />
+            {l.n === 7 && heldIn7 && <p class="ev-note ev-held">{fill(T.heldO2, { cite: shortCitation('liou-wu-2021-ijerph', locale) })}</p>}
+
+            {l.n === 3 && (
+              <div class="ev-smell">
+                <h3 class="ev-sub">{T.smellChem.averages}</h3>
+                <FactList locale={locale} ids={[...smellEvidenceGroups.averages] as FactId[]} visible={smellEvidenceGroups.averages.length} />
+                <p class="ev-note">
+                  <a href={href('/estimate/#smell-hour', locale)}>{T.smellChem.estimate} →</a>
+                  {' '}<a href={asset(smellFiles.method)}>{T.smellChem.method} →</a>
+                </p>
+              </div>
+            )}
 
             {foldCount(l.n, l.others.length) > 0 && (
               <details class="ev-fold" data-ev-fold>
@@ -449,7 +515,7 @@ const foldItems = (l: (typeof links)[number]) => l.answers.length + l.own.length
               )}
               {l.n === 6 && (
                 <Fragment>
-                  <SeriesFigure locale={locale} view={V('commute-pm25-chuang2020')} title={T.v13.title} subtitle={T.v13.subtitle} caption={T.v13.caption} anchor={false} />
+                  <SeriesFigure locale={locale} view={V('commute-pm25-chuang2020')} title={fill(T.v13.title, { n: V('commute-pm25-chuang2020').s.categories.length })} subtitle={T.v13.subtitle} caption={T.v13.caption} anchor={false} />
                 </Fragment>
               )}
                 </div>
@@ -468,7 +534,7 @@ const foldItems = (l: (typeof links)[number]) => l.answers.length + l.own.length
                 <p class="ev-also__lead ev-note">{T.row.alsoLead}</p>
                 <ul>
                   {l.pointers.map((p) => (
-                    <li><a href={`#${p.id}`}>{p.display}</a> <span>· {p.where}</span></li>
+                    <li><a href={`#${p.id}`}>{p.display}</a>{en ? ' ' : ''}<span>{en ? '· ' : '‧'}{p.where}</span></li>
                   ))}
                 </ul>
               </div>
@@ -478,7 +544,7 @@ const foldItems = (l: (typeof links)[number]) => l.answers.length + l.own.length
 
         <div class="ev-link__nav">
           <a href="#chain">{T.link.top}</a>
-          {l.n < chain.links.length && <a href={`#${chain.anchor(l.n + 1)}`}>{T.link.next}<span class="vh">{colon}{fill(T.toc.linkN, { n: l.n + 1 })} · {linkName(l.n + 1)}</span> →</a>}
+          {l.n < chain.links.length && <a href={`#${chain.anchor(l.n + 1)}`}>{T.link.next}<span class="vh">{colon}{fill(T.toc.linkN, { n: l.n + 1 })}{(locale === 'en' ? ' · ' : '‧')}{linkName(l.n + 1)}</span> →</a>}
         </div>
       </div>
     </section>
@@ -487,19 +553,6 @@ const foldItems = (l: (typeof links)[number]) => l.answers.length + l.own.length
 
   <!-- The reference blocks: each a title and a 48 px button; a link to anything inside opens it -->
   <div class="ev-ref">
-  <Fold id="smell-chemicals" title={T.smellChem.title} lead={T.smellChem.lead} tone="sunken">
-    <h3 class="ev-sub ev-sub--first">{T.smellChem.what}</h3>
-    <FactList locale={locale} ids={[...smellEvidenceGroups.what] as FactId[]} visible={smellEvidenceGroups.what.length} />
-    <h3 class="ev-sub">{T.smellChem.seconds}</h3>
-    <FactList locale={locale} ids={[...smellEvidenceGroups.seconds] as FactId[]} visible={smellEvidenceGroups.seconds.length} />
-    <h3 class="ev-sub">{T.smellChem.averages}</h3>
-    <FactList locale={locale} ids={[...smellEvidenceGroups.averages] as FactId[]} visible={smellEvidenceGroups.averages.length} />
-    <p class="ev-note">
-      <a href={href('/estimate/#smell', locale)}>{T.smellChem.estimate} →</a>
-      {' '}<a href={asset(smellFiles.method)}>{T.smellChem.method} →</a>
-    </p>
-  </Fold>
-
   <Fold id="map" title={T.map.title} lead={T.map.short}>
     <p class="ev-note ev-fold-lead">{T.map.lead}</p>
     <EvidenceMap locale={locale} />
@@ -509,7 +562,7 @@ const foldItems = (l: (typeof links)[number]) => l.answers.length + l.own.length
     <span id="gaps" class="ev-alias" aria-hidden="true"></span>
     <p class="ev-note ev-fold-lead">{fill(T.answers.lead, { n: answerList.length })}</p>
     <ul class="ev-anslist">
-      {answerList.map((a) => <li><a href={`#${a.id}`}>{localizeAnswer(a, locale).question}</a> <span>· {linkName(a.chainLink)}</span></li>)}
+      {answerList.map((a) => <li><a href={`#${a.id}`}>{localizeAnswer(a, locale).question}</a>{en ? ' ' : ''}<span>{en ? '· ' : '‧'}{linkName(a.chainLink)}</span></li>)}
     </ul>
     <div><a class="ev-go" href={href('/estimate/#answers', locale)}>{fill(T.answers.all, { n: answerList.length })}<Icon name="arrow-right" size="1.05em" /></a></div>
   </Fold>
@@ -542,7 +595,7 @@ const foldItems = (l: (typeof links)[number]) => l.answers.length + l.own.length
         <SeriesFigure locale={locale} view={V('iot-scramble-by-day')} />
         <h4 class="ev-nu__rows">{T.notUsed.rowsTitle}</h4>
         <FactRow locale={locale} id="iot-scramble-outlier-day" as="div" />
-        <p class="ev-note"><a href="#iot-scramble-typical-range">{lf('iot-scramble-typical-range', locale).display}</a> · {fill(T.row.alsoIn, { n: 3 })}</p>
+        <p class="ev-note"><a href="#iot-scramble-typical-range">{lf('iot-scramble-typical-range', locale).display}</a>{(locale === 'en' ? ' · ' : '‧')}{fill(T.row.alsoIn, { n: 3 })}</p>
       </details>
 
       <details class="ev-nu__item" data-ev-fold>
@@ -561,7 +614,7 @@ const foldItems = (l: (typeof links)[number]) => l.answers.length + l.own.length
         <p><b>{T.notUsed.weSay}{colon}</b>{NU.density.weSay}</p>
         <h4 class="ev-nu__rows">{T.notUsed.rowsTitle}</h4>
         <FactRow locale={locale} id="fleet-regional-ranking" as="div" />
-        <p class="ev-note"><a href="#fleet-density-per-100">{lf('fleet-density-per-100', locale).display}</a> · {fill(T.row.alsoIn, { n: 1 })}</p>
+        <p class="ev-note"><a href="#fleet-density-per-100">{lf('fleet-density-per-100', locale).display}</a>{(locale === 'en' ? ' · ' : '‧')}{fill(T.row.alsoIn, { n: 1 })}</p>
       </details>
 
       <details class="ev-nu__item" data-ev-fold>
@@ -578,7 +631,7 @@ const foldItems = (l: (typeof links)[number]) => l.answers.length + l.own.length
         <h4 class="ev-nu__rows">{T.notUsed.rowsTitle}</h4>
         <FactRow locale={locale} id="idle-pn-chien-huang-2010" as="div" />
         <p class="ev-note">
-          <a href="#signal-cycle-peaks-international">{lf('signal-cycle-peaks-international', locale).display}</a> · {fill(T.row.alsoIn, { n: 2 })}<br />
+          <a href="#signal-cycle-peaks-international">{lf('signal-cycle-peaks-international', locale).display}</a>{(locale === 'en' ? ' · ' : '‧')}{fill(T.row.alsoIn, { n: 2 })}<br />
           <a href="#answer-pull-away-spike">{localizeAnswer('answer-pull-away-spike', locale).question}</a>
         </p>
       </details>
@@ -587,7 +640,7 @@ const foldItems = (l: (typeof links)[number]) => l.answers.length + l.own.length
         <summary class="ev-nu__quote" id="nu-2035"><span class="ev-nu__label">{T.notUsed.quoted}</span><s>{NU.target2035.quote}</s><Icon name="chevron-down" size="1.25rem" /></summary>
         <p><b>{T.notUsed.actually}{colon}</b>{fill(NU.target2035.actually, notUsedTokens)}<Cite locale={locale} id={facts['netzero-ev-sales-targets'].sources[0]} n={cites(facts['netzero-ev-sales-targets'].sources)[0].n} /></p>
         <p><b>{T.notUsed.weSay}{colon}</b>{NU.target2035.weSay}</p>
-        <p class="ev-note"><a href="#netzero-ev-sales-targets">{lf('netzero-ev-sales-targets', locale).display}</a> · {fill(T.row.alsoIn, { n: 7 })}</p>
+        <p class="ev-note"><a href="#netzero-ev-sales-targets">{lf('netzero-ev-sales-targets', locale).display}</a>{(locale === 'en' ? ' · ' : '‧')}{fill(T.row.alsoIn, { n: 7 })}</p>
       </details>
     </div>
   </Fold>
@@ -603,8 +656,8 @@ const foldItems = (l: (typeof links)[number]) => l.answers.length + l.own.length
           <article class="ev-study" aria-labelledby={`study-${id}`}>
             <h3 id={`study-${id}`} class="ev-study__who">[{n}] {sourceShort(id, locale)}</h3>
             {/* the original title, always, in its own language; a translation (where the registry has one) under it */}
-            <p class="ev-study__title" lang={s.language !== locale ? htmlLang[s.language] : undefined}>{readerText(s.title)}</p>
-            {s.titleTranslated && s.language !== locale && <p class="ev-study__gloss">{readerText(s.titleTranslated)}</p>}
+            <p class="ev-study__title" lang={s.language !== locale ? sourceLangTag[s.language] : undefined}>{readerText(s.title)}</p>
+            {titleGloss(s, locale) && <p class="ev-study__gloss">{readerText(titleGloss(s, locale)!)}</p>}
             <p class="ev-study__read">{readLabel(s, locale)}</p>
             <details class="ev-study__uses">
               <summary>{fill(T.studies.uses, { n: u.facts.length + u.series.length })}</summary>
@@ -1197,17 +1250,17 @@ const foldItems = (l: (typeof links)[number]) => l.answers.length + l.own.length
   .ev-board__link:hover .ev-board__name {
     text-decoration: underline;
   }
+  /* the link's number as plain text before its name ('1.'), not a numbered disc (LEAD-RULINGS 14; r3b finding 74) */
   .ev-board__n {
     flex: none;
-    display: inline-grid;
-    place-items: center;
-    inline-size: 2rem;
-    block-size: 2rem;
-    border-radius: 50%;
-    background: var(--ink);
-    color: var(--bg);
+    color: var(--ink);
+    font-size: var(--fs-base);
     font-weight: var(--fw-black);
+    line-height: var(--lh-snug);
     font-variant-numeric: tabular-nums;
+  }
+  .ev-board__n::after {
+    content: '.';
   }
   .ev-board__name {
     flex: 1 1 10rem;
@@ -1250,7 +1303,7 @@ const foldItems = (l: (typeof links)[number]) => l.answers.length + l.own.length
     background: var(--surface);
   }
   .ev-key--est {
-    border: 2px dashed var(--estimate);
+    border: 2px solid var(--estimate); /* solid: no dashed edge stands for an estimate (SPEC-R3A M75) */
   }
   .ev-key p {
     margin: 0;
@@ -1260,6 +1313,42 @@ const foldItems = (l: (typeof links)[number]) => l.answers.length + l.own.length
     font-weight: var(--fw-bold);
     color: var(--ink-2);
     line-height: var(--lh-snug);
+  }
+  /* link 3's key number is a sentence with its range in it (SimText), then its carry, in one box */
+  .ev-key__label--sim {
+    font-size: var(--fs-md);
+    color: var(--ink);
+    line-height: var(--lh-body);
+  }
+  .ev-l3__carry {
+    font-size: var(--fs-base);
+    line-height: var(--lh-read);
+  }
+  /* SPEC-FACTS §2: a second, dated line in a key box (the hours of people who stay; HEI's markers) */
+  .ev-key__more {
+    margin-block-start: var(--sp-4);
+    padding-block-start: var(--sp-3);
+    border-block-start: 1px solid var(--line);
+  }
+  .ev-key__care {
+    font-size: var(--fs-sm);
+    line-height: var(--lh-read);
+    color: var(--ink-2);
+  }
+  .ev-l3__co {
+    margin-block: var(--sp-5);
+  }
+  .ev-held {
+    margin-block: var(--sp-4);
+    padding: var(--sp-3) var(--sp-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-2);
+    background: var(--bg);
+    font-size: var(--fs-base);
+    line-height: var(--lh-read, 1.6);
+  }
+  .ev-smell {
+    margin-block-end: var(--sp-6);
   }
   .ev-key__value {
     font-size: var(--fs-2xl);
@@ -1394,7 +1483,7 @@ const foldItems = (l: (typeof links)[number]) => l.answers.length + l.own.length
     background: var(--surface);
   }
   .ev-l3__est {
-    border: 2px dashed var(--estimate);
+    border: 2px solid var(--estimate); /* solid: no dashed edge stands for an estimate (SPEC-R3A M75) */
   }
   .ev-l3__mask {
     border: 1.5px solid var(--line-strong);

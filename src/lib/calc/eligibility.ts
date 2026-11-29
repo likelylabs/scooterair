@@ -34,15 +34,15 @@ const assume = (a: L10n): CondResult => ({ ok: true, assumptions: [a] });
 
 // Who a household rule is for, as a noun ("only for …" / "限…" and "not for …" / "不適用於…").
 const flagLabels: Record<string, L10n> = {
-  childUnder12: t('家中有12歲以下兒童的家庭', 'households with a child aged 12 or under'),
+  childUnder12: t('家中有 12 歲以下兒童的家庭', 'households with a child aged 12 or under'),
   schoolChild: t('子女就讀國小到高中職的家庭', 'households with a child in elementary to senior high school'),
   deliveryRider: t('外送員', 'delivery riders'),
   indigenous: t('原住民', 'indigenous people'),
   medicalWorker: t('醫護機構工作者', 'people who work at a medical or nursing institution'),
-  neighbourhoodWatch: t('守望相助隊隊員', 'neighbourhood-watch members'),
+  neighbourhoodWatch: t('守望相助隊隊員', 'neighborhood-watch members'),
   disasterAffected: t('天然災害災損戶', 'households hit by a natural disaster'),
   remoteDistrict: t('住在偏遠地區的人', 'people living in a designated remote district'),
-  previousLocalSubsidy: t('以前領過這項規定排除的機車補助的人（本縣市的，部分縣市也包括環境部的）', 'people who have received a scooter subsidy this rule excludes (this city\'s, and in some places MOENV\'s)'),
+  previousLocalSubsidy: t('以前領過這項規定排除的機車補助的人（本縣市的，部分縣市也包括環境部的）', 'people who have received a scooter subsidy this rule excludes (this city’s, and in some places MOENV’s)'),
   foreignNational: t('外籍人士', 'foreign nationals'),
 };
 
@@ -54,17 +54,17 @@ function scrapNeeded(c: Condition): L10n {
         ? t('要報廢一輛二行程機車', 'requires scrapping a two-stroke scooter')
         : t('要報廢一輛四行程機車', 'requires scrapping a four-stroke scooter');
     case 'scrap-min-age':
-      return t(`要報廢一輛出廠滿${c.years}年的燃油機車`, `requires scrapping a petrol scooter at least ${c.years} years old`);
+      return t(`要報廢一輛出廠滿 ${c.years} 年的燃油機車`, `requires scrapping a gasoline scooter at least ${c.years} years old`);
     case 'scrap-built':
-      if (c.onOrBefore && c.onOrAfter) return t(`要報廢一輛 ${date(c.onOrAfter)['zh-TW']}到 ${date(c.onOrBefore)['zh-TW']}之間出廠的燃油機車`, `requires scrapping a petrol scooter built between ${date(c.onOrAfter).en} and ${date(c.onOrBefore).en}`);
-      if (c.onOrBefore) return t(`要報廢一輛 ${date(c.onOrBefore)['zh-TW']}以前出廠的燃油機車`, `requires scrapping a petrol scooter built on or before ${date(c.onOrBefore).en}`);
-      return t(`要報廢一輛 ${date(c.onOrAfter as string)['zh-TW']}以後出廠的燃油機車`, `requires scrapping a petrol scooter built on or after ${date(c.onOrAfter as string).en}`);
+      if (c.onOrBefore && c.onOrAfter) return t(`要報廢一輛 ${date(c.onOrAfter)['zh-TW']}到 ${date(c.onOrBefore)['zh-TW']}之間出廠的燃油機車`, `requires scrapping a gasoline scooter built between ${date(c.onOrAfter).en} and ${date(c.onOrBefore).en}`);
+      if (c.onOrBefore) return t(`要報廢一輛 ${date(c.onOrBefore)['zh-TW']}以前出廠的燃油機車`, `requires scrapping a gasoline scooter built on or before ${date(c.onOrBefore).en}`);
+      return t(`要報廢一輛 ${date(c.onOrAfter as string)['zh-TW']}以後出廠的燃油機車`, `requires scrapping a gasoline scooter built on or after ${date(c.onOrAfter as string).en}`);
     case 'scrap-registered-locally':
-      return t('要報廢一輛在本縣市設籍的燃油機車', 'requires scrapping a petrol scooter registered here');
+      return t('要報廢一輛在本縣市設籍的燃油機車', 'requires scrapping a gasoline scooter registered here');
     case 'scrap-max-cc':
-      return t(`要報廢一輛${c.cc}cc以下的燃油機車`, `requires scrapping a petrol scooter of ${c.cc}cc or less`);
+      return t(`要報廢一輛 ${c.cc}cc 以下的燃油機車`, `requires scrapping a gasoline scooter of ${c.cc}cc or less`);
     default:
-      return t('要報廢一輛燃油機車（車齡規定見這項補助的條件）', 'requires scrapping a petrol scooter (see this line\'s conditions for the age rule)');
+      return t('要報廢一輛燃油機車（車齡規定見這項補助的條件）', 'requires scrapping a gasoline scooter (see this line’s conditions for the age rule)');
   }
 }
 
@@ -83,7 +83,7 @@ export function checkCondition(c: Condition, ctx: EligibilityContext): CondResul
     case 'scrap-min-age': {
       if (!old) return fail(c.kind, scrapNeeded(c));
       const years = fullYears(normalise(old.builtOn), s.date as string);
-      return years >= c.years ? OK : fail(c.kind, t(`要報廢的機車須出廠滿${c.years}年（目前${years}年）`, `the scooter you scrap must be at least ${c.years} years old (it is ${years})`));
+      return years >= c.years ? OK : fail(c.kind, t(`要報廢的機車須出廠滿 ${c.years} 年（目前 ${years} 年）`, `the scooter you scrap must be at least ${c.years} years old (it is ${years})`));
     }
     case 'scrap-built': {
       if (!old) return fail(c.kind, scrapNeeded(c));
@@ -104,7 +104,7 @@ export function checkCondition(c: Condition, ctx: EligibilityContext): CondResul
         const rule = c.byDate
           ? t(`${date(c.byDate)['zh-TW']}前已在本縣市設籍`, `registered locally by ${date(c.byDate).en}`)
           : c.minYears
-            ? t(`在本縣市設籍滿${c.minYears}年`, `registered locally for at least ${c.minYears} year${c.minYears > 1 ? 's' : ''}`)
+            ? t(`在本縣市設籍滿 ${c.minYears} 年`, `registered locally for at least ${c.minYears} year${c.minYears > 1 ? 's' : ''}`)
             : t('在本縣市設籍', 'registered locally');
         return assume(t(`假設要報廢的機車${rule['zh-TW']}`, `Assumes the scooter you scrap is ${rule.en}`));
       }
@@ -112,13 +112,13 @@ export function checkCondition(c: Condition, ctx: EligibilityContext): CondResul
         return fail(c.kind, t(`要報廢的機車須在 ${date(c.byDate)['zh-TW']}前設籍本縣市`, `the scooter you scrap must be registered locally by ${date(c.byDate).en}`));
       }
       if (c.minYears && fullYears(old.registeredLocallySince, s.date as string) < c.minYears) {
-        return fail(c.kind, t(`要報廢的機車須在本縣市設籍滿${c.minYears}年`, `the scooter you scrap must have been registered locally for ${c.minYears} year(s)`));
+        return fail(c.kind, t(`要報廢的機車須在本縣市設籍滿 ${c.minYears} 年`, `the scooter you scrap must have been registered locally for ${c.minYears} year(s)`));
       }
       return OK;
     }
     case 'scrap-max-cc': {
       if (!old) return fail(c.kind, scrapNeeded(c));
-      return (old.displacementCc ?? 125) <= c.cc ? OK : fail(c.kind, t(`要報廢的機車須為${c.cc}cc以下`, `the scooter you scrap must be ${c.cc}cc or less`));
+      return (old.displacementCc ?? 125) <= c.cc ? OK : fail(c.kind, t(`要報廢的機車須為 ${c.cc}cc 以下`, `the scooter you scrap must be ${c.cc}cc or less`));
     }
     case 'scrap-second-scooter':
       return old?.secondScooter ? OK : fail(c.kind, t('要同時報廢第二輛符合規定的機車', 'requires scrapping a second qualifying scooter'));
@@ -138,14 +138,14 @@ export function checkCondition(c: Condition, ctx: EligibilityContext): CondResul
       if (!ctx.ev) return fail(c.kind, t('只適用電動機車', 'electric scooters only'));
       return ctx.ev.battery.system === 'home' ? fail(c.kind, t('只適用租賃換電電池車款', 'swap-battery models only')) : OK;
     case 'gas-max-cc':
-      if (!ctx.gas) return fail(c.kind, t('只適用燃油機車', 'petrol scooters only'));
-      return ctx.gas.displacementCc <= c.cc ? OK : fail(c.kind, t(`須為${c.cc}cc以下`, `must be ${c.cc}cc or less`));
+      if (!ctx.gas) return fail(c.kind, t('只適用燃油機車', 'gasoline scooters only'));
+      return ctx.gas.displacementCc <= c.cc ? OK : fail(c.kind, t(`須為 ${c.cc}cc 以下`, `must be ${c.cc}cc or less`));
     case 'household': {
       const want = c.value ?? true;
       const have = Boolean(h[c.flag]);
       if (have === want) {
         if (!want && h[c.flag] === undefined && (c.flag === 'previousLocalSubsidy' || c.assumption)) {
-          return assume(c.assumption ?? t('假設你從未領過本縣市的機車補助', 'Assumes you have never received this city\'s scooter subsidy'));
+          return assume(c.assumption ?? t('假設你從未領過本縣市的機車補助', 'Assumes you have never received this city’s scooter subsidy'));
         }
         return OK;
       }
@@ -178,7 +178,7 @@ export function checkCondition(c: Condition, ctx: EligibilityContext): CondResul
     }
     case 'age': {
       if (h.age === undefined) {
-        if (c.max === undefined && c.min !== undefined && c.min <= 18) return assume(t(`假設申請人已滿${c.min}歲`, `Assumes the applicant is at least ${c.min}`));
+        if (c.max === undefined && c.min !== undefined && c.min <= 18) return assume(t(`假設申請人已滿 ${c.min} 歲`, `Assumes the applicant is at least ${c.min}`));
         const band =
           c.min !== undefined && c.max !== undefined
             ? t(`這一項限 ${c.min} 到 ${c.max} 歲`, `this one is for ages ${c.min} to ${c.max}`)
@@ -187,8 +187,8 @@ export function checkCondition(c: Condition, ctx: EligibilityContext): CondResul
               : t(`這一項限 ${c.min} 歲以上`, `this one is for ages ${c.min} and over`);
         return { ok: false, failed: c.kind, why: t(`你沒有填年齡；${band['zh-TW']}`, `you did not give your age; ${band.en}`), missing: true };
       }
-      if (c.min !== undefined && h.age < c.min) return fail(c.kind, t(`須年滿${c.min}歲`, `must be at least ${c.min}`));
-      if (c.max !== undefined && h.age > c.max) return fail(c.kind, t(`限${c.min ?? 0}至${c.max}歲`, `ages ${c.min ?? 0}–${c.max} only`));
+      if (c.min !== undefined && h.age < c.min) return fail(c.kind, t(`須年滿 ${c.min} 歲`, `must be at least ${c.min}`));
+      if (c.max !== undefined && h.age > c.max) return fail(c.kind, t(`限${c.min ?? 0}至 ${c.max} 歲`, `ages ${c.min ?? 0}–${c.max} only`));
       return OK;
     }
     case 'residency': {
@@ -198,14 +198,14 @@ export function checkCondition(c: Condition, ctx: EligibilityContext): CondResul
         if (c.assumption) return assume(c.assumption);
         const rule = c.registeredBy
           ? t(`${date(c.registeredBy)['zh-TW']}前已設籍`, `registered there by ${date(c.registeredBy).en}`)
-          : t(`設籍滿${c.minYears}年`, `registered there for at least ${c.minYears} year${(c.minYears ?? 0) > 1 ? 's' : ''}`);
+          : t(`設籍滿 ${c.minYears} 年`, `registered there for at least ${c.minYears} year${(c.minYears ?? 0) > 1 ? 's' : ''}`);
         return assume(t(`假設你已${rule['zh-TW']}`, `Assumes your household is ${rule.en}`));
       }
       if (c.registeredBy && !onOrBefore(h.residentSince, c.registeredBy)) {
         return fail(c.kind, c.why ?? t(`須在 ${date(c.registeredBy)['zh-TW']}前設籍`, `household must be registered by ${date(c.registeredBy).en}`));
       }
       if (c.minYears && fullYears(h.residentSince, s.date as string) < c.minYears) {
-        return fail(c.kind, t(`須設籍滿${c.minYears}年`, `household must have been registered for ${c.minYears} year(s)`));
+        return fail(c.kind, t(`須設籍滿 ${c.minYears} 年`, `household must have been registered for ${c.minYears} year(s)`));
       }
       return OK;
     }

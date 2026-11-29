@@ -1,0 +1,148 @@
+{
+  "topic": "central-claims",
+  "summary": "MOENV side confirmed from official pages: on the MOENV vehicle-replacement matching platform the actual buyer of the new vehicle (新車實際購買人) files. The air-pollution bylaw lets the buyer file personally or through the vehicle maker or dealer (自行或委託車輛製造廠或銷售商). The amended bylaw sets the subsidy period to 115/12/31 and the filing deadline to 116/1/10. It also says filing must happen within two years of completing the replacement. Note that this PDF is the amendment's comparison table, created December 2024, with no promulgation date printed. The platform FAQ gives the air-subsidy period as 114/1/1 to 115/12/31. For the carbon payment, the filing window is two years after both scrapping and purchase are complete. Both MOENV streams accept foreign nationals holding an ROC residence permit. For the air subsidy, a foreign national submits a residence-permit copy plus an income-tax payment certificate copy; holders of a permanent residence permit who bought on or after the day they got it do not need the tax certificate. MOEA side: meid.nat.gov.tw (the current 電動機車產業網) rejects every automated request, and the old domain lev.org.tw has expired and now redirects to an unrelated parking site. So the MOEA 2026 deadlines, the foreign-applicant rule and the MOEA page on unlisted models could not be read. The only MOEA/IDA official line found is a 2025-06-17 IDA press release (2025, not 2026). It tells buyers to confirm their model is MOEA-approved and to apply through the approved maker or its authorized dealer. The IDA's own English name is 'Industrial Development Administration, Ministry of Economic Affairs'. The site currently uses 'Administration for Industrial Development, Ministry of Economic Affairs (MOEA)' (sources.ts line 125), which does not match.",
+  "facts": [
+    {
+      "id": "central-claims-1",
+      "claimEn": "The agency's own English name for 經濟部產業發展署 is 'Industrial Development Administration, Ministry of Economic Affairs' (the site's sources.ts currently says 'Administration for Industrial Development, Ministry of Economic Affairs (MOEA)').",
+      "claimZh": "經濟部產業發展署官方英文名稱為「Industrial Development Administration, Ministry of Economic Affairs」。",
+      "url": "https://www.ida.gov.tw/ctlr?PRO=idxy&lang=1",
+      "publisher": "經濟部產業發展署 Industrial Development Administration, Ministry of Economic Affairs",
+      "pageTitle": "Industrial Development Administration, Ministry of Economic Affairs",
+      "quote": "Copyright(c), Industrial Development Administration, Ministry of Economic Affairs",
+      "accessed": "2026-11-28",
+      "confidence": "high",
+      "caveat": "The page <title> is also 'Industrial Development Administration, Ministry of Economic Affairs'. The Chinese homepage (https://www.ida.gov.tw/ctlr?PRO=idx2015.Index) has the title 經濟部產業發展署."
+    },
+    {
+      "id": "central-claims-2",
+      "claimEn": "The IDA tells buyers to confirm that the model they buy is MOEA-approved and to file the subsidy claim through the approved maker or its authorized dealer.",
+      "claimZh": "產發署提醒民眾務必確認所購車款為經濟部認可電動機車，並透過受認可車廠或其授權經銷商提出補助申請。",
+      "url": "https://www.ida.gov.tw/ctlr?PRO=news.NewsView&id=42846",
+      "publisher": "經濟部產業發展署",
+      "pageTitle": "經濟部修正電動機車補助要點，提高三項補助金額",
+      "pageDate": "2025-06-17",
+      "quote": "最後提醒有意購買電動機車的民眾，務必確認所購車款為經濟部認可電動機車，並透過受認可車廠或其授權經銷商提出補助申請，以保障相關權益。",
+      "accessed": "2026-11-28",
+      "confidence": "medium",
+      "caveat": "This press release is from 2025 (民國114年), not 2026. It does not say outright whether a buyer may file alone. The 2026 rule (amended 114/12/23 per local documents) could not be read because meid.nat.gov.tw rejects automated requests."
+    },
+    {
+      "id": "central-claims-3",
+      "claimEn": "The same 2025 IDA release says the MOEA's NT$1,000 scrapping top-up needs a scooter at least 10 years old to be scrapped and the purchase of an MOEA-approved model, listed on the 電動機車產業網 at lev.org.tw.",
+      "claimZh": "民眾只要報廢一台10年以上老舊燃油機車並購買經濟部認可電動機車，即可獲加碼補助1千元；車款可參閱電動機車產業網。",
+      "url": "https://www.ida.gov.tw/ctlr?PRO=news.NewsView&id=42846",
+      "publisher": "經濟部產業發展署",
+      "pageTitle": "經濟部修正電動機車補助要點，提高三項補助金額",
+      "pageDate": "2025-06-17",
+      "quote": "民眾只要報廢一台10年以上的老舊燃油機車，並購買任一款由經濟部認可的電動機車（車款可參閱電動機車產業網https://www.lev.org.tw/subsidy/cars），即可獲得加碼補助新臺幣（下同）1千元。",
+      "accessed": "2026-11-28",
+      "confidence": "medium",
+      "caveat": "This is from 2025. On 2026-11-28 the lev.org.tw domain linked here redirects (301) to tea-speed.com.tw, whose page title is 域名已到期 ('domain expired'). The site should not link lev.org.tw. The current portal is meid.nat.gov.tw/lev."
+    },
+    {
+      "id": "central-claims-4",
+      "claimEn": "MOENV air-pollution replacement subsidy: the applicant is the actual buyer of the new vehicle. They file on the MOENV matching platform either personally or by entrusting the vehicle maker or dealer.",
+      "claimZh": "環境部老舊車輛汰舊換新空污補助：由新車實際購買人申請，可自行或委託車輛製造廠或銷售商至媒合平臺提出申請。",
+      "url": "https://mobile.moenv.gov.tw/EPAMobileETP/Home/FileDownLoad?Name=%E8%80%81%E8%88%8A%E8%BB%8A%E8%BC%9B%E6%B1%B0%E8%88%8A%E6%8F%9B%E6%96%B0%E7%A9%BA%E6%B0%A3%E6%B1%A1%E6%9F%93%E7%89%A9%E6%B8%9B%E9%87%8F%E8%A3%9C%E5%8A%A9%E8%BE%A6%E6%B3%95.pdf",
+      "publisher": "環境部 Ministry of Environment",
+      "pageTitle": "老舊車輛汰舊換新空氣污染物減量補助辦法修正 總說明／條文對照表",
+      "pageDate": "PDF created 2024-12-26 (no promulgation date printed)",
+      "quote": "第六條 申請補助者，應檢具下列文件，自行或委託車輛製造廠或銷售商，至中央主管機關指定之媒合平臺提出申請",
+      "accessed": "2026-11-28",
+      "confidence": "high",
+      "caveat": "Article 4 also names the applicant: 「本辦法申請補助者為於補助期間內符合下列資格之新車實際購買人」. The PDF is the amendment's comparison table (修正條文 column quoted), linked from the platform's 檔案下載 page (https://mobile.moenv.gov.tw/EPAMobileETP/Home/PubFileDownLoad)."
+    },
+    {
+      "id": "central-claims-5",
+      "claimEn": "MOENV air-pollution replacement subsidy: the subsidy period runs to 31 December 2026 (115/12/31), and claims must be filed by 10 January 2027 (116/1/10). Late claims are not accepted.",
+      "claimZh": "環境部空污汰舊換新補助期間至115年12月31日止，應於116年1月10日前提出申請，逾期不予受理。",
+      "url": "https://mobile.moenv.gov.tw/EPAMobileETP/Home/FileDownLoad?Name=%E8%80%81%E8%88%8A%E8%BB%8A%E8%BC%9B%E6%B1%B0%E8%88%8A%E6%8F%9B%E6%96%B0%E7%A9%BA%E6%B0%A3%E6%B1%A1%E6%9F%93%E7%89%A9%E6%B8%9B%E9%87%8F%E8%A3%9C%E5%8A%A9%E8%BE%A6%E6%B3%95.pdf",
+      "publisher": "環境部 Ministry of Environment",
+      "pageTitle": "老舊車輛汰舊換新空氣污染物減量補助辦法修正 條文對照表",
+      "pageDate": "PDF created 2024-12-26",
+      "quote": "第五條 補助期間至中華民國一百十五年十二月三十一日止。申請補助者應於中華民國一百十六年一月十日前提出申請，逾期不予受理。",
+      "accessed": "2026-11-28",
+      "confidence": "medium",
+      "caveat": "Quoted from the revised-text column of an amendment comparison table, joined across PDF line breaks. Article 4(3) of the same text also says: 「車輛完成汰舊換新後，應於二年內至中央主管機關指定之媒合平臺完成減量效益補助申請」. The two time limits sit side by side. The platform FAQ confirms the period (see central-claims-6). Any 116年 extension draft would change this. The site cites chinatimes-2026-11-moenv-draft, a news report."
+    },
+    {
+      "id": "central-claims-6",
+      "claimEn": "The MOENV matching platform FAQ gives the air-pollution matching subsidy period as 1 January 2025 to 31 December 2026.",
+      "claimZh": "環境部媒合平臺常見問題：空污抵換媒合補助時間為114年1月1日至115年12月31日。",
+      "url": "https://mobile.moenv.gov.tw/EPAMobileETP/Home/QnA",
+      "publisher": "環境部 車輛汰舊換新抵換媒合平臺",
+      "pageTitle": "車輛汰舊換新抵換媒合平臺-常見問題",
+      "pageDate": "site footer 更新時間：2026-05-04",
+      "quote": "空污抵換媒合補助時間為114年1月1日至115年12月31日。",
+      "accessed": "2026-11-28",
+      "confidence": "high",
+      "caveat": "The site's central.ts gives moenv-air-national a start of 2023-01-01. The FAQ says 114年1月1日 (2025-01-01) for the period. A separate FAQ line says scrapping counts from 112年1月1日: 「於112年1月1日起完成老舊車輛車體回收及車籍報廢」."
+    },
+    {
+      "id": "central-claims-7",
+      "claimEn": "MOENV carbon (greenhouse-gas) payment: the actual buyer of the new vehicle files. The claim must be made on the platform within 2 years of the date both the scrapping and the purchase are complete; late claims are not accepted.",
+      "claimZh": "環境部溫室氣體減量效益收購價金須由新車實際購買人申請，於老舊車輛回收報廢及購買新車皆完成之日起2年內於平台提出申請，逾期不受理。",
+      "url": "https://mobile.moenv.gov.tw/EPAMobileETP/Home/QnA",
+      "publisher": "環境部 車輛汰舊換新抵換媒合平臺",
+      "pageTitle": "車輛汰舊換新抵換媒合平臺-常見問題",
+      "pageDate": "site footer 更新時間：2026-05-04",
+      "quote": "須由新車實際購買人提出申請。……符合Q1及Q2申請條件者，於老舊車輛回收報廢及購買新車皆完成之日起2年內於平台提出申請，逾期不受理。",
+      "accessed": "2026-11-28",
+      "confidence": "high",
+      "caveat": "The two sentences are separate FAQ answers, joined with an ellipsis. The FAQ also mentions dealer filing: 「我是請經銷商代辦申請，要如何確認已完成補件？」. Each carbon buyer's lot has its own end date (for example 115.4.1～116.12.31 in news item 98)."
+    },
+    {
+      "id": "central-claims-8",
+      "claimEn": "MOENV carbon payment: eligible applicants include ROC nationals aged 18+ and foreign nationals holding an ROC residence permit.",
+      "claimZh": "溫室氣體減量效益收購價金申請資格：年滿18歲之中華民國國民或持有中華民國居留證之外籍人士。",
+      "url": "https://mobile.moenv.gov.tw/EPAMobileETP/Home/QnA",
+      "publisher": "環境部 車輛汰舊換新抵換媒合平臺",
+      "pageTitle": "車輛汰舊換新抵換媒合平臺-常見問題",
+      "pageDate": "site footer 更新時間：2026-05-04",
+      "quote": "1.須年滿18歲之中華民國國民或持有中華民國居留證之外籍人士。",
+      "accessed": "2026-11-28",
+      "confidence": "high",
+      "caveat": "The carbon FAQ's document list asks for 「申請人（新車實際購買人）身分證影本」. It does not name the foreigner's substitute document."
+    },
+    {
+      "id": "central-claims-9",
+      "claimEn": "MOENV air-pollution subsidy: the new owner must be an ROC national aged 18+, a foreign national with an ROC residence permit, or a business.",
+      "claimZh": "空污抵換媒合補助：新車車主須為年滿18歲之我國國民或取得我國居留證的外籍人士、公司行號。",
+      "url": "https://mobile.moenv.gov.tw/EPAMobileETP/Home/QnA",
+      "publisher": "環境部 車輛汰舊換新抵換媒合平臺",
+      "pageTitle": "車輛汰舊換新抵換媒合平臺-常見問題",
+      "pageDate": "site footer 更新時間：2026-05-04",
+      "quote": "新車車主須為年滿18歲之我國國民或取得我國居留證的外籍人士、公司行號，但公務機關、公營事業、公立學校不予補助。",
+      "accessed": "2026-11-28",
+      "confidence": "high"
+    },
+    {
+      "id": "central-claims-10",
+      "claimEn": "MOENV air-pollution subsidy documents: instead of an ROC ID card, a foreign national submits a copy of the ROC residence permit and a copy of an income-tax payment certificate. A holder of an alien permanent residence permit who bought on or after the day it was issued does not need the tax certificate.",
+      "claimZh": "空污補助申請文件：外籍人士應檢具中華民國居留證影本及所得稅納稅證明影本；持外僑永久居留證且於取得之日起購車者免附所得納稅證明。",
+      "url": "https://mobile.moenv.gov.tw/EPAMobileETP/Home/FileDownLoad?Name=%E8%80%81%E8%88%8A%E8%BB%8A%E8%BC%9B%E6%B1%B0%E8%88%8A%E6%8F%9B%E6%96%B0%E7%A9%BA%E6%B0%A3%E6%B1%A1%E6%9F%93%E7%89%A9%E6%B8%9B%E9%87%8F%E8%A3%9C%E5%8A%A9%E8%BE%A6%E6%B3%95.pdf",
+      "publisher": "環境部 Ministry of Environment",
+      "pageTitle": "老舊車輛汰舊換新空氣污染物減量補助辦法修正 條文對照表",
+      "pageDate": "PDF created 2024-12-26",
+      "quote": "二、中華民國身分證影本或政府機關核准登記證明文件影本；如為外籍人士，應檢具中華民國居留證影本及所得稅納稅證明影本。但持外僑永久居留證且於取得永久居留證之日起購車，免檢具所得納稅證明影本，並以購車發票日期為準。",
+      "accessed": "2026-11-28",
+      "confidence": "high",
+      "caveat": "Article 6, item 2, revised column, joined across PDF line breaks. Article 3 (unchanged) also lists 「年滿十八歲以上之中華民國國民或持有中華民國居留證之外籍人士」. This applies to the air subsidy. The carbon stream's own rules were not found."
+    }
+  ],
+  "notFound": [
+    "MOEA purchase subsidy 2026 filing deadlines, including the 115/12/10 date for foreign applicants the site already cites: meid.nat.gov.tw (/lev/, /lev/subsidy/city, /lev/download/*) answered every request, from WebFetch and from curl with browser headers, with the site's own 'Request Rejected' page. Not read.",
+    "Whether a buyer can file the MOEA subsidy alone, without the dealer or maker: the only official line found (IDA press release 2025-06-17) says to apply 「透過受認可車廠或其授權經銷商」. It does not forbid filing alone. The rule text (經濟部提升電動機車產業補助實施要點, amended 114/12/23 per local documents) was not found on ida.gov.tw (行政規則 and 本署主管法規 lists), the Executive Yuan Gazette search, or law.moea.gov.tw (403).",
+    "What the official MOEA site says about models not on the approved list: only meid.nat.gov.tw would hold it, and that host is blocked. The 2025 IDA release only says to confirm the model is MOEA-approved.",
+    "MOEA purchase subsidy: whether foreign nationals with an ARC are eligible, and what document replaces household registration: not found on reachable official pages.",
+    "MOENV carbon stream: which document a foreign national submits instead of the ID card. The FAQ only says 身分證影本.",
+    "MOENV: any official 2026 notice of a 116年 extension of the air subsidy. Not looked for in depth. The platform news list showed only buyer-lot notices.",
+    "MOENV scooter FAQ leaflet (常見問題及說明_機車篇.pdf): it is an image-only PDF created 2023-08-17, so it is outdated and was not used."
+  ],
+  "blockedHosts": [
+    "meid.nat.gov.tw (site WAF returns 'Request Rejected' to every automated request)",
+    "law.moea.gov.tw (HTTP 403 from the site)",
+    "www.moea.gov.tw (HTTP 403 from the site)"
+  ]
+}

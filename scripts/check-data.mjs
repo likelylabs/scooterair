@@ -42,6 +42,18 @@ process.removeAllListeners('warning'); // silence the type-stripping Experimenta
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const load = (p) => import(pathToFileURL(resolve(root, p)).href);
 
+// SPEC-MONEY §17.2. `--date YYYY-MM-DD` sets the build date of the freshness rules (default: today
+// in Taiwan). `--release` (npm run check:release) also FAILS when the gasoline offers of the
+// default case are still unchecked more than STALE_DAYS after checkedOn; the nightly `npm run check`
+// only prints the RECHECK report, so the nightly rebuild keeps serving the interim wording.
+const argv = process.argv.slice(2);
+const RELEASE = argv.includes('--release');
+const dateArg = argv.includes('--date') ? argv[argv.indexOf('--date') + 1] : undefined;
+if (dateArg !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(dateArg)) {
+  console.error(`✖ check-data: --date must be YYYY-MM-DD, got "${dateArg}"`);
+  process.exit(1);
+}
+
 let types, sourcesMod, factsMod, seriesMod, policyMod, estimateMod, answersMod;
 try {
   types = await load('src/data/types.ts');
@@ -154,8 +166,52 @@ const jsonCache = new Map();
 let masksVerified;
 let simStatements;
 let smellStatements;
+// SPEC-FACTS §1 rule 1: the source research of Update 5 (scratchpad/u5/research), copied as found
+// and as checked into src/data/checked/<topic>.found.json and <topic>.checked.json. A reference
+// 'checked/<topic>#<id>' names a fact the research found (or an extra fact the checker added); only
+// a checker's verdict of 'confirmed' or 'confirmed-with-correction' may back an entry. The two files
+// are not all shaped alike: `verdicts` is a list of { id, verdict } in most topics and an object
+// keyed by id (verdict strings such as "confirmed (note: …)") in license-plates.
+const checkedDocs = new Map();
+function checkedDoc(topic) {
+  if (!checkedDocs.has(topic)) {
+    const fp = resolve(root, 'src/data/checked', `${topic}.found.json`);
+    const cp = resolve(root, 'src/data/checked', `${topic}.checked.json`);
+    if (!existsFs(fp) || !existsFs(cp)) checkedDocs.set(topic, null);
+    else {
+      const found = JSON.parse(readFs(fp, 'utf8'));
+      const checked = JSON.parse(readFs(cp, 'utf8'));
+      const verdicts = new Map();
+      const vs = checked.verdicts ?? {};
+      if (Array.isArray(vs)) for (const v of vs) verdicts.set(v.id, v);
+      else for (const [id, v] of Object.entries(vs)) verdicts.set(id, typeof v === 'string' ? { id, verdict: v.split(' ')[0] } : { id, ...v });
+      const facts = new Map((found.facts ?? []).map((f) => [f.id, f]));
+      for (const x of checked.extraFacts ?? []) if (x && typeof x === 'object' && x.id) (facts.set(x.id, x), verdicts.set(x.id, { id: x.id, verdict: 'confirmed', extra: true }));
+      checkedDocs.set(topic, { found, checked, verdicts, facts });
+    }
+  }
+  return checkedDocs.get(topic);
+}
+const CHECKED_USABLE = new Set(['confirmed', 'confirmed-with-correction']);
+/** The checked fact a 'checked/<topic>#<id>' reference names, or the reason it cannot back an entry. */
+function checkedFinding(ref) {
+  const m = /^checked\/([a-z-]+)#([a-z0-9-]+)$/.exec(ref);
+  if (!m) return { error: `malformed reference "${ref}" (expected checked/<topic>#<id>)` };
+  const doc = checkedDoc(m[1]);
+  if (!doc) return { error: `src/data/checked/${m[1]}.found.json or .checked.json does not exist` };
+  const f = doc.facts.get(m[2]);
+  const v = doc.verdicts.get(m[2]);
+  if (!f) return { error: `checked research "${ref}" not found` };
+  if (!v || !CHECKED_USABLE.has(v.verdict)) return { error: `checked research "${ref}" has verdict ${v?.verdict ?? 'none'}; only confirmed or confirmed-with-correction may back an entry` };
+  return { f, v, doc };
+}
+
 function checkResearchRefs(where, research) {
   if (typeof research !== 'string') return;
+  for (const m of research.matchAll(/\bchecked\/[a-z-]+#[a-z0-9-]+/g)) {
+    const r = checkedFinding(m[0]);
+    if (r.error) err(where, r.error);
+  }
   for (const m of research.matchAll(/\bmasks\/VERIFIED#([a-z0-9-]+)/g)) {
     masksVerified ??= JSON.parse(readFs(resolve(root, 'research/masks/VERIFIED.json'), 'utf8'));
     if (!masksVerified.facts.some((f) => f.id === m[1])) err(where, `research/masks/VERIFIED.json has no fact "${m[1]}"`);
@@ -238,8 +294,20 @@ for (const [id, s] of Object.entries(sources)) {
   if (s.date && !ISO_DATE_RE.test(s.date)) err(w, `date must be ISO (yyyy[-mm[-dd]]): ${s.date}`);
   if (s.date && s.year && !s.date.startsWith(String(s.year))) err(w, `date ${s.date} does not match year ${s.year}`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s.accessed)) err(w, `accessed must be yyyy-mm-dd: ${s.accessed}`);
-  if (!['zh-TW', 'en'].includes(s.language)) err(w, `language must be zh-TW or en`);
-  if (s.language === 'zh-TW' && !s.titleTranslated) warn(w, 'Chinese title without an English translation');
+  // Thai (th) is the one source language outside the site's two (SPEC-PAGES §S3, chula-2001-2stroke-btex)
+  if (!['zh-TW', 'en', 'th'].includes(s.language)) err(w, `language must be zh-TW, en or th`);
+  // SPEC-PAGES §S1: every title not in a reader's language carries a gloss in that language.
+  // A Chinese source has an English one; any other has a Chinese one; Thai also has an English one.
+  const hasCjk = (x) => /[\u3400-\u9fff\uf900-\ufaff]/.test(x ?? '');
+  if (s.language === 'zh-TW') {
+    if (!s.titleTranslated) err(w, 'Chinese title without an English titleTranslated');
+    else if (hasCjk(s.title) && hasCjk(s.titleTranslated)) err(w, 'titleTranslated of a Chinese title must be English');
+  } else {
+    if (!s.titleTranslated || !hasCjk(s.titleTranslated)) err(w, `title in "${s.language}" without a Chinese titleTranslated`);
+    if (s.language !== 'en' && (!s.titleTranslatedEn || hasCjk(s.titleTranslatedEn))) err(w, `title in "${s.language}" without an English titleTranslatedEn`);
+  }
+  if (s.titleTranslatedEn && s.language === 'en') err(w, 'titleTranslatedEn is only for sources in neither site language');
+  if (s.citeAs) checkL10n(`${w}.citeAs`, s.citeAs, { properNoun: true });
 }
 
 // ---------------------------------------------------------------------------
@@ -280,7 +348,7 @@ for (const [topic, group] of Object.entries(factGroups)) {
     }
     // Pages reuse statements on their own (study panels, share links, /about/), so a statement
     // must name its study instead of pointing back at "the same study" row above it.
-    if (/^(?:在|依)?同一/.test(f.statement?.['zh-TW'] ?? '') || /^(?:In |When |Comparing [^,]* in )?the same (?:study|model|tunnel|simulation|cohort|Taipei study|modelled)/i.test(f.statement?.en ?? '')) {
+    if (/^(?:在|依)?同一/.test(f.statement?.['zh-TW'] ?? '') || /^(?:In |When |Comparing [^,]* in )?the same (?:study|model|tunnel|simulation|cohort|Taipei study|modell?ed)/i.test(f.statement?.en ?? '')) {
       warn(w, 'statement opens with "the same study/model…" (同一…); name the study so it stands alone where it is reused');
     }
     if (!f.data || typeof f.data !== 'object') err(w, 'missing data object');
@@ -419,6 +487,12 @@ const REFUTATION_CORRECTIONS = new Set([
 const { readFileSync, existsSync } = await import('node:fs');
 const researchCache = new Map();
 function finding(ref) {
+  if (ref.startsWith('checked/')) {
+    const r = checkedFinding(ref);
+    if (r.error && /does not exist/.test(r.error)) return { missingFile: true };
+    if (r.error && /not found|malformed/.test(r.error)) return { f: undefined };
+    return { f: { verdict: r.error ? 'NOT-CONFIRMED' : 'CONFIRMED' } };
+  }
   const [file, id] = ref.split('#');
   if (!researchCache.has(file)) {
     const p = resolve(root, 'research/econ', `${file}.json`);
@@ -596,6 +670,142 @@ if (econ) {
   for (const b of econ.fees.roadFeeGasoline) checkProvenance(`econ fees.roadFeeGasoline ${b.upToCc}`, b.perYear);
   for (const k of ['roadFeeElectric', 'licenceTax', 'compulsoryInsurance', 'inspection']) checkProvenance(`econ fees.${k}`, econ.fees[k]);
   checkProvenance('econ spendReference', econ.spendReference);
+
+  // SPEC-MONEY §12.1, §14, §17.2, §18: the money fields that copy prints as facts
+  if (!isDate(econ.meta.moeaListDate)) err('econ meta', 'moeaListDate must be YYYY-MM-DD');
+  const yearAfter = `${Number(econ.meta.programmeYearEnd.slice(0, 4)) + 1}${econ.meta.programmeYearEnd.slice(4)}`;
+  // a whole number in a text, not a part of a longer one (100 is not found in 1000 or 1,500)
+  const hasNumber = (text, n) => [String(n), n.toLocaleString('en')].some((x) => new RegExp(`(?<![\\d,.])${x.replace(/[,.]/g, '\\$&')}(?![\\d]|,\\d)`).test(text));
+  const phoneIn = (phone, texts) => {
+    // separators between digits do not count: 02-24660327 is found in "(02) 2466-0327"
+    const digits = phone.replace(/\D/g, '');
+    return texts.some((s) => s.replace(/(?<=\d)[\s\-()]+(?=\d)/g, '').replace(/\((?=\d)/g, '').includes(digits));
+  };
+  const checkContact = (w, c, texts) => {
+    checkL10n(`${w}.label`, c.label);
+    if (!/^\d{2,4}-[\d-]{6,9}$/.test(c.phone)) err(w, `phone "${c.phone}" must be written like 02-24660327`);
+    if (c.ext !== undefined && !/^\d+$/.test(c.ext)) err(w, `ext "${c.ext}" must be digits`);
+    if (!Array.isArray(c.sources)) err(w, 'sources must be a list');
+    else if (c.sources.length) citeSources(w, c.sources);
+    // every number says where it was read: a source, or (when no source holds it) the research notes
+    if (!(c.sources?.length || c.research?.length)) err(w, 'cites no source and no research note');
+    if (c.research !== undefined && !(Array.isArray(c.research) && c.research.every((x) => typeof x === 'string' && x))) err(w, 'research must be a list of research note ids');
+    // no number can be typed that the data does not already hold
+    if (!phoneIn(c.phone, texts)) err(w, `phone ${c.phone} is not in this place's own text`);
+    if (c.ext && !texts.some((s) => s.includes(c.ext))) err(w, `extension ${c.ext} is not in this place's own text`);
+  };
+  for (const [id, j] of Object.entries(econ.jurisdictions)) {
+    const own = econ.programmes.filter((p) => p.jurisdiction === id);
+    const texts = [j.statusNote, ...own.flatMap((p) => [p.conditionText, p.quota.text, p.applicationNote].filter(Boolean))].flatMap((x) => [x['zh-TW'], x.en]);
+    for (const [i, c] of (j.contact ?? []).entries()) {
+      checkContact(`econ jurisdiction ${id} contact ${i}`, c, texts);
+      for (const r of c.research ?? []) if (!(j.research ?? []).includes(r)) err(`econ jurisdiction ${id} contact ${i}`, `research note "${r}" is not one of this place's own research notes`);
+    }
+  }
+  // SPEC-FACTS §1 rules 9-10 (Update 5): a page that prints no subsidy phone line says so in data,
+  // with the read date, its source and the checked research; hosts that could not be reached are
+  // recorded with the day. A contact's hours and purpose are well formed.
+  for (const [id, j] of Object.entries(econ.jurisdictions)) {
+    const w = `econ jurisdiction ${id}`;
+    if (j.noSubsidyLine) {
+      const n = j.noSubsidyLine;
+      if (!isDate(n.asOf)) err(`${w}.noSubsidyLine`, 'asOf must be YYYY-MM-DD');
+      checkL10n(`${w}.noSubsidyLine.instead`, n.instead);
+      citeSources(`${w}.noSubsidyLine`, n.sources);
+      if (!n.research?.length) err(`${w}.noSubsidyLine`, 'needs the checked research it rests on');
+      for (const r of n.research ?? []) {
+        const c = checkedFinding(r);
+        if (c.error) err(`${w}.noSubsidyLine`, c.error);
+      }
+      if (j.contact?.length) err(w, 'has both contact phones and noSubsidyLine');
+      // the #status note prints only the status note, so it must say the page lists no subsidy line
+      if (!/沒有列/.test(j.statusNote['zh-TW']) || !/\b(no|neither)\b[^.]*phone/i.test(j.statusNote.en)) err(`${w}.statusNote`, 'a place with noSubsidyLine must say in its status note that its page lists no subsidy phone line (zh 沒有列…; en no / neither … phone)');
+    }
+    if (j.unreachable) {
+      const u = j.unreachable;
+      if (!isDate(u.on)) err(`${w}.unreachable`, 'on must be YYYY-MM-DD');
+      if (!Array.isArray(u.hosts) || !u.hosts.length || !u.hosts.every((h) => typeof h === 'string' && /^[a-z0-9.-]+\.[a-z]{2,}(\s|$)/.test(h))) err(`${w}.unreachable`, 'hosts must be host names');
+      for (const r of u.research ?? []) if (checkedFinding(r).error) err(`${w}.unreachable`, checkedFinding(r).error);
+    }
+    for (const [i, c] of (j.contact ?? []).entries()) {
+      if (c.hours !== undefined) checkL10n(`${w} contact ${i}.hours`, c.hours);
+      if (c.purpose !== undefined && !['spots', 'application-status', 'switchboard'].includes(c.purpose)) err(`${w} contact ${i}`, `purpose must be spots, application-status or switchboard, got "${c.purpose}"`);
+      for (const r of c.research ?? []) if (r.startsWith('checked/') && checkedFinding(r).error) err(`${w} contact ${i}`, checkedFinding(r).error);
+    }
+    for (const r of j.research ?? []) if (r.startsWith('checked/') && checkedFinding(r).error) err(w, checkedFinding(r).error);
+  }
+  // SPEC-FACTS §1.3: every phone number written anywhere in src/data/econ is in a form the site
+  // prints: Chinese 02-24660327 / （02）2965-1501 / 0800-073-073 / 03-5519345 轉 5209 (the area code
+  // and the number, one separator); English (02) 2466-0327 / (082) 336-823 / 0800-073-073. A phone-like run of
+  // digits in any other shape (02 2466 0327, 02-2466-0327, (02)2466-0327 in English) fails.
+  {
+    const PHONE_RUN = /(?<![\d.,])(?:[（(]0\d{1,3}[）)]\s?\d{3,4}-?\d{3,4}|0\d{1,3}[-\s]\d{3,4}[-\s]?\d{3,4}|0800[-\s]?\d{3}[-\s]?\d{3})(?![\d,])/g;
+    const OK_ZH = [/^0\d{1,3}-\d{6,8}$/, /^0\d{1,3}-\d{3,4}-\d{4}$/, /^（0\d{1,3}）\d{3,4}-\d{4}$/, /^0800-\d{3}-\d{3}$/];
+    // M82 (SPEC-R3A): English has ONE form, the one opening-view phoneText prints for contacts:
+    // (02) 2466-0327, a six-digit local number 3-3 as (082) 336-823; 0800 lines keep theirs. The
+    // agency's forms (02-24660327, 02-2339-0129) are Chinese only (narrowed in the round 3 fix pass).
+    const OK_EN = [/^\(0\d{1,3}\) \d{3,4}-\d{4}$/, /^\(0\d{1,3}\) \d{3}-\d{3}$/, /^0800-\d{3}-\d{3}$/];
+    const walkText = (o, path, out) => {
+      if (!o || typeof o !== 'object') return;
+      if (isL10n(o)) return out.push([path, o]);
+      for (const [k, v] of Object.entries(o)) if (v && typeof v === 'object') walkText(v, `${path}.${k}`, out);
+    };
+    const all = [];
+    walkText(econ, 'econ', all);
+    for (const [path, l] of all)
+      for (const [loc, ok] of [['zh-TW', OK_ZH], ['en', OK_EN]])
+        for (const m of String(l[loc]).matchAll(PHONE_RUN)) if (!ok.some((re) => re.test(m[0]))) err(path, `${loc}: phone "${m[0]}" is not in a form the site prints (${loc === 'en' ? '(02) 2466-0327' : '02-24660327 or （02）2965-1501'})`);
+  }
+  // SPEC-FACTS §1 rule 5 (Update 5): a pre-announced draft on a programme is dated, sourced and
+  // backed by checked research, never runs before it was announced, and the programme's 2027
+  // line calls it a draft and says it is not yet in force, in both languages.
+  for (const p of econ.programmes) {
+    if (!p.draft) continue;
+    const w = `econ programme ${p.id}.draft`;
+    if (!isDate(p.draft.announced) || !isDate(p.draft.wouldRunTo)) err(w, 'announced and wouldRunTo must be YYYY-MM-DD');
+    else if (p.draft.wouldRunTo <= p.validTo) err(w, `wouldRunTo ${p.draft.wouldRunTo} does not extend validTo ${p.validTo}`);
+    citeSources(w, p.draft.sources);
+    if (!p.draft.research?.length) err(w, 'needs the checked research it rests on');
+    for (const r of p.draft.research ?? []) if (checkedFinding(r).error) err(w, checkedFinding(r).error);
+    if (!/草案/.test(p.status2027['zh-TW']) || !/(還沒有生效|尚未生效)/.test(p.status2027['zh-TW'])) err(`econ programme ${p.id}.status2027`, 'zh-TW: a draft must be called 草案 and 還沒有生效 in the same text');
+    if (!/\bdraft\b/i.test(p.status2027.en) || !/not yet in force/i.test(p.status2027.en)) err(`econ programme ${p.id}.status2027`, 'en: a draft must be called a draft and "not yet in force" in the same text');
+  }
+  for (const [id, g] of Object.entries(econ.groups)) {
+    const texts = [g.label, g.ambiguity].filter(Boolean).flatMap((x) => [x['zh-TW'], x.en]);
+    for (const [i, c] of (g.platformContacts ?? []).entries()) {
+      checkContact(`econ group ${id} platformContacts ${i}`, c, texts);
+      if (!['carbon', 'air'].includes(c.topic)) err(`econ group ${id} platformContacts ${i}`, `topic must be carbon or air`);
+    }
+  }
+  for (const p of econ.programmes) {
+    const w = `econ programme ${p.id}`;
+    const q = p.quota;
+    if (q.why !== undefined && !['unpublished', 'not-checked'].includes(q.why)) err(w, `quota.why must be 'unpublished' or 'not-checked', got "${q.why}"`);
+    if (q.status === 'unknown' && !q.why) err(w, "an 'unknown' quota needs quota.why ('unpublished' or 'not-checked'), set in data, not read from its text");
+    // 「名額：名額1,000名」: the label is printed before the text, so the text never starts with it
+    if (/^\s*名額/.test(q.text['zh-TW']) || /^\s*(places|spots|quota)\b/i.test(q.text.en)) err(w, 'quota text starts with its label word (名額 / places / spots)');
+    if (p.dealerFilingUntil) {
+      const f = p.dealerFilingUntil;
+      if (!isDate(f.date)) err(w, 'dealerFilingUntil.date must be YYYY-MM-DD');
+      citeSources(`${w}.dealerFilingUntil`, f.sources);
+    }
+    if (p.minOrders !== undefined && !(hasNumber(p.conditionText['zh-TW'], p.minOrders) && hasNumber(p.conditionText.en, p.minOrders))) err(w, `minOrders ${p.minOrders} is not in the condition text`);
+    // sanity (§17.2): a date more than a year past the programme year needs a confirmedThrough.
+    // Statutory goods-tax cuts (kind 'tax-reduction') are written into law to their own end date.
+    if (p.kind !== 'tax-reduction' && !p.confirmedThrough)
+      for (const [k, d] of [['dealerFilingUntil', p.dealerFilingUntil?.date], ['applicationDeadline', p.applicationDeadline], ['validTo', p.validTo]])
+        if (d && isDate(d) && d > yearAfter) err(w, `${k} ${d} is more than a year after the programme year ends (${econ.meta.programmeYearEnd}) and has no confirmedThrough`);
+  }
+  for (const m of [...econ.gasModels, ...econ.evModels])
+    if (m.offersCheckedThrough !== undefined && !isDate(m.offersCheckedThrough)) err(`econ model ${m.id}`, 'offersCheckedThrough must be YYYY-MM-DD');
+  for (const m of econ.evModels) {
+    const w = `econ ev model ${m.id}`;
+    if (m.topSpeedKmh !== undefined && !(m.performance.text['zh-TW'].includes(`${m.topSpeedKmh} km/h`) && m.performance.text.en.includes(`${m.topSpeedKmh} km/h`))) err(w, `topSpeedKmh ${m.topSpeedKmh} is not stated as "${m.topSpeedKmh} km/h" in its performance text`);
+    if (m.moeaListed === 'unknown' && !['not-in-file', 'not-checked'].includes(m.moeaListBasis)) err(w, "moeaListed 'unknown' needs moeaListBasis 'not-in-file' or 'not-checked'");
+    if (m.moeaListBasis === 'not-in-file' && !m.moeaClassBasis.sources.includes('meid-approved-models-csv')) err(w, "moeaListBasis 'not-in-file' must rest on the approved-model file (meid-approved-models-csv)");
+  }
+  const insp = econ.fees.inspection;
+  if (typeof insp.fineNtd !== 'number' || !hasNumber(insp.note['zh-TW'], insp.fineNtd) || !hasNumber(insp.note.en, insp.fineNtd)) err('econ fees.inspection', `fineNtd ${insp.fineNtd} must be the fine its note states`);
 
   // Sweep every localized field in the dataset (brand and model names may be Latin in zh-TW).
   walkL10n('econ', econ, '', { taiWarnOnly: true });
@@ -882,10 +1092,109 @@ const deferredVoice = [];
 }
 
 // ---------------------------------------------------------------------------
+// Held facts and the electrification money figure (SPEC-PAGES §A.1, §V6, §K.1 #9)
+// ---------------------------------------------------------------------------
+// claims-policy no-electrification-benefit-figure: no monetized figure for scooter electrification
+// in Taiwan, on any page. Its regex cannot see registry text, so: every fact or answer that cites
+// the Liou & Wu 2021 benefit (the fact, or its source) and is not held fails on a money word. A
+// held fact (`hold`) is absent from every page, so no answer may cite it either.
+
+{
+  const { answers } = answersMod;
+  const LIOU_FACT = 'liou-wu-2021-electric-scooter-benefit';
+  const LIOU_SOURCES = new Set(facts[LIOU_FACT]?.sources ?? ['liou-wu-2021-ijerph']);
+  const MONEY = /億|billion|million|US\$|NT\$|新台幣|新臺幣|美元|台幣|dollars?\b/i;
+  const texts = (o, keys) => keys.flatMap((k) => (o[k] ? [o[k]['zh-TW'], o[k].en] : []));
+  if (!facts[LIOU_FACT]) err(`fact ${LIOU_FACT}`, 'not in the registry: update the money-figure guard in check-data.mjs');
+  for (const [id, f] of Object.entries(facts)) {
+    if (f.hold !== undefined && (typeof f.hold !== 'string' || !f.hold)) err(`fact ${id}`, 'hold must name the open owner question (a non-empty string such as "O2")');
+    const cites = id === LIOU_FACT || f.sources.some((s) => LIOU_SOURCES.has(s));
+    if (!cites || f.hold) continue;
+    const t = texts(f, ['display', 'statement', 'caveat']).find((x) => MONEY.test(x));
+    if (t) err(`fact ${id}`, `cites the Liou & Wu electrification benefit, is not held, and states a money figure (claims-policy no-electrification-benefit-figure): ${t.slice(0, 90)}`);
+  }
+  for (const [id, a] of Object.entries(answers)) {
+    for (const fid of a.facts) if (facts[fid]?.hold) err(`answer ${id}`, `cites the held fact "${fid}" (hold ${facts[fid].hold}): a held fact is absent from every page`);
+    const cites = a.facts.some((fid) => fid === LIOU_FACT || facts[fid]?.sources.some((s) => LIOU_SOURCES.has(s))) || (a.sources ?? []).some((s) => LIOU_SOURCES.has(s));
+    const held = a.facts.some((fid) => facts[fid]?.hold);
+    if (!cites || held) continue;
+    const t = texts(a, ['question', 'answer', 'basis', 'caveat']).find((x) => MONEY.test(x));
+    if (t) err(`answer ${id}`, `cites the Liou & Wu electrification benefit and states a money figure (claims-policy no-electrification-benefit-figure): ${t.slice(0, 90)}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// One kind per source (SPEC-PAGES §V5, §K.1 #10)
+// ---------------------------------------------------------------------------
+// The same body's facts read alike on neighbouring cards. For each of these sources, every fact
+// that cites only it (and is no arithmetic of ours: no derivedFrom) has the same evidence type,
+// the same reader chip and the same place after it (SPEC-GLOSSARY §5.3: 國際 for a multi-country
+// body or a pooled review, 國外 for one foreign country's body). Not a rule over all sources:
+// IOT 2025, TEDS and a few others legitimately hold facts of different kinds.
+
+{
+  const singleKindSources = ['who-2010-indoor-air-guidelines', 'us-epa-air-toxics-hazard-summaries', ...Object.keys(sources).filter((id) => /^hei-/.test(id))];
+  for (const sid of singleKindSources) {
+    if (!sources[sid]) {
+      err(`source ${sid}`, 'listed in singleKindSources but not in sources.ts');
+      continue;
+    }
+    const kinds = new Map();
+    for (const [id, f] of Object.entries(facts)) {
+      if (f.sources.length !== 1 || f.sources[0] !== sid || f.derivedFrom?.length) continue;
+      const k = `${f.evidence} · ${types.readerKind(f)} · ${types.readerPlace(f) ?? 'no place'}`;
+      (kinds.get(k) ?? kinds.set(k, []).get(k)).push(id);
+    }
+    if (kinds.size > 1) err(`source ${sid}`, `its single-source facts carry ${kinds.size} different kinds (one kind per source): ${[...kinds].map(([k, ids]) => `${k} [${ids.join(', ')}]`).join('; ')}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Coverage
 // ---------------------------------------------------------------------------
 
+// SPEC-FACTS §1 rules 2 and 9 (Update 5): the phone lines and dates of src/data/lines-checked.ts.
+// Each cites its sources and checked research (confirmed or confirmed-with-correction only); a
+// phone is in a form the site prints and its digits are in the checked text it rests on; a date
+// is ISO and written in that text (ISO, or the ROC year, 115 = 2026).
+{
+  const { checkedLines, checkedDates } = await load('src/data/lines-checked.ts');
+  const textOf = (refs) => refs.map((r) => { const c = checkedFinding(r); return c.error ? '' : JSON.stringify([c.f, c.v]); }).join(' ');
+  for (const [id, l] of Object.entries(checkedLines)) {
+    const w = `lines-checked ${id}`;
+    if (!/^(?:1999|0\d{1,3}-\d{6,8}|0800-\d{3}-\d{3})$/.test(l.phone)) err(w, `phone "${l.phone}" is not in a form the site prints (1999, 02-24660327, 0800-073-073)`);
+    checkL10n(`${w}.label`, l.label);
+    citeSources(w, l.sources);
+    if (!l.research?.length) err(w, 'needs the checked research it rests on');
+    for (const r of l.research ?? []) if (checkedFinding(r).error) err(w, checkedFinding(r).error);
+    const digits = l.phone.replace(/\D/g, '');
+    if (!textOf(l.research ?? []).replace(/(?<=\d)[\s\-()（）]+(?=\d)/g, '').includes(digits)) err(w, `phone ${l.phone} is not in the checked research it cites`);
+  }
+  for (const [id, d] of Object.entries(checkedDates)) {
+    const w = `lines-checked date ${id}`;
+    if (!isDate(d.date)) err(w, 'date must be YYYY-MM-DD');
+    checkL10n(`${w}.what`, d.what);
+    citeSources(w, d.sources);
+    for (const r of d.research ?? []) if (checkedFinding(r).error) err(w, checkedFinding(r).error);
+    const text = textOf(d.research ?? []);
+    const [y, m, dd] = d.date.split('-');
+    const roc = `${Number(y) - 1911}`;
+    if (!text.includes(d.date) && !new RegExp(`${roc}[年/.-]0?${Number(m)}[月/.-]0?${Number(dd)}`).test(text)) err(w, `date ${d.date} is not in the checked research it cites`);
+  }
+}
+
 for (const [id, n] of cited) if (n === 0) err(`source ${id}`, 'is not cited by any fact, series or claim rule (remove it or cite it)');
+
+// SPEC-FACTS §1.3 (Update 5): every fact that rests on the checked source research cites sources
+// that each carry an ISO read date, and at least one of them was read on or after the check.
+for (const f of Object.values(facts)) {
+  if (typeof f.research !== 'string' || !/\bchecked\//.test(f.research)) continue;
+  const dates = f.sources.map((id) => sources[id]?.accessed);
+  if (dates.some((d) => !isDate(d))) err(`fact ${f.id}`, 'rests on checked research but cites a source without a YYYY-MM-DD read date');
+  const checkedOn = [...f.research.matchAll(/\bchecked\/([a-z-]+)#/g)].map((m) => checkedDoc(m[1])?.checked?.checkedOn ?? '2026-11-28');
+  const latest = checkedOn.sort().pop();
+  if (latest && !dates.some((d) => isDate(d) && d >= latest)) err(`fact ${f.id}`, `rests on research checked on ${latest} but none of its sources was read on or after that day`);
+}
 
 // Generic sweep for any localized field the targeted checks above did not reach.
 for (const [id, f] of Object.entries(facts)) walkL10n(`fact ${id}`, f);
@@ -993,6 +1302,132 @@ const summary = [
   `answers ${Object.keys(answersMod.answers).length} (the former gaps, brief 7.2)`,
   `claim rules ${Object.keys(claimRules).length}`,
 ].join('\n  ');
+
+// ---------------------------------------------------------------------------
+// RECHECK report (never fails) and the release gate (SPEC-MONEY §17.2)
+// ---------------------------------------------------------------------------
+
+const recheck = [];
+let releaseBlock = null;
+if (econ) {
+  const { todayInTaiwan, daysBetween, cmp: dcmp } = await load('src/lib/calc/dates.ts');
+  const { promoUnchecked } = await load('src/lib/money-fresh.ts');
+  const { STALE_DAYS } = await load('src/lib/site-state.ts');
+  const buildDate = dateArg ?? todayInTaiwan();
+  const checkedOn = econ.meta.checkedOn;
+  const plus = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+  const soon = plus(buildDate, 14);
+  for (const p of econ.programmes) {
+    if (p.calculator === true && daysBetween(p.quota.asOf, checkedOn) > 30) recheck.push(`quota of ${p.id} was observed on ${p.quota.asOf}, more than 30 days before checkedOn ${checkedOn}`);
+    if (p.calculator === true && dcmp(p.validTo, checkedOn) >= 0 && dcmp(p.validTo, soon) <= 0) recheck.push(`programme ${p.id} ends ${p.validTo} (between checkedOn and the build date + 14 days)`);
+  }
+  for (const m of [...econ.gasModels, ...econ.evModels]) {
+    if (m.calculator !== true) continue;
+    for (const o of m.promos) if (dcmp(o.validTo, checkedOn) >= 0 && dcmp(o.validTo, soon) <= 0) recheck.push(`offer ${o.id} (${m.id}) ends ${o.validTo}`);
+    if (promoUnchecked(m, buildDate, econ)) recheck.push(`${m.id}: every dealer offer on file has ended and none was re-checked (set offersCheckedThrough after a re-check)`);
+  }
+  // the default case's gasoline pick, by the calculator's own rule (choose(), through moneyCore)
+  const { register } = await import('node:module');
+  register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s, c, n) { try { return await n(s, c); } catch (e) { if (s.startsWith('.')) { for (const x of ['.ts', '/index.ts']) { try { return await n(s + x, c); } catch {} } } throw e; } }`));
+  const { moneyCore } = await load('src/lib/money-answer.ts');
+  const def = moneyCore({ county: 'new-taipei', scrap: 'yes', km: 300, charge: 'no', date: buildDate }, 'zh-TW', econ);
+  if (dcmp(buildDate, plus(checkedOn, STALE_DAYS)) > 0 && def.promoUnchecked.gas) {
+    releaseBlock = `on ${buildDate} the default case's gasoline scooter (${def.gas.id}) has had no checked dealer offer since its offers ended, and the data was checked on ${checkedOn}, more than ${STALE_DAYS} days ago: re-check the offers (SPEC-MONEY §17.3) and set offersCheckedThrough or add the new offers`;
+    recheck.push(`WARNING: ${releaseBlock}`);
+  }
+  // SPEC-FACTS §1 rule 4: money facts of the Update 5 research that change on their own
+  const { WATCHED_MONEY_FACTS, watchedStale } = await load('src/lib/money-fresh.ts');
+  const watchedBlocks = [];
+  for (const w of WATCHED_MONEY_FACTS) {
+    const f = facts[w.id];
+    if (!f) {
+      err('money-fresh WATCHED_MONEY_FACTS', `unknown fact "${w.id}"`);
+      continue;
+    }
+    // the read day must be one the fact's own sources carry (their read date or the page's date)
+    const days = f.sources.flatMap((id) => [sources[id]?.accessed, sources[id]?.date]).filter(Boolean);
+    if (!days.includes(w.readOn)) err(`money-fresh ${w.id}`, `readOn ${w.readOn} is neither the read date nor the page date of any of its sources (${days.join(', ')})`);
+    if (watchedStale(w, buildDate)) {
+      const msg = `${w.id}: ${w.what} was read for ${w.readOn}${w.until && buildDate > w.until ? ` and describes the time to ${w.until}` : `, more than ${w.staleDays} days before ${buildDate}`}; re-check it and give the fact a new id and read date`;
+      recheck.push(`WARNING: ${msg}`);
+      watchedBlocks.push(msg);
+    }
+  }
+  if (watchedBlocks.length && !releaseBlock) releaseBlock = watchedBlocks.join('; ');
+  else if (watchedBlocks.length) releaseBlock = `${releaseBlock}; ${watchedBlocks.join('; ')}`;
+  console.log(`\nRECHECK (build date ${buildDate}; informational${RELEASE ? ', release gate on' : ''}): ${recheck.length ? '' : 'nothing due'}`);
+  for (const r of recheck) console.log(`  - ${r}`);
+  if (RELEASE && releaseBlock) err('release gate', releaseBlock);
+}
+// SPEC-FACTS §1 rule 5 (Update 5), swept over reader text: every sentence that calls something a
+// draft (草案 / "draft") says in that same sentence that it is not yet in force (還沒有生效 / 尚未生效 /
+// "not yet in force"). Swept: the fact registry, src/data/econ, every page-copy module in
+// src/i18n/pages, the shared labels of src/i18n/ui.ts (merge ruling M67), the picture labels and alt
+// texts of src/i18n/art.ts and the chart strings of src/components/charts/strings.ts. A sentence ends at 。！？ (zh) or ". " / end (en).
+// Not swept, on purpose (SPEC-R3A M79): a source's title and its gloss (`titleTranslated`), which
+// translate the title faithfully; that source's "what we use it for" line in sources.ts (swept
+// above as page copy) says it is a draft, not yet in force.
+{
+  const ZH_DRAFT = /草案/;
+  const ZH_NOT_IN_FORCE = /(還沒有生效|尚未生效|還沒生效)/;
+  const EN_DRAFT = /\bdrafts?\b/i;
+  const EN_NOT_IN_FORCE = /not yet in force/i;
+  const sweep = (where, node, seen = new Set()) => {
+    if (!node || typeof node !== 'object' || seen.has(node)) return;
+    seen.add(node);
+    if (typeof node['zh-TW'] === 'string' && typeof node.en === 'string') {
+      for (const s of node['zh-TW'].split(/(?<=[。！？])/)) {
+        if (ZH_DRAFT.test(s) && !ZH_NOT_IN_FORCE.test(s)) err(`draft wording ${where}`, `zh-TW: a sentence that says 草案 must say 還沒有生效 in the same sentence: "${s.trim()}"`);
+      }
+      for (const s of node.en.split(/(?<=[.!?])\s+/)) {
+        if (EN_DRAFT.test(s) && !EN_NOT_IN_FORCE.test(s)) err(`draft wording ${where}`, `en: a sentence that says "draft" must say "not yet in force" in the same sentence: "${s.trim()}"`);
+      }
+      return;
+    }
+    for (const [k, v] of Object.entries(node)) sweep(`${where}.${k}`, v, seen);
+  };
+  for (const [id, f] of Object.entries(facts)) {
+    for (const key of ['statement', 'caveat', 'display', 'period']) sweep(`fact ${id}.${key}`, f[key]);
+  }
+  sweep('econ', econ);
+  // merge ruling M67: every page-copy module in src/i18n/pages (about, questions, estimate, sources,
+  // film, share and the rest, listed from the folder so a new page is swept too) and the shared ui.ts
+  const { readdirSync } = await import('node:fs');
+  const pages = readdirSync(resolve(root, 'src/i18n/pages')).filter((f) => f.endsWith('.ts') && !f.startsWith('_')).map((f) => f.replace(/\.ts$/, ''));
+  for (const must of ['act', 'electric', 'home', 'evidence', 'about', 'questions', 'estimate', 'sources', 'film', 'share'])
+    if (!pages.includes(must)) err(`draft wording ${must}.ts`, 'the page copy module is missing from src/i18n/pages');
+  for (const page of pages) {
+    try {
+      sweep(`${page}.ts`, (await load(`src/i18n/pages/${page}.ts`)).default);
+    } catch (e) {
+      err(`draft wording ${page}.ts`, `could not load the page copy: ${e.message}`);
+    }
+  }
+  try {
+    const ui = await load('src/i18n/ui.ts');
+    for (const [k, v] of Object.entries(ui)) if (v && typeof v === 'object') sweep(`ui.ts.${k}`, v);
+  } catch (e) {
+    err('draft wording ui.ts', `could not load the shared labels: ${e.message}`);
+  }
+  // the picture labels and alt texts (src/i18n/art.ts) and the chart strings
+  // (src/components/charts/strings.ts) are reader text too (fix pass of the facts merge, finding 3);
+  // each named export must be there and hold strings, so it cannot drop out of the sweep
+  for (const [file, name] of [
+    ['src/i18n/art.ts', 'art'],
+    ['src/components/charts/strings.ts', 'chartText'],
+  ]) {
+    try {
+      const mod = await load(file);
+      if (!mod[name] || typeof mod[name] !== 'object' || !Object.keys(mod[name]).length) err(`draft wording ${file}`, `the export ${name} is missing or empty`);
+      else sweep(`${file.split('/').pop()}.${name}`, mod[name]);
+    } catch (e) {
+      err(`draft wording ${file}`, `could not load the reader strings: ${e.message}`);
+    }
+  }
+}
+
+const errs2 = uniq(errors);
+errs.splice(0, errs.length, ...errs2);
 
 if (warns.length) {
   console.warn(`\n⚠ check-data: ${warns.length} warning(s)`);

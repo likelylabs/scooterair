@@ -1,19 +1,22 @@
 ---
 /**
- * SmellSheet — the sheet behind home screen 4 (how long you can smell it, and how much benzene
- * there is when you can), shared with /questions/beside-me/ and /questions/app/ #more so the three
- * say the same. Seconds-long levels only (statements-smell must-not 3): no 30-minute, 1-hour or
- * yearly value and no reference level anywhere in it. Its blocks:
- *   1  how it was worked out (one simulated red per case; the draws; the single scooters)
- *   2  how-much-just-smellable (typical, not the least); level-in-smellable-seconds with its
- *      condition, share and draws (must-not 7); how-often-wind with both thresholds and their
- *      ranges (must-not 13); the street-canyon counterweight (must-not 11)
+ * SmellSheet — the sheet behind home screen 6 (how long you can smell it, and how much benzene
+ * there is when you can). Home only; /questions/beside-me/ and /questions/app/ #more still use it
+ * until SPEC-PAGES moves them. Seconds-long levels only (statements-smell must-not 3): no
+ * 30-minute, 1-hour or yearly value and no reference level anywhere in it. Its blocks, the
+ * screen's point first:
+ *   1  how it was worked out (one simulated red light per case; the draws; the single scooters)
+ *   2  a  how-often-wind: the share of the red light at the central estimates (76 % / 97 %),
+ *         then both thresholds' ranges (must-not 13)
+ *      b  the street-canyon counterweight (must-not 11)
+ *      c  how-much-just-smellable: 2 to 15 ppb, range 0.4 to 60, typical, not a minimum
+ *      d  level-in-smellable-seconds with its condition and draws (must-not 7)
  *   3  confidence, the method file, the full evidence
  * Every number is a token filled from src/data/simulation.ts (simSmellShares) or an EstimateValue.
  *
  * Props
  *   locale  Locale
- *   id      the sheet's address ('how-4')
+ *   id      the sheet's address ('how-6' on home)
  */
 import type { Locale } from '@/i18n';
 import { asset, href } from '@/i18n';
@@ -50,11 +53,13 @@ const L = (x: Record<Locale, string>) => fill(x[locale], v);
 >
   <p slot="block1">{L(s.how)}</p>
   <Fragment slot="block2">
-    <p>{s.typical[locale]}</p>
-    <SimText locale={locale} text={L(hm.lines[2])} slots={{ seconds: 'sim.smell.benzeneSeconds' }} />
+    {/* 2a: the screen's point, the share of the red light (central values), then both ranges */}
     <p>{L(hm.lines[3])}</p>
     <p>{L(hm.sheet.b2)}</p>
     <p>{s.canyon[locale]}</p>
+    {/* the estimate's own paragraph: 約, its range and 推估 are in the words (check 4) */}
+    <p data-kind="estimate" data-slot="sim.smell.benzeneJust">{L(s.just)}</p>
+    <SimText locale={locale} text={L(hm.lines[2])} slots={{ seconds: 'sim.smell.benzeneSeconds' }} />
   </Fragment>
   <Fragment slot="block3">
     <p>{L(hm.sheet.b3)}</p>

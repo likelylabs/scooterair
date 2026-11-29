@@ -1,0 +1,28 @@
+{
+ "topic": "swap-network",
+ "checkedOn": "2026-11-28",
+ "summary": "All 18 pages re-downloaded with curl on 2026-11-28 (copies in work/swap-network/check/). Every quoted line was found verbatim. 17 confirmed; swap-network-17 confirmed with correction (the CoolOne 2024 manual has both wordings: 'half the tyre height' in its battery section and 'black tyre height' in its safety notes). Gogoro data file Last-Modified Sat, 28 Nov 2026 00:30:19 GMT holds vm_operating_count 2730, vm_prebuild_count 15, rack_count 13080. Ionex station count still not read: a GET to api.ionex.com.tw/location/station-number was refused by this session's permission check, so it stays notFound. No new facts added.",
+ "verdicts": [
+  {"id": "swap-network-1", "verdict": "confirmed", "note": "gogoro-network page has <a href=\"/tw/findus/\">前往 GoStation® 地圖</a>; /tw/findus/ title is 'Gogoro Find Us'."},
+  {"id": "swap-network-2", "verdict": "confirmed", "note": "Static text and footnote found verbatim; JSON gives 2730+15 and 13080; Last-Modified 28 Nov 2026 00:30:19 GMT. Count includes stations being built, as the page's footnote says. The figures appear only after the script runs."},
+  {"id": "swap-network-3", "verdict": "confirmed", "note": "Clause and '版本: 2025 年 7 月' found verbatim on network.gogoro.com/tw/contract/battery-contract."},
+  {"id": "swap-network-4", "verdict": "confirmed", "note": "Home page has 換電站遍佈全台, 離我最近的換電站或充電樁, 查詢Ionex換電站 and a link to https://map.ionex.com.tw/station. Map static HTML shows '0 站營運中 0 站將啟用'."},
+  {"id": "swap-network-5", "verdict": "confirmed", "note": "All three quoted pieces found on /plans; 更新時間：2026/05/04. The claim stays within the leasing wording and does not say 所有權."},
+  {"id": "swap-network-6", "verdict": "confirmed", "note": "適用日期：2026/08/17起, model list, $318/250 and $518/650, and 純換電 約4.8度 151 km / 約12.5度 393 km found."},
+  {"id": "swap-network-7", "verdict": "confirmed", "note": "Model list and credits found verbatim. Terms say '至高等值於' (up to) the credit amounts. Overage NT$52/kWh, 正式生效日: 2026年9月1日."},
+  {"id": "swap-network-8", "verdict": "confirmed", "note": "Found verbatim."},
+  {"id": "swap-network-9", "verdict": "confirmed", "note": "Found verbatim."},
+  {"id": "swap-network-10", "verdict": "confirmed", "note": "24-month term, 488/888, PBGN, time windows 00:00-06:00, 10:00-16:00, 22:00-24:00 and NT$2.3/Ah all found. No page date."},
+  {"id": "swap-network-11", "verdict": "confirmed", "note": "Found verbatim. No page date."},
+  {"id": "swap-network-12", "verdict": "confirmed", "note": "121.8, 95.7 (87x1.1), 286.99 (260.9x1.1), 573.91 and the 2021 basis all found. The claim's 287/574 are rounded from 286.99/573.91."},
+  {"id": "swap-network-13", "verdict": "confirmed", "note": "Embedded data (HTML-escaped JSON) gives: Luna 150, EZZY 500 (and its Toy Story edition) 150, Delight 150, Pulse 130, EZZY 79, VIVA MIX (and ME) 150, VIVA XL (ME, Superfast) 170, SuperSport 170, Premium 170, CrossOver 150. The data gives no test conditions, as the caveat says. The CrossOver test-condition line was not re-checked."},
+  {"id": "swap-network-14", "verdict": "confirmed", "note": "IPX7 and the 170 km (二顆電池車款) at 定速 30 公里 lines plus the 備註 found verbatim."},
+  {"id": "swap-network-15", "verdict": "confirmed", "note": "Found verbatim; page dated 2021 / 6 / 09, so it is not a 2026 page. The contract's 浸水 clause was found verbatim too."},
+  {"id": "swap-network-16", "verdict": "confirmed", "note": "'電池防水等級通過IPX7測試' found. No page date."},
+  {"id": "swap-network-17", "verdict": "confirmed-with-correction", "quoteSeen": "i-One Air manual: 「涉水注意禁止行駛路面水深超過輪胎一半的高度，若電池抽取匣的底部（端子處）有入水狀況，此時須立即至 Ionex 專屬門市檢修。」「(1) 重負荷、長途行駛或雨天、可能造成電池效能不佳，請提早檢查或更換。」 CoolOne 2024 manual: 「涉水注意：禁止行駛路面水深超過輪胎一半的高度。若電池抽取匣的底部（端子處）有入水狀況，此時須立即至Ionex專屬門市檢修。」 and also 「涉水注意 禁止行駛路面水深超過黑色輪胎的高度。」", "note": "The i-One Air lines are verbatim. The CoolOne 2024 manual uses both wordings, not only 'black tyre': the half-tyre rule with the battery-drawer line, and a 'black tyre height' line in another section. The claim should not say the CoolOne manual differs.", "correctedClaimEn": "Ionex manuals (i-One Air; CoolOne 2024) forbid riding through water deeper than half the tyre height; if water gets into the bottom of the battery drawer (terminals), go to an Ionex shop at once. The CoolOne manual also says, in another section, not to ride through water higher than the black tyre. The i-One Air manual says heavy loads, long rides or rain may weaken battery performance.", "correctedClaimZh": "Ionex使用說明書（i-One Air、2024年CoolOne）：禁止行駛路面水深超過輪胎一半的高度；電池抽取匣底部（端子處）入水須立即至Ionex專屬門市檢修。CoolOne說明書另一處亦寫「禁止行駛路面水深超過黑色輪胎的高度」。i-One Air說明書並指重負荷、長途行駛或雨天可能造成電池效能不佳。"},
+  {"id": "swap-network-18", "verdict": "confirmed", "note": "CoolOne 約80km, i-One Air 約75km (each 1,743Wh) and i-One Fly 1,743Wh*2 約180km, all @定速30km/h, found; 63 kg rider note found on the CoolOne page."}
+ ],
+ "extraFacts": [],
+ "blockedHosts": ["api.ionex.com.tw (GET to /location/station-number refused by this session's permission check)"],
+ "notFound": ["Ionex's own swap-station count and its date: still not read (see blockedHosts). Other notFound items from the first pass were not re-researched."]
+}

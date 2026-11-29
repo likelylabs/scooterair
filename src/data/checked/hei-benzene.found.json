@@ -1,0 +1,89 @@
+{
+  "topic": "hei-benzene",
+  "summary": "HEI Special Report 23 (June 2022; Executive Summary updated October 14, 2022): NO2, EC (incl. black carbon, black smoke, PM absorbance) and PM2.5 were the most common TRAP indicators, alongside CO, UFPs, other pollutants and indirect traffic measures (distance, density); overall confidence was Moderate for term low birth weight and small for gestational age and Low for term birth weight and preterm birth. Read through the full report text, I found no epidemiological study that separated motorcycles or scooters from other traffic: motorcycles appear only in the TRAP definition, in a rat study of motorcycle exhaust, and as a vehicle-class predictor in some UFP land-use regression models. No official Ministry of Environment page states an annual mean benzene figure for the Wanhua or Tucheng PAMS stations: the 113 and 114 air quality monitoring annual reports contain no benzene, and the Ministry publishes only hourly PAMS values. CBC daily NTD/USD interbank closing rate: 32.935 on 2026/11/27 (page updated 2026-11-27).",
+  "facts": [
+    {
+      "id": "hei-benzene-1",
+      "claimEn": "HEI Special Report 23 included studies of exposure to NO2, elemental carbon (including black carbon, black smoke and PM absorbance), carbon monoxide, ultrafine particles, other pollutants, indirect traffic measures (distance and density), and PM2.5 and PM10 (the last two under stricter criteria).",
+      "claimZh": "HEI第23號特別報告納入的研究，暴露指標包括二氧化氮、元素碳（含黑碳、黑煙、PM吸光度）、一氧化碳、超細微粒、其他污染物、間接交通指標（距離與密度），以及PM2.5與PM10（後兩者納入條件較嚴）。",
+      "url": "https://www.healtheffects.org/system/files/hei-special-report-23-executive-summary_1.pdf",
+      "publisher": "Health Effects Institute",
+      "pageTitle": "Special Report 23 Executive Summary: Systematic Review and Meta-analysis of Selected Health Effects of Long-Term Exposure to Traffic-Related Air Pollution",
+      "pageDate": "June 2022 (Executive Summary updated October 14, 2022)",
+      "accessed": "2026-11-28",
+      "quote": "The Panel included studies that evaluated exposure to nitrogen dioxide (NO2), EC (which includes studies using related metrics such as black carbon, black smoke, and PM absorbance), carbon monoxide, UFPs, and other pollutants, and indirect traffic measures (distance and density), as well as PM2.5 and PM ≤10 μm in aerodynamic diameter (PM10). For studies that evaluated exposure to PM2.5 and PM10, more stringent requirements for inclusion were needed regarding exposure assessment and study setting to indicate that the exposure contrasts were likely due to variation in traffic emissions.",
+      "confidence": "high",
+      "caveat": "Executive Summary p. 7 (printed page number), right column. Same paragraph: 'the Panel excluded PM studies that were solely based on monitoring data.'"
+    },
+    {
+      "id": "hei-benzene-2",
+      "claimEn": "NO2 was the most commonly studied TRAP exposure indicator, followed by EC and PM2.5, and the individual pollutants are treated as indicators of the traffic pollution mixture.",
+      "claimZh": "最常被研究的交通污染暴露指標是二氧化氮，其次是元素碳和PM2.5；各污染物被視為交通污染混合物的指標。",
+      "url": "https://www.healtheffects.org/system/files/hei-special-report-23-executive-summary_1.pdf",
+      "publisher": "Health Effects Institute",
+      "pageTitle": "Special Report 23 Executive Summary",
+      "pageDate": "June 2022 (Executive Summary updated October 14, 2022)",
+      "accessed": "2026-11-28",
+      "quote": "Most meta-­analyses by outcome involved NO2 as the most commonly studied TRAP exposure indicator, followed by EC and PM2.5. [...] (1) although the results are presented by pollutant, the individual pollutants are considered indicators of the TRAP mixture;",
+      "confidence": "high",
+      "caveat": "Executive Summary p. 8. The '[...]' joins two sentences in the same column; quote them separately if needed."
+    },
+    {
+      "id": "hei-benzene-3",
+      "claimEn": "HEI's overall confidence: moderate for term low birth weight and small for gestational age; low for term birth weight (continuous) and preterm birth.",
+      "claimZh": "HEI的整體信心評等：足月低出生體重與小於妊娠年齡為「中等」；足月出生體重（連續變項）與早產為「低」。",
+      "url": "https://www.healtheffects.org/system/files/hei-special-report-23-executive-summary_1.pdf",
+      "publisher": "Health Effects Institute",
+      "pageTitle": "Special Report 23 Executive Summary",
+      "pageDate": "June 2022 (Executive Summary updated October 14, 2022)",
+      "accessed": "2026-11-28",
+      "quote": "The Panel concluded that there was an overall moderate level of confidence in the evidence for an association between TRAP exposure and term low birth weight (categorical outcome) and small for gestational age, and a low level of confidence for term birth weight (continuous outcome) and preterm birth.",
+      "confidence": "high",
+      "caveat": "Executive Summary p. 8, section BIRTH OUTCOMES. The ratings are confidence in an association, not in causation."
+    },
+    {
+      "id": "hei-benzene-4",
+      "claimEn": "Executive Summary Table, birth outcomes: term low birth weight Moderate (PM2.5 RR 1.11, 1.03–1.20 per 5 μg/m3); term birth weight Low; small for gestational age Moderate (PM2.5 RR 1.09, 1.04–1.14); preterm birth Low (NO2 RR 1.00, 0.96–1.04 per 10 μg/m3; PM2.5 0.99, 0.90–1.09).",
+      "claimZh": "執行摘要表（出生結果）：足月低出生體重「中等」（PM2.5每5 μg/m3相對風險1.11，1.03–1.20）；足月出生體重「低」；小於妊娠年齡「中等」（PM2.5 1.09，1.04–1.14）；早產「低」（NO2每10 μg/m3 1.00，0.96–1.04；PM2.5 0.99，0.90–1.09）。",
+      "url": "https://www.healtheffects.org/system/files/hei-special-report-23-executive-summary_1.pdf",
+      "publisher": "Health Effects Institute",
+      "pageTitle": "Special Report 23 Executive Summary, Executive Summary Table",
+      "pageDate": "June 2022 (Executive Summary updated October 14, 2022)",
+      "accessed": "2026-11-28",
+      "quote": "Term low birth weight Moderate 12 1.01 (0.99–1.03) 5 1.01 (0.99–1.04) 7 1.11 (1.03–1.20) / Term birth weight Low 8 −3.2 (−11.0 to 4.6) 4 −2.6 (−6.1 to 0.9) 6 −17.3 (−33.2 to −1.5) / Small for gestational age Moderate 11 1.00 (0.98–1.02) 3 1.02 (0.92–1.14) 4 1.09 (1.04–1.14) / Preterm birth Low 14 1.00 (0.96–1.04) 5 1.02 (0.97–1.07) 4 0.99 (0.90–1.09)",
+      "confidence": "high",
+      "caveat": "Executive Summary p. 9. Table rows have the columns Overall Confidence Assessment, then N and RR (95% CI) for NO2 per 10 μg/m3, EC per 1 μg/m3 and PM2.5 per 5 μg/m3. Term birth weight is a mean difference in grams. Same table: High for all-cause, circulatory and IHD mortality; Moderate to high for lung cancer mortality, asthma onset (children and adults) and ALRI in children."
+    },
+    {
+      "id": "hei-benzene-5",
+      "claimEn": "HEI defines TRAP as coming from motor vehicles including motorcycles, but no study in its epidemiological review is described as separating motorcycles or scooters. Motorcycles appear only in the definition, in one rat study of motorcycle exhaust (mechanistic chapter), and as a vehicle-class predictor in some ultrafine-particle land-use regression models.",
+      "claimZh": "HEI將交通相關空氣污染定義為包括機車在內的機動車輛所產生，但其流行病學回顧中沒有描述任何研究把機車單獨區分出來；機車只出現在定義、一項大鼠吸入機車廢氣的機制研究，以及部分超細微粒土地利用回歸模型的車種變項中。",
+      "url": "https://www.healtheffects.org/system/files/hei-special-report-23_6.pdf",
+      "publisher": "Health Effects Institute",
+      "pageTitle": "HEI Special Report 23 (full report, updated 4-5-2023)",
+      "pageDate": "June 2022 (full report file updated April 5, 2023)",
+      "accessed": "2026-11-28",
+      "quote": "Traffic-­related air pollution (TRAP*) is a complex mixture of gases and particles resulting from the use of motor vehicles including heavy-­duty and light-­duty vehicles, buses, passenger cars, and motorcycles.",
+      "confidence": "medium",
+      "caveat": "The quote (Executive Summary p. 5 and full report) supports only the definition. 'No study separated motorcycles' is based on a text search of the full report (motorcycl, two-wheel, scooter, moped), which found just the hits listed; the per-study appendices were not checked. Do not print 'no study separated motorcycles' as a quoted fact. Say instead that the review does not report motorcycle-specific results."
+    },
+    {
+      "id": "hei-benzene-6",
+      "claimEn": "Central Bank of the Republic of China (Taiwan): NTD/USD interbank closing rate on 2026/11/27 was 32.935.",
+      "claimZh": "中央銀行：2026/11/27 新臺幣對美元銀行間收盤匯率為32.935。",
+      "url": "https://www.cbc.gov.tw/tw/lp-645-1.html",
+      "publisher": "中央銀行 (Central Bank of the Republic of China (Taiwan))",
+      "pageTitle": "新臺幣/美元 銀行間收盤匯率",
+      "pageDate": "更新日期： 2026-11-27",
+      "accessed": "2026-11-28",
+      "quote": "新臺幣對美元銀行間成交之收盤匯率(資料來源：台北外匯經紀股份有限公司) 標題(日期) NTD/USD 2026/11/27 32.935",
+      "confidence": "high",
+      "caveat": "The figure is NT$ per US$. Other November 2026 rows on the same page: 2026/11/26 32.947; 2026/11/25 33.126; 2026/11/20 32.936; 2026/11/02 32.592. The page lists the latest rows, so older dates will drop off it. Source data: Taipei Foreign Exchange Brokerage Co."
+    }
+  ],
+  "notFound": [
+    "Annual mean benzene (ppb) at the Ministry of Environment PAMS stations in Taipei / New Taipei (Wanhua 萬華, Tucheng 土城; Zhongshan is not a PAMS station): no official page states one. I checked the 113年 and 114年 空氣品質監測年報 (https://service.moenv.gov.tw/File/Get/moenv/zh-tw/C6rMtsEWR5iKiVM and .../VKuWKdIp1pJZHmU), which do not mention 苯 or the PAMS network, and the airtw 光化學監測 page (https://airtw.moenv.gov.tw/CHT/TaskMonitoring/Photochemical/PhotochemicalMonitoring.aspx), which lists 12 stations including 萬華 and 土城 and shows only monthly VOC charts with no benzene figures. The Ministry publishes only hourly PAMS values (data.gov.tw '光化測站(站名)小時值資料', e.g. https://data.gov.tw/dataset/34266; data.moenv.gov.tw dataset aqx_p_25, usually in ppbC). An annual mean could be computed from those, but no page states one as a line that can be quoted. Any computed value would be our own calculation, and ppbC must be divided by 6 to give benzene in ppb.",
+    "Whether any study in HEI SR23 separated motorcycles or scooters: no such study was found in the full report text, but the per-study appendix tables were not searched, so this is not confirmed (see hei-benzene-5)."
+  ],
+  "blockedHosts": []
+}

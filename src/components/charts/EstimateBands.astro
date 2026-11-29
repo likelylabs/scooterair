@@ -9,7 +9,7 @@
  * fit: what the street already holds, and for carbon monoxide the WHO 15-minute guideline and
  * the one rise the Institute of Transportation measured.
  *
- *   estimate   hatched band with a dashed edge, from the low end to the high end. No dot,
+ *   estimate   pale solid band with a solid edge, from the low end to the high end. No dot,
  *              no line, and no mark at the middle value (it is never printed)
  *   measured   solid dot (one value) or solid bar (a range)
  *   official   solid square
@@ -35,7 +35,7 @@ import type { Pollutant } from '@/data/estimate';
 import { estText } from '@/i18n/ui';
 import { uid as makeId } from '@/components/uid';
 import { bandsModel } from './core/estimateCharts';
-import { chipHtml, guides, hatchDef, pc } from './core/html';
+import { chipHtml, guides, estimateFillDef, pc } from './core/html';
 import { tableHtml } from './core/shared';
 import { chartText } from './strings';
 
@@ -91,7 +91,7 @@ const colon = locale === 'en' ? ': ' : '：';
                         </span>
                       </div>
                       <svg class="hc-plot" width="100%" height={H} aria-hidden="true" focusable="false">
-                        {r.mark === 'band' && <Fragment set:html={hatchDef(`${u}-${r.id}`)} />}
+                        {r.mark === 'band' && <Fragment set:html={estimateFillDef(`${u}-${r.id}`)} />}
                         <rect class="hc-track" x="0" y={H / 2 - 9} width="100%" height="18" rx="2" />
                         <Fragment set:html={guides(tickXs, H)} />
                         {r.group === 'added' && g && g.length === 2 && <rect class="hc-guide-zone" x={pc(m.x(g[0]))} y="0" width={pc(m.x(g[1]) - m.x(g[0]))} height={H} />}

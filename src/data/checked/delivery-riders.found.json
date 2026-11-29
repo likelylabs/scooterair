@@ -1,0 +1,136 @@
+{
+  "topic": "delivery-riders",
+  "summary": "No official or peer-reviewed figure exists for how many km a full-time delivery rider covers per day or month in Taiwan. The only official numbers are time-based, from MOTC's 2024 (113年) scooter-use survey: 1.3% of scooters are also used for delivery, and riders whose main use is delivery ride 5.4 days a week, 3.9 trips a day and 60.4 minutes a trip. Gogoro's own plan terms use 1,600 km a month for two months running as its line for treating a rider as commercial (food delivery included). That is a contract threshold, not a measurement. Three 2026 city or county delivery-rider subsidies were found on official pages. Tainan pays NT$3,000 extra (專案三 外送員) for at least 100 completed delivery orders, and only one 貼心專案 may be chosen. Taoyuan's 外送騎士 pays NT$3,000 with 1,000 places and needs proof documents (the page posted 2026-01-02 does not name them). Yilan runs a 外送員專案 at its own rate: NT$11,000 heavy or 9,000 light for scrap-and-buy, with at least 1,000 orders inside Yilan County in the year before the invoice. Taipei, New Taipei and Taichung pages have no delivery-rider top-up, and Kaohsiung's top-up list has none either. Among the battery-swap operators, no current 2026 plan aimed at delivery riders was found. Gogoro's Uber Eats plan ended 2025-12-19, the foodpanda offer ended 2025-11-30, and the Ionex delivery-aimed high-mileage page dates from 2022. The current Ionex plans page (new tariff from 2026-09-01) mentions no delivery use.",
+  "facts": [
+    {
+      "id": "delivery-riders-1",
+      "claimEn": "Tainan 2026: the 'delivery rider' support project (專案三) needs records of at least 100 completed delivery orders, counted from one year before the purchase invoice date up to 31 December 2026.",
+      "claimZh": "臺南市115年貼心專案「專案三（外送員）」：需提供自購車發票日期往前1年起至115年12月31日止，外送完成接單至少100筆之紀錄。",
+      "url": "https://w3fs.tainan.gov.tw/002/FS01/82/relfile/11857/8827147/c5ee4820-89d6-483d-8b2b-79b9d415ea30.pdf",
+      "publisher": "臺南市政府環境保護局 (Tainan City Environmental Protection Bureau)",
+      "pageTitle": "115年臺南市淘汰老舊機車及換、新購電動二輪車補助方案 公告及附件之部分內容修正總說明",
+      "pageDate": "Programme announced 114-12-22 (2025-12-22) and later amended; the amendment date is not printed in the extracted text (file modified 2026-07-24 per PDF metadata)",
+      "quote": "(3) 專案三（外送員）： A. 本專案以購車發票日期往前計算 1 年起至 115 年 12 月 31 日止需提供外送完成接單至少 100 筆之紀錄。",
+      "accessed": "2026-11-28",
+      "confidence": "high",
+      "caveat": "Read with pdftotext. The clause appears unchanged in both the amended and the 114.12.22 columns."
+    },
+    {
+      "id": "delivery-riders-2",
+      "claimEn": "Tainan 2026: each project top-up (child, youth, delivery rider, disaster) adds NT$3,000 per electric scooter, and only one project may be chosen.",
+      "claimZh": "臺南市115年：幼幼、青年、物流/外送員、天然災害災損戶專案，換/新購電動機車每輛加碼3,000元；專案僅可擇一申請。",
+      "url": "https://w3fs.tainan.gov.tw/002/FS01/82/relfile/11857/8827147/c5ee4820-89d6-483d-8b2b-79b9d415ea30.pdf",
+      "publisher": "臺南市政府環境保護局 (Tainan City Environmental Protection Bureau)",
+      "pageTitle": "115年臺南市淘汰老舊機車及換、新購電動二輪車補助方案 公告及附件之部分內容修正總說明",
+      "pageDate": "Programme announced 2025-12-22, later amended",
+      "quote": "符合第二項所指自然人，換/新購電動機車車主每輛加碼 3,000 元，條件如下： ... 上揭專案僅可擇一申請",
+      "accessed": "2026-11-28",
+      "confidence": "high",
+      "caveat": "The 附表 lists the groups as '幼幼(0-12 歲) 青年(18-30 歲) 物流/外送員 天然災害災損戶 — 換/新購電動機車加碼 3,000 元'. The quote joins lines of the PDF text with '...'."
+    },
+    {
+      "id": "delivery-riders-3",
+      "claimEn": "Taoyuan 2026: delivery workers can claim the 'delivery rider' top-up of NT$3,000, with 1,000 places.",
+      "claimZh": "桃園市115年：外送服務人員可申請「外送騎士」補助3,000元，名額1,000名。",
+      "url": "https://tydep.tycg.gov.tw/News_Content.aspx?n=20082&s=1601461",
+      "publisher": "桃園市政府環境保護局 (Taoyuan City Department of Environmental Protection)",
+      "pageTitle": "115年桃園電動機車補助六都第一 最高補助44,000元　外送騎士、守望相助隊加碼上路",
+      "pageDate": "上版日期 115-01-02 (2026-01-02); page updated 115-11-27",
+      "quote": "外送服務人員可申請「外送騎士」補助3,000元，名額1,000名；",
+      "accessed": "2026-11-28",
+      "confidence": "high",
+      "caveat": "Read through the fetch tool's page summary, not the raw HTML. The site already cites recycle.tyoem.gov.tw/A_news_Page.aspx?id=368 for the same notice."
+    },
+    {
+      "id": "delivery-riders-4",
+      "claimEn": "Taoyuan 2026: the new delivery-rider and neighbourhood-watch projects only need the relevant proof documents. The page does not say which documents, and it sets no minimum number of orders.",
+      "claimZh": "桃園市115年：新增「外送騎士」與「守望相助隊」專案僅需檢附相關證明文件即可申請（頁面未列明文件種類，亦無接單筆數門檻）。",
+      "url": "https://tydep.tycg.gov.tw/News_Content.aspx?n=20082&s=1601461",
+      "publisher": "桃園市政府環境保護局 (Taoyuan City Department of Environmental Protection)",
+      "pageTitle": "115年桃園電動機車補助六都第一 最高補助44,000元　外送騎士、守望相助隊加碼上路",
+      "pageDate": "2026-01-02",
+      "quote": "新增的「外送騎士」與「守望相助隊」專案，僅需檢附相關證明文件即可申請。",
+      "accessed": "2026-11-28",
+      "confidence": "medium",
+      "caveat": "That the page has no order-count threshold comes from the fetch summary. The full programme text (計畫) was not found as an attachment; the page carries only three JPG images, which were not read."
+    },
+    {
+      "id": "delivery-riders-5",
+      "claimEn": "Yilan 2026: delivery-rider project applicants need records of at least 1,000 completed delivery orders in the year before the purchase invoice date, with deliveries inside Yilan County.",
+      "claimZh": "宜蘭縣115年度外送員專案：須提供以購車發票日期往前計算1年內外送完成接單至少1,000筆之紀錄，外送地點限於宜蘭縣內。",
+      "url": "https://www.ilepb.gov.tw/OpenAttch_id.ashx?guid=2d5c813f-06cb-41c7-a6a8-b86c74d7d1bf",
+      "publisher": "宜蘭縣政府環境保護局 (Yilan County Environmental Protection Bureau)",
+      "pageTitle": "115 年度宜蘭縣淘汰老舊機車換購及新購電動二輪車補助計畫",
+      "pageDate": "No date printed in the extracted text; 2026 (115年度) programme",
+      "quote": "A.外送員：符合第(1)~(2)項規定之對象換購或新購電動機車，須提供以購車發票日期往前計算 1 年內需提供外送完成接單至少 1,000 筆之紀錄，外送地點限於宜蘭縣內。",
+      "accessed": "2026-11-28",
+      "confidence": "high",
+      "caveat": "Read with pdftotext. A different old and new owner is allowed only for a spouse or lineal relative registered in Yilan by the end of 2025 (item 9)."
+    },
+    {
+      "id": "delivery-riders-6",
+      "claimEn": "Yilan 2026: the delivery-rider and scooter-rental projects pay NT$11,000 (heavy) or NT$9,000 (light or small-light) for scrapping an old scooter and buying an electric one, and NT$9,000 or NT$8,000 for a new purchase. These are the project's own rates, not a top-up, and all projects share a cap of NT$1 million.",
+      "claimZh": "宜蘭縣115年度外送員專案、機車租賃業專案：淘汰老舊機車並新購電動機車重型11,000元、輕型及小型輕型9,000元；新購電動二輪車重型9,000元、輕型及小型輕型8,000元。專案補助總額上限100萬元。",
+      "url": "https://www.ilepb.gov.tw/OpenAttch_id.ashx?guid=2d5c813f-06cb-41c7-a6a8-b86c74d7d1bf",
+      "publisher": "宜蘭縣政府環境保護局 (Yilan County Environmental Protection Bureau)",
+      "pageTitle": "115 年度宜蘭縣淘汰老舊機車換購及新購電動二輪車補助計畫",
+      "pageDate": "2026 (115年度) programme",
+      "quote": "C.專案補助（申請表 1、表 2） ... 外送員專案、機車租賃業專案（表 1） 淘汰老舊機車並新購電動二輪車 11,000 9,000 新購電動二輪車 9,000 8,000 ... B.專案補助（即外送員、租賃業、公務機關及以電換電等）補助總額上限 100 萬元",
+      "accessed": "2026-11-28",
+      "confidence": "medium",
+      "caveat": "The quote is rebuilt from a table laid out by pdftotext (columns: 重型 | 輕型及小型輕型). The cap line reads '補助總額上限 100 萬元' in the source (verbatim: 'B.專案補助（即外送員、租賃業、公務機關及以電換電等）補助總額上限 100 萬元，倘本項已達補助總額上限得不予補助。'). For comparison, the general-public rates are 10,000/8,000 for scrap-and-buy and 8,000/7,000 for new purchase. Check the table against the PDF before publishing."
+    },
+    {
+      "id": "delivery-riders-7",
+      "claimEn": "MOTC 2024 scooter-use survey: 1.3% of scooters are also used for delivery work.",
+      "claimZh": "交通部113年機車使用狀況調查：機車兼做外送服務使用比率為1.3%。",
+      "url": "https://www.motc.gov.tw/ch/app/data/doc?module=survey&detailNo=1446329030327406592&type=s&id=56&serno=202511270000&title=1141205%E5%85%AC%E5%B8%83%E7%89%88_113%E5%B9%B4%E6%A9%9F%E8%BB%8A%E5%8F%8A%E8%87%AA%E7%94%A8%E5%B0%8F%E5%AE%A2%E8%BB%8A%E4%BD%BF%E7%94%A8%E7%8B%80%E6%B3%81%E8%AA%BF%E6%9F%A5%E5%A0%B1%E5%91%8A.pdf",
+      "publisher": "交通部統計處 (Department of Statistics, Ministry of Transportation and Communications)",
+      "pageTitle": "113年機車及自用小客車使用狀況調查報告",
+      "pageDate": "中華民國 114 年 11 月 (November 2025); data year 2024",
+      "quote": "表A12 機車是否兼做外送服務使用 單位：% 總計 是 否 總計 100.0 1.3 98.7",
+      "accessed": "2026-11-28",
+      "confidence": "high",
+      "caveat": "2024 data, not 2026. Delivery was added as an answer option in the 2024 round only (表6 說明: '113 年新增「外送服務」選項'). By city: Taipei 2.3%, New Taipei 2.0%, Taoyuan 1.4%, Taichung 1.5%, Tainan 1.0%, Kaohsiung 1.0%."
+    },
+    {
+      "id": "delivery-riders-8",
+      "claimEn": "MOTC 2024: scooters whose main use is delivery are ridden on average 5.4 days a week, 3.9 times a day and 60.4 minutes a trip. The survey gives no distance for them.",
+      "claimZh": "交通部113年調查：最主要用途為外送服務之機車，平均一週使用5.4天、平均一天使用3.9次、平均一次行駛時間60.4分鐘（未提供里程）。",
+      "url": "https://www.motc.gov.tw/ch/app/data/doc?module=survey&detailNo=1446329030327406592&type=s&id=56&serno=202511270000&title=1141205%E5%85%AC%E5%B8%83%E7%89%88_113%E5%B9%B4%E6%A9%9F%E8%BB%8A%E5%8F%8A%E8%87%AA%E7%94%A8%E5%B0%8F%E5%AE%A2%E8%BB%8A%E4%BD%BF%E7%94%A8%E7%8B%80%E6%B3%81%E8%AA%BF%E6%9F%A5%E5%A0%B1%E5%91%8A.pdf",
+      "publisher": "交通部統計處 (Department of Statistics, Ministry of Transportation and Communications)",
+      "pageTitle": "113年機車及自用小客車使用狀況調查報告",
+      "pageDate": "November 2025; data year 2024",
+      "quote": "表A24 機車最主要用途–平均一週使用天數 ... 外送服務 100.0 - 4.8 4.9 6.9 6.8 16.0 23.7 37.0 5.4；表A25 機車最主要用途–平均一天使用次數 ... 外送服務 100.0 20.5 17.6 7.3 2.2 6.8 45.5 3.9；表A26 機車最主要用途–平均一次行駛時間 ... 外送服務 100.0 - 10.4 28.1 7.0 19.9 5.0 14.7 14.9 60.4",
+      "accessed": "2026-11-28",
+      "confidence": "medium",
+      "caveat": "Table rows rebuilt from pdftotext. Only 0.3% of scooters have delivery as their main use (表6), so the sample is small. These are time figures; turning them into km needs an assumed speed, which is not an official figure. The data is not limited to full-time riders."
+    },
+    {
+      "id": "delivery-riders-9",
+      "claimEn": "Gogoro Network's unlimited plan terms say a rider may be moved off the plan after more than 1,600 km a month for 2 months running together with commercial use, food delivery included. This is a contract threshold, not a measured average.",
+      "claimZh": "Gogoro Network 騎到飽方案條款：每月總里程超過1,600公里達連續2個月，且用於餐飲外送等服務時，得將使用者移出騎到飽方案。",
+      "url": "https://network.gogoro.com/tw/promotions/network-fet-aycr-promotion/",
+      "publisher": "Gogoro Network (睿能創意)",
+      "pageTitle": "遠傳 X Gogoro Network 騎到飽方案",
+      "pageDate": "No date shown; whether the offer is open now is not stated",
+      "quote": "1）每月總里程超過 1,600 公里達連續 2 個月；且 2）用於包括：快遞、物流、租賃 (長租 / 短租)、客運載客、旅館 / 民宿、餐飲外送等服務時Gogoro Network 得將使用者移出「騎到飽方案」",
+      "accessed": "2026-11-28",
+      "confidence": "medium",
+      "caveat": "This is an operator's contract term, not a measurement of distance ridden. The $488/$888 plan page (promotion.gogoro.com/tw/488-888-all-you-can-ride/) uses 1,600 安時 (Ah), not km, as its line."
+    }
+  ],
+  "notFound": [
+    "Official or peer-reviewed km per day or per month for full-time delivery riders in Taiwan: none found. Checked the MOTC 2024 scooter survey (time only, no km by use), Ministry of Labor delivery-worker pages (policy and law, no mileage survey), ILOSH (nothing on distance), the Institute of Transportation (no report found) and the draft MOTC scooter delivery fare formula (uses 每車公里 cost but publishes no daily km). A 2023 NCKU survey of 279 riders (Safety and Health at Work) could not be opened to check (PMC interstitial, DOAJ 403). Figures in the news (Bnext 120-125 km/day, Gogoro's 2019 claim of a 3,500 km/month average) are not official.",
+    "Taipei 2026: no delivery-rider top-up. The DEP page '113年至115年電動機車補助' (updated 115-11-28) has no 外送 line; the attached PDF and Q&A were not opened separately.",
+    "Kaohsiung 2026: no delivery-rider project. The programme PDF (khepa.kcg.gov.tw/upload/Case120260331101942.pdf) is image-only and cannot be text-searched. The site's earlier reading lists only youth, medical, parent and battery-rental top-ups, and the money ran out on 2026-08-11.",
+    "New Taipei 2026 (motor.ntpc.gov.tw News id=1132) and Taichung 2026 (green.epb.taichung.gov.tw num=1865, amended 2026-06-29): no delivery-rider top-up; only early-bird and double-scrap (New Taipei) and a child top-up (Taichung).",
+    "Taoyuan: the exact proof documents for 外送騎士 are not named on the official page, and no full programme text was found.",
+    "Battery-swap operators: no current 2026 plan aimed at delivery riders. Gogoro x Uber Eats $969 plan ended 2025-12-19 (promotion.gogoro.com/tw/2023-dec-ue/). The Gogoro offer for foodpanda riders ended 2025-11-30 (pandarider.foodpanda.com.tw/company/210). The Ionex high-mileage plan page aimed at delivery (ionex.com.tw/event/79) is dated 2022-12-17 and probably replaced; the current Ionex plans page (new tariff from 2026-09-01, $52/kWh over allowance) mentions no delivery use. No eMoving/eReady delivery plan found."
+  ],
+  "blockedHosts": [
+    "pmc.ncbi.nlm.nih.gov (browser-check interstitial)",
+    "doaj.org (HTTP 403)",
+    "www.epb.taichung.gov.tw (HTTP 503 on the 115 plan PDF; curl connection reset)"
+  ]
+}

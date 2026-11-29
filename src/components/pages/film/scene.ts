@@ -44,8 +44,9 @@
  */
 import * as P from '../../art/parts.ts';
 import { AIR, air, airPuff, airPuffDefs, airRibbon, airWisp, type AirScenario, type Box } from '../../art/air.ts';
-import { T, signalAt, type Signal } from './timeline.ts';
+import { COLD, T, signalAt, type Signal } from './timeline.ts';
 import { pedSignal } from '../../art/kit.ts';
+import { crossingGuard } from '../../art/guard.ts';
 
 /**
  * The day numbers printed on the calendar card's pages, drawn as strokes (the film holds no
@@ -69,6 +70,26 @@ const dateNumber = (n: number, cx: number, y: number, h: number): string => {
   const k = h / 16;
   const w = (ds.length * 10 + (ds.length - 1) * 4) * k;
   return `<g class="f-date" transform="translate(${r1(cx - w / 2)} ${r1(y)}) scale(${r3(k)})" stroke-width="${r2(2.4)}">${ds.map((d, i) => `<path transform="translate(${i * 14} 0)" d="${DATE_DIGITS[d]}"/>`).join('')}</g>`;
+};
+
+/**
+ * One line of words as outlines of the site's font (glyphs in a 1000-unit em, y up), centred at cx
+ * with its baseline at `base`, `size` units tall; `skew` slants it (the English product name's italic).
+ * A character with no outline is left out (the line keeps its width).
+ */
+const glyphLine = (G: Record<string, { d: string; adv: number }>, text: string, cx: number, base: number, size: number, cls: string, skew = 0): string => {
+  const k = size / 1000;
+  const chars = [...text];
+  const adv = (ch: string) => G[ch]?.adv ?? (ch === ' ' ? 260 : 600);
+  const w = chars.reduce((a, ch) => a + adv(ch), 0) * k;
+  let x = cx - w / 2;
+  const o: string[] = [];
+  for (const ch of chars) {
+    if (G[ch]?.d) o.push(`<path transform="translate(${r1(x)} ${r1(base)}) scale(${r3(k)} ${r3(-k)})" d="${G[ch].d}"/>`);
+    x += adv(ch) * k;
+  }
+  const sk = skew ? ` transform="translate(${r1(-skew * base)} 0) matrix(1 0 ${skew} 1 0 0)"` : '';
+  return `<g class="${cls}"${sk}>${o.join('')}</g>`;
 };
 
 /** The calendar card's red pedestrian signal (no countdown), its head's top-left at (x, y) of the card, the pole to the card's foot. */
@@ -109,9 +130,23 @@ const PEOPLE = { elder: 662, child: 720, parent: 772 };
 /** The schoolchild is the child drawing at this scale (120 cm), as in parts.person('schoolchild'). */
 const KID = 1.11;
 
+/** The crossing guard (導護) at the crosswalk end of the curb: there from the street opening on, all film long. */
+const GUARD_X = 600;
+/** The comparison's divider: in the gap between the schoolchild and the parent with the pushchair. */
+const DIVIDE_X = 750;
+/** The labels of the two sides sit just above the riders' helmets (world y, cm). */
+const HELMETS = -185;
+
+/**
+ * The cold open (film time 0 to COLD) shows a moment from later in the film: the schoolchild in the
+ * fume, a palm over nose and mouth (the kid shot of the idle beat). Everything drawn follows scene
+ * time; the clock, the captions and the HUD follow film time.
+ */
+export const sceneTime = (t: number): number => (t < COLD ? T.keeps + 1.9 + t : t);
+
 /**
  * THE PACK. One entry per scooter: row (1 = nearest), front (x of the front wheel's leading
- * edge at rest), ta (film time it comes to a stop). Twelve in the stop box and four in the
+ * edge at rest), ta (seconds after the street opens, at COLD, that it comes to a stop). Twelve in the stop box and four in the
  * turn box: the number drawn must equal the estimate's `scn.dozen.drawn` (createFilm throws
  * otherwise), the same number the home page draws.
  */
@@ -153,13 +188,21 @@ const PACK: Scooter[] = [...SCENE.stopBox, ...SCENE.turnBox].map((q, i) => {
   const col = q.turn ? -1 : Math.floor(SCENE.stopBox.indexOf(q) / 3);
   return {
     ...q, i, s: R.s, lift: R.lift, rear: q.front - LEN * R.s,
-    // green: the turn box leaves first, then the stop box front to back
-    tl: T.green + (q.turn ? 0.12 + (3 - q.row) * 0.13 + (q.front > 1120 ? 0 : 0.1) : 0.42 + col * 0.42 + (q.row - 1) * 0.12),
+    // the street opens at COLD (the cold open before it is a later moment)
+    ta: q.ta + COLD,
+    // green: the turn box leaves first, then the stop box front to back; all are out of the frame by T.green + LEAVE
+    tl: T.green + (q.turn ? 0.04 + (3 - q.row) * 0.05 + (q.front > 1120 ? 0 : 0.04) : 0.12 + col * 0.1 + (q.row - 1) * 0.05),
     // the replay: the same pack arrives again, compressed
     te: T.electric + 0.4 + (q.ta - 3.2) * 0.36,
     px: q.front - LEN * R.s + P.TAILPIPE.x * R.s, py: -R.lift + P.TAILPIPE.y * R.s,
   };
 });
+/** At green the pack is out of the frame this long after the lamp changes; the family steps off WALK_AFTER later. */
+const LEAVE = 1.2;
+const WALK_AFTER = 0.6;
+/** A scooter that has left: its rear wheel past the right edge of every wide frame. */
+const EXIT = 1420;
+
 /** The scooter whose tailpipe is nearest the people: the front of the turn box. Its rider gets a face. */
 const NEAREST = PACK.find((q) => q.turn && q.row === 1)!;
 const FIRST_STOP = Math.min(...PACK.map((q) => q.ta));
@@ -177,6 +220,9 @@ interface Shot {
 }
 const SHOTS: Record<string, Shot> = {
   // A shot either holds the whole signal or none of it: its LED is never cut by the edge of the frame.
+  // the street opens wide on the corner (Update 5, SPEC-HERO §2.2): the perfume billboard on the building
+  // above it, the people and the whole signal; then the camera comes down to `open` as the scooters arrive
+  board: { p: [860, 600], l: [840, 900], h: 940, fy: 0.9 },
   // the corner: the three people, the first scooter in the turn box and the whole signal
   open: { p: [860, 600], l: [840, 900], h: 420, fy: 0.86 },
   arrA: { p: [300, 660], l: [470, 1240], h: 380, fy: 0.84 },
@@ -189,35 +235,55 @@ const SHOTS: Record<string, Shot> = {
   in: { p: [896, 60], l: [896, 60], h: 38, cy: -44, fy: 0.5 },
   close: { p: [729, 430], l: [700, 640], h: 232, fy: 0.87 },
   close2: { p: [729, 436], l: [704, 660], h: 236, fy: 0.87 },
-  rider: { p: [868, 364], l: [790, 640], h: 224, fy: 0.87 },
+  // the curb: the plumes lean onto the sidewalk and reach the family's knees
+  kerb2: { p: [740, 560], l: [720, 900], h: 300, fy: 0.87 },
+  // the rider and the front wheel in frame, with the fume at the shins
+  rider: { p: [988, 364], l: [900, 640], h: 224, fy: 0.87 },
+  // light after light: the crossing guard at the crosswalk end of the curb, the layer at her shins
+  guard: { p: [640, 340], l: [640, 520], h: 220, fy: 0.87 },
   wide: { p: [800, 800], l: [680, 1300], h: 430, fy: 0.85 },
-  wide2: { p: [960, 800], l: [880, 1340], h: 430, fy: 0.85 },
   elec: { p: [440, 900], l: [470, 1240], h: 390, fy: 0.84 },
-  // the divider runs through the middle of the stop box: tailpipes on one side, none on the other
-  cmp: { p: [290, 720], l: [300, 1100], h: 360, fy: 0.84 },
+  // the divider runs between two of the family: the layer on one side, clear air on the other
+  // (portrait centre 600, not SPEC-MEDIA's 520: with the divider at DIVIDE_X the electric side keeps room for its label on a phone)
+  cmp: { p: [600, 900], l: [560, 1240], h: 420, fy: 0.85 },
   calm: { p: [800, 720], l: [700, 1300], h: 430, fy: 0.85 },
   calm2: { p: [812, 690], l: [712, 1250], h: 430, fy: 0.85 },
 };
 /** [time, shot]: the camera IS at the shot at that time and eases between consecutive keys. */
+// (the cold open, before COLD, is the kid shot at a later scene time: see sceneTime)
 const CAM: [number, string][] = [
-  [0, 'open'], [T.arrive - 0.3, 'open'], [T.arrive + 1.5, 'arrA'], [T.waiting, 'arrA'], [T.waiting + 2.4, 'arrB'], [T.tail, 'arrB'],
+  // the billboard stays whole in frame for as long as the opener's caption is on screen, then the camera comes down (r3b finding 71)
+  [COLD, 'board'], [T.red + 0.6, 'board'], [T.arrive - 0.2, 'board'], [T.arrive + 0.7, 'open'], [T.arrive + 1.5, 'arrA'], [T.waiting, 'arrA'], [T.waiting + 2.4, 'arrB'], [T.tail, 'arrB'],
   [T.tail + 1.5, 'tail'], [T.keeps, 'tail'], [T.keeps + 1.1, 'build0'], [T.keeps + 1.2, 'build0'], [T.keeps + 1.9, 'kid'], [T.kerb, 'kid'],
-  [T.kerb + 1.3, 'build1'], [T.inside, 'build1'], [T.inside + 1.4, 'in'], [T.closest - 0.6, 'in'], [T.closest + 0.9, 'close'], [T.child, 'close'],
-  [T.child + 1.6, 'close2'], [T.rider, 'close2'], [T.rider + 1.1, 'rider'], [T.last, 'rider'], [T.last + 1.4, 'wide'], [T.green + 0.5, 'wide'],
-  [T.leave + 3.2, 'wide2'], [T.swap - 0.05, 'wide2'], [T.swap, 'elec'], [T.compare - 0.2, 'elec'], [T.compare + 1.1, 'cmp'], [T.money + 0.4, 'cmp'],
-  [T.money + 0.5, 'calm'], [T.end, 'calm'], [T.total, 'calm2'],
+  [T.kerb + 1.6, 'kerb2'], [T.inside, 'kerb2'], [T.inside + 1.4, 'in'], [T.closest - 0.6, 'in'], [T.closest + 0.9, 'close'], [T.child, 'close'],
+  [T.child + 1.6, 'close2'], [T.rider, 'close2'], [T.rider + 1.1, 'rider'], [T.hour - 0.5, 'rider'], [T.hour + 0.4, 'guard'], [T.last, 'guard'],
+  [T.last + 1.4, 'wide'], [T.swap - 0.05, 'wide'], [T.swap, 'elec'], [T.electric + 1.0, 'elec'], [T.electric + 1.8, 'kid'], [T.compare - 0.6, 'kid'],
+  [T.compare + 0.6, 'cmp'], [T.money + 0.4, 'cmp'], [T.money + 0.5, 'calm'], [T.end, 'calm'], [T.total, 'calm2'],
 ];
 /** Shots whose camera is close enough to switch the air to its close-shot size. */
 const LOD_WIDE = 'build1';
 const LOD_CLOSE = 'close';
 
 /** Spans in which the street's own small motions stop: under the cards of the dive, and while the street is frozen for the health cards. */
-const HOLDS: [number, number][] = [[T.inside + 1.0, T.closest - 0.4], [T.health + 0.4, T.last]];
+const HOLDS: [number, number][] = [[T.inside + 1.6, T.fuel], [T.health + 0.4, T.last]];
 
 /** Shop signs on the arcade columns. The build outlines these characters (Film.astro), so the street holds no <text>. */
 export const SIGNS = ['早餐', '機車行', '藥局', '五金', '麵店', '眼鏡', '文具', '豆花', '便當', '鐘錶'];
 
+/** The months on the calendar card's pages (the health beat): drawn as outlines of the site's font, like the signs. */
+const MONTHS: Record<'zh-TW' | 'en', string[]> = {
+  'zh-TW': Array.from({ length: 12 }, (_, i) => `${i + 1} 月`),
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+};
+/** Every character the months need, in both languages (./glyphs.ts outlines them). */
+export const MONTH_CHARS = [...new Set([...MONTHS['zh-TW'], ...MONTHS.en].join(''))].join('');
+/** Where a month's baseline sits below the top of its calendar page (card units). */
+const MONTH_BASE = 131;
+
 /* ---- what the scene needs from outside ----------------------------------------------- */
+
+/** less / about the same / more: moneyAnswer()'s verdicts (verdictOf's 1,000 元 band). */
+export type Tone = 'less' | 'same' | 'more';
 
 /** The words and numbers drawn inside the picture, in one language. Built by ./film-data.ts from film.ts and the slots. */
 export interface FilmText {
@@ -227,16 +293,28 @@ export interface FilmText {
   fast: string;
   /** 公分 */
   cm: string;
-  petrol: string;
+  /** 燃油機車 / Gasoline scooters */
+  gasoline: string;
   electric: string;
+  /** the word labels of the body picture, in the order the health caption names them */
+  body: { asthma: string; heart: string; lung: string };
+  /**
+   * The opening street's joke perfume billboard (home screen 1's, art.hero.billboard): the bottle's label,
+   * the product name and the exchanges line (its lines). Drawn as outlines of the site's font where the
+   * build gave them (./glyphs.ts); without them the board is drawn without words. The gift line and the
+   * kicker are not drawn in the film: at the film's sizes they would be specks.
+   */
+  billboard?: { bottle: string; name: string; swap: string[] };
   money: {
-    /** the two price tags of beat 23: the default case and the least favourable one */
-    /** `before` and `after` are the words around the amount: 少付 … / … less */
-    tags: { where: string; before: string; amount: string; after: string; tone: 'less' | 'more' | 'same'; plate: string; plateClass: 'light' | 'heavy' }[];
-    /** 本站計算・價格和補助 11 月 26 日查 */
-    chip: string;
-    /** 每月騎 300 公里 */
+    /** 電動機車比燃油機車 / Electric vs. gasoline scooter: above both tags */
+    heading: string;
+    /** the two price tags: the case when you can only swap batteries, then the same case charged at home */
+    tags: { head: string; day: { text: string; tone: Tone }; five: { text: string; tone: Tone } }[];
+    /** plain small lines under the tags: 本站計算‧每月騎 300 公里‧價格和補助 11 月 25 日查過, and any confirm line */
+    footer: string[];
+    /** 每月騎 300 公里：只算油錢、電費或換電費 */
     perMonth: string;
+    /** gasoline, battery swaps, charging at home */
     bars: { label: string; value: string; amount: number }[];
   };
 }
@@ -266,7 +344,10 @@ export interface Camera {
   cx: number;
 }
 export interface Context {
+  /** scene time: the film time, except in the cold open, which shows a later moment (sceneTime) */
   t: number;
+  /** film time */
+  ft: number;
   /** world time: t less the holds */
   wt: number;
   sig: Signal;
@@ -394,21 +475,25 @@ export function createFilm(opt: FilmOptions) {
   /* ================================================================================
    * Context: everything a frame needs, computed once per frame
    * ================================================================================ */
-  function context(t: number): Context {
-    const sig = signalAt(t);
+  function context(ft: number): Context {
+    // the HUD's signal is the film's (no count in the cold open); the picture is at scene time
+    const sig = signalAt(ft);
+    const t = sceneTime(ft);
     let arr = 0;
     for (const q of PACK) arr += seg(t, q.ta, q.ta + 2.2);
     arr /= PACK.length;
-    // layer B forms as the scooters arrive, then holds; it thins once they have gone; behind the divider it is remembered
+    // layer B forms as the scooters arrive, then holds; at green it fades over 2.5 s; behind the divider it is remembered
     let form: number;
     if (t < T.green) form = arr;
-    else if (t < T.swap) form = 1 - eo(seg(t, T.green + 0.8, T.green + 5.4));
-    else form = t >= T.compare - 0.3 && t < T.compare + 5.2 ? 1 : 0;
+    else if (t < T.swap) form = 1 - eio(seg(t, T.green + 0.3, T.green + 2.8));
+    else form = t >= REMEMBER[0] && t < REMEMBER[1] ? 1 : 0;
     const story = sig.run === 'petrol' ? sig.s + sig.g : sig.run === 'electric' ? sig.s : 0;
-    const split = t < T.swap ? 1 : 0.5 * (eio(seg(t, T.compare + 0.2, T.compare + 1.4)) - eio(seg(t, T.compare + 3.9, T.compare + 5.0)));
     let wt = t;
     for (const [a, b] of HOLDS) wt -= clamp(t - a, 0, b - a);
     const cam = camera(t);
+    // the divider is pinned to the gap between two of the family (DIVIDE_X) as the camera settles; it
+    // sweeps in from the left edge and then holds until the money card covers the street (no wipe-back)
+    const split = t < T.swap ? 1 : clamp((cam.tx + DIVIDE_X * cam.s) / VW) * eio(seg(t, T.compare + 0.1, T.compare + 0.8));
     const wide = shots[LOD_WIDE].ls;
     const close = shots[LOD_CLOSE].ls;
     const u = clamp((cam.ls - wide) / (close - wide || 1));
@@ -416,7 +501,7 @@ export function createFilm(opt: FilmOptions) {
     // the LED box of the signal, in stage units
     const m = Math.min(cam.tx + BX * cam.s, VW - (cam.tx + (BX + 52) * cam.s), cam.ty + SY * cam.s, VH - (cam.ty + (SY + 52) * cam.s));
     const ledIn = covered(t) ? 0 : clamp((m - 18) / 12);
-    return { t, wt, sig, form, story, split, cam, electric: t >= T.swap, near: r2(near * near * (3 - 2 * near)), ledIn: r2(ledIn) };
+    return { t, ft, wt, sig, form, story, split, cam, electric: t >= T.swap, near: r2(near * near * (3 - 2 * near)), ledIn: r2(ledIn) };
   }
 
   /* ================================================================================
@@ -466,7 +551,36 @@ export function createFilm(opt: FilmOptions) {
     // the arcade beam runs the whole street
     o.push(`<rect class="a-plane" x="${X0}" y="${B - 330}" width="${X1 - X0}" height="30"/><path class="a-line" d="M${X0},${B - 330} H${X1} M${X0},${B - 300} H${X1}"/>`);
     o.push('</g>');
+    o.push(billboard());
     return o.join('');
+  }
+
+  /**
+   * The joke perfume billboard of home screen 1 (SPEC-HERO §2.2), bolted to the building above the corner
+   * where the people wait, its bottle filled with the exhaust's own orange (parts.ts perfumeBillboard, the
+   * same drawing as the home page's, laid out at the same proportions). Its words are outlines of the
+   * site's font, as the shop signs are (the film holds no <text>): the bottle's label, the product name and
+   * the exchanges line, which sits right under the bottle so no crop of the bottle loses it.
+   */
+  function billboard(): string {
+    const BB = { x0: 560, x1: 960, y0: -686, y1: -422 };
+    const fx = (f: number) => BB.x0 + (BB.x1 - BB.x0) * f;
+    const fy = (f: number) => BB.y0 + (BB.y1 - BB.y0) * f;
+    const bottle = { x0: fx(0.106), x1: fx(0.447), y0: fy(0.298), y1: fy(0.721) };
+    const rc = fx(0.725);
+    const rule = { x0: rc - 90, x1: rc + 90, y: fy(0.548) };
+    const o = [P.perfumeBillboard(BB, bottle, rule, 'f-bb-glass')];
+    const G = opt.glyphs;
+    const W = opt.text.billboard;
+    if (G && W) {
+      const bx = (bottle.x0 + bottle.x1) / 2;
+      const zh = opt.locale === 'zh-TW';
+      o.push(glyphLine(G, W.bottle, bx, bottle.y0 + (bottle.y1 - bottle.y0) * 0.51 + (zh ? 8 : 5.5), zh ? 22 : 15, 'bb-glyph'));
+      o.push(glyphLine(G, W.name, rc, fy(0.394) + (zh ? 14 : 8), zh ? 40 : 24, 'bb-glyph', zh ? 0 : -0.2));
+      const sz = zh ? 19 : 13.5;
+      W.swap.forEach((line, i) => o.push(glyphLine(G, line, bx, fy(0.808) + (zh ? 7 : 2) + i * sz * 1.2, sz, 'bb-glyph')));
+    }
+    return `<g class="f-bb">${o.join('')}</g>`;
   }
 
   function road(): string {
@@ -536,7 +650,7 @@ export function createFilm(opt: FilmOptions) {
   }
 
   /* ---- other traffic: a car in the far lane, heading away, with its own small puff of exhaust ----- */
-  const CAR_PASS: [number, number][] = [[T.waiting - 0.2, T.waiting + 4.4], [T.kerb + 1.4, T.kerb + 5.8], [T.electric + 1.3, T.electric + 3.6], [T.compare + 1.5, T.compare + 3.9], [T.end + 0.4, T.total + 0.2]];
+  const CAR_PASS: [number, number][] = [[T.waiting - 0.2, T.waiting + 4.4], [T.kerb + 1.4, T.kerb + 5.8], [T.electric - 0.1, T.electric + 2.0], [T.compare + 1.5, T.compare + 3.9], [T.end + 0.4, T.total + 0.2]];
   function car(): string {
     const cs = 0.6;
     const pipe = { x: P.CAR_TAILPIPE.x * cs, y: P.CAR_TAILPIPE.y * cs };
@@ -566,16 +680,16 @@ export function createFilm(opt: FilmOptions) {
    * ================================================================================ */
   /** Braking to a stop at time `ta`: constant deceleration over the last `tb` seconds. */
   const approach = (u: number, tb: number, a: number): number => (u <= tb ? 0.5 * a * u * u : 0.5 * a * tb * tb + a * tb * (u - tb));
-  /** How far a petrol scooter has gone since it pulled away. */
+  /**
+   * How far a gasoline scooter has gone since it pulled away: it eases in and is out of every
+   * frame (its rear past EXIT) by T.green + LEAVE, before the family steps off the curb, so no
+   * scooter is ever drawn over a person (SPEC-MEDIA F10).
+   */
   function away(q: Scooter, t: number): number {
-    const u = t - q.tl;
-    if (u <= 0) return 0;
-    const a = 250;
-    const vm = 860;
-    const tv = vm / a;
-    return u < tv ? 0.5 * a * u * u : 0.5 * a * tv * tv + vm * (u - tv);
+    const k = seg(t, q.tl, T.green + LEAVE);
+    return k <= 0 ? 0 : (EXIT - q.rear) * Math.pow(k, 2.2);
   }
-  const REMEMBER: [number, number] = [T.compare - 0.3, T.compare + 5.2]; // the petrol pack, behind the divider
+  const REMEMBER: [number, number] = [T.compare - 0.3, T.money + 0.4]; // the gasoline pack, behind the divider, until the money card covers it
   function scooterAttr(q: Scooter, t: number, kind: 'gas' | 'electric', wt: number): Attrs {
     const gas = kind === 'gas';
     const ta = gas ? q.ta : q.te;
@@ -591,7 +705,7 @@ export function createFilm(opt: FilmOptions) {
     else if (gas && t >= q.tl) {
       // green: pull away, front of the pack first; the nose lifts
       const dx = away(q, t);
-      if (dx > 2700) return HIDE;
+      if (t >= T.green + LEAVE) return HIDE;
       const u = t - q.tl;
       x += dx;
       rot = -2.4 * Math.sin(Math.PI * clamp(u / 1.1)) * (1 - 0.5 * clamp(u / 1.1));
@@ -647,7 +761,21 @@ export function createFilm(opt: FilmOptions) {
   }
   /** After green the puff is dragged a little way along behind its scooter. */
   const drag = (q: Scooter, t: number): number => (t >= q.tl && t < T.swap ? 150 * eo(seg(t, q.tl, q.tl + 2.8)) : 0);
+  /**
+   * The curb (SPEC-MEDIA F7): over 1.5 s each plume turns from straight back to 35° down onto the
+   * sidewalk side and grows longer, toward the family's knees, and holds there; it goes back under
+   * the dive's card, where nobody sees it. Only the drawn fume moves: no arrow, no line.
+   */
+  const lean = (t: number): number => eio(seg(t, T.kerb, T.kerb + 1.5)) * (1 - seg(t, T.inside + 1.0, T.inside + 1.5));
+  const leanAt = (q: Scooter, c: Context, dx = 0, dy = 0): string => {
+    const k = lean(c.t);
+    const base = `translate(${r1(q.px + drag(q, c.t) + dx)} ${r1(q.py + dy)})`;
+    return k <= 0 ? base : `${base} rotate(${r1(-35 * k)}) scale(${r3(1 + 0.45 * k)} ${r3(1 + 0.1 * k)})`;
+  };
   const order = [...PACK].sort((a, b) => b.row - a.row); // back row first, as air.ts asks
+  /** At green the layer where people stand drifts up a little as it fades (cm). */
+  const lift = (c: Context): number => (c.t >= T.green && c.t < T.swap ? 22 * (1 - c.form) : 0);
+  const rise = (c: Context): string | null => (lift(c) > 0 ? `translate(0 ${r1(-lift(c))})` : null);
   interface PackAir {
     defs: string;
     wash: string;
@@ -664,13 +792,15 @@ export function createFilm(opt: FilmOptions) {
       id: `${ID}-${tag}`,
       scenario: 'dozen',
       extra: opt.extra,
-      kerb: { x0: PL0 - 12, x1: TB0 - 4, sourceX: NEAREST.px, sourceY: NEAREST.py },
+      // the zone where people stand runs from the crossing guard to the turn box (air() sets the fume so its
+      // average over the zone follows the estimate, whatever the zone's width)
+      kerb: { x0: GUARD_X - 60, x1: TB0 - 4, sourceX: NEAREST.px, sourceY: NEAREST.py },
       // in the wide shot the far rows keep only their puffs, as on the home page: sixteen fans of wisps would bury the pack
       tailpipes: order.map((q) => ({ x: q.px, y: q.py, scale: q.s, row: q.row, ...(sparse && q.row !== 1 ? { ribbons: 0 } : {}) })),
     });
     const out: PackAir = { defs: a.defs, wash: '', cores: { 1: '', 2: '', 3: '' }, clusters: { 1: '', 2: '', 3: '' }, kerb: '' };
     // the fume where people stand: its step of opacity (air() sets it so its average over the kerb zone follows the estimate), times how much of the layer has formed
-    out.wash = a.wash.replace(/ opacity="[^"]*"/, dyn((c) => ({ opacity: r3((a.counts.kerb?.dozen.wash ?? 0) * c.form), display: c.form > 0 ? null : 'none' }), ...AIR_T));
+    out.wash = a.wash.replace(/ opacity="[^"]*"/, dyn((c) => ({ opacity: r3((a.counts.kerb?.dozen.wash ?? 0) * c.form), display: c.form > 0 ? null : 'none', transform: rise(c) }), ...AIR_T));
     // each puff and its wisps belong to one scooter: they come and go with it
     for (const m of a.cores.matchAll(/<g class="air-core" data-src="(\d+)" transform="[^"]*" opacity="([^"]*)">(.*?)<\/g>/g)) {
       const q = order[+m[1]];
@@ -678,7 +808,7 @@ export function createFilm(opt: FilmOptions) {
       out.cores[q.row] += grp(
         ` class="air-core"${dyn((c) => {
           const k = coreK(q, c);
-          return k <= 0 ? HIDE : { transform: `translate(${r1(q.px + drag(q, c.t))} ${r1(q.py)})`, opacity: r2(rowOp * k), display: null };
+          return k <= 0 ? HIDE : { transform: leanAt(q, c), opacity: r2(rowOp * k), display: null };
         }, ...AIR_T)}`,
         m[3],
       );
@@ -691,7 +821,7 @@ export function createFilm(opt: FilmOptions) {
           if (k <= 0) return HIDE;
           // the drift: a few pixels, no more
           const d = AIR.driftPx * upp * 0.5;
-          return { transform: `translate(${r1(q.px + drag(q, c.t) + d * Math.sin(c.wt * 0.7 + q.i * 2.1))} ${r1(q.py + d * 0.6 * Math.sin(c.wt * 0.9 + q.i))})`, opacity: r2(Math.min(1, k * 1.2)), display: null };
+          return { transform: leanAt(q, c, d * Math.sin(c.wt * 0.7 + q.i * 2.1), d * 0.6 * Math.sin(c.wt * 0.9 + q.i)), opacity: r2(Math.min(1, k * 1.2)), display: null };
         }, ...AIR_T)}`,
         m[2],
       );
@@ -703,7 +833,7 @@ export function createFilm(opt: FilmOptions) {
       const th = (k + 0.6) / (n + 0.4);
       const on = seg(c.form, th - 0.1, th);
       const d = AIR.driftPx * upp * 0.5;
-      return on <= 0 ? HIDE : { opacity: r2(on), transform: `translate(${r1(d * Math.sin(c.wt * 0.6 + k * 1.7 + wave))} ${r1(d * 0.7 * Math.sin(c.wt * 0.8 + k * 2.3))})`, display: null };
+      return on <= 0 ? HIDE : { opacity: r2(on), transform: `translate(${r1(d * Math.sin(c.wt * 0.6 + k * 1.7 + wave))} ${r1(d * 0.7 * Math.sin(c.wt * 0.8 + k * 2.3) - lift(c))})`, display: null };
     };
     for (const m of ribs) out.kerb += m[0].replace(/ data-k="\d+"/, dyn(reveal(+m[1], ribs.length, 1), ...AIR_T));
     return out;
@@ -793,10 +923,12 @@ export function createFilm(opt: FilmOptions) {
     const d = (t - plan.out0) * plan.speed * eo(seg(t, plan.out0, plan.out0 + 0.8));
     return { x: plan.home + d, d, moving: true };
   }
+  // they step off the curb only once the pack has left the frame (T.green + LEAVE) and a moment more
+  const STEP = T.green + LEAVE + WALK_AFTER;
   const PLAN: Record<'child' | 'parent' | 'elder', Plan> = {
-    child: { home: PEOPLE.child, out0: T.green + 1.5, speed: 92 },
-    parent: { home: PEOPLE.parent, out0: T.green + 1.9, speed: 88 },
-    elder: { home: PEOPLE.elder, out0: T.green + 2.4, speed: 50 },
+    child: { home: PEOPLE.child, out0: STEP, speed: 92 },
+    parent: { home: PEOPLE.parent, out0: STEP + 0.3, speed: 88 },
+    elder: { home: PEOPLE.elder, out0: STEP + 0.7, speed: 50 },
   };
   /** The child’s hand goes to their nose when the first exhaust reaches the corner, and stays there until the pack has gone. */
   const covering = (t: number): boolean => t >= FIRST_STOP + 0.5 && t < T.green + 0.5;
@@ -813,6 +945,8 @@ export function createFilm(opt: FilmOptions) {
       return { display: a === which ? null : 'none' };
     };
     const walkT: [number, number] = [T.green, T.swap + 0.2];
+    // the crossing guard at the crosswalk end of the curb, arms down, the small flag at her side: still, all film long
+    o.push(`<g class="f-halo" transform="translate(${GUARD_X} 0)">${crossingGuard()}</g>`);
     // the older woman, who has been waiting since before the film starts
     o.push(`<g class="f-halo"${dyn(step('elder', 34), ...walkT)}>${P.person('elder-woman')}</g>`);
     // the schoolchild: waits, covers nose and mouth when the smell arrives, walks on at green
@@ -866,7 +1000,9 @@ export function createFilm(opt: FilmOptions) {
    * the layer stays, empty, so the layer slots keep their order.)
    * ================================================================================ */
 
-  /** The ruler shot: the pushchair band, the tailpipe's height, the ruler, and the fume's wisps breathed in at every nose. No bands in the air. */
+  /** The ruler shot: the ruler with the stroller band marked on it, and the fume's wisps breathed in at every nose. No bands
+   *  or dashed lines in the air (LEAD-RULINGS 14): the ruler stands beside the people and the stroller, and the eye
+   *  reads their heights off it. */
   const RULER_X = PL0 - 10;
   const CT: [number, number] = [T.closest, T.health + 0.1];
   // the ruler leaves as the camera nudges toward the rider (it would be cut by the frame's edge)
@@ -874,25 +1010,24 @@ export function createFilm(opt: FilmOptions) {
   function closest(): string {
     const o: string[] = [];
     o.push(CAMG());
-    // the pushchair band, 55 to 85 cm
+    // ruler 0 to 180 cm, with the stroller band (55 to 85 cm) marked on the ruler itself, as a section of it
     const B = P.STROLLER_BAND;
-    o.push(`<rect class="f-stroller-band" x="${RULER_X}" y="${-B.high}" width="${TB0 + 30 - RULER_X}" height="${B.high - B.low}"${dyn((c) => ({ opacity: r2(rulerOn(c)) }), ...CT)}/>`);
-    o.push(`<path class="f-stroller-edge" d="M${RULER_X},${-B.high} H${TB0 + 30} M${RULER_X},${-B.low} H${TB0 + 30}"${dyn((c) => ({ opacity: r2(rulerOn(c)) }), ...CT)}/>`);
-    // the tailpipe's height, carried across to the ruler
-    o.push(`<path class="f-level" d="M${RULER_X},${r1(NEAREST.py)} H${r1(NEAREST.px)}"${dyn((c) => ({ opacity: r2(rulerOn(c)), 'stroke-dashoffset': r1(-c.t * 14) }), ...CT)}/>`);
-    // ruler 0 to 180 cm
     let ticks = `M${RULER_X},0 V-180`;
     for (let h = 0; h <= 180; h += 10) ticks += ` M${RULER_X},${-h} h${h % 50 === 0 ? -12 : -6}`;
-    o.push(`<g${dyn((c) => ({ opacity: r2(rulerOn(c)), transform: `translate(${r1(-30 * (1 - eo(seg(c.t, T.closest + 0.9, T.closest + 1.7))))} 0)` }), ...CT)}><path class="f-ruler" d="${ticks}"/></g>`);
+    o.push(
+      `<g${dyn((c) => ({ opacity: r2(rulerOn(c)), transform: `translate(${r1(-30 * (1 - eo(seg(c.t, T.closest + 0.9, T.closest + 1.7))))} 0)` }), ...CT)}>` +
+        `<path class="f-ruler-band" d="M${RULER_X + 3},${-B.low} V${-B.high}"/><path class="f-ruler" d="${ticks}"/></g>`,
+    );
     // breathing: at each nose, a short wisp of the fume is drawn in with every breath; a child's
     // breaths come quicker than an adult's. The rider's comes last (beat 12).
     const m = P.MOUTH;
+    // a child's breaths come every 1.2 s, an adult's every 3 s (SPEC-MEDIA F12)
     const noses = [
-      { x: PEOPLE.parent + m.pushchair.x, y: m.pushchair.y, period: 1.9, big: true, at: T.closest + 1.6 },
-      { x: PEOPLE.child + m.schoolchild.x, y: m.schoolchild.y, period: 2.6, big: true, at: T.closest + 1.85 },
-      { x: PEOPLE.elder + m['elder-woman'].x, y: m['elder-woman'].y, period: 4.2, big: false, at: T.closest + 2.1 },
-      { x: PEOPLE.parent + m.parent.x, y: m.parent.y, period: 4.2, big: false, at: T.closest + 2.35 },
-      { x: NEAREST.rear + P.RIDER_MOUTH.x, y: P.RIDER_MOUTH.y, period: 4.2, big: true, at: T.rider + 0.5 },
+      { x: PEOPLE.parent + m.pushchair.x, y: m.pushchair.y, period: 1.2, big: true, at: T.closest + 1.6 },
+      { x: PEOPLE.child + m.schoolchild.x, y: m.schoolchild.y, period: 1.2, big: true, at: T.closest + 1.85 },
+      { x: PEOPLE.elder + m['elder-woman'].x, y: m['elder-woman'].y, period: 3, big: false, at: T.closest + 2.1 },
+      { x: PEOPLE.parent + m.parent.x, y: m.parent.y, period: 3, big: false, at: T.closest + 2.35 },
+      { x: NEAREST.rear + P.RIDER_MOUTH.x, y: P.RIDER_MOUTH.y, period: 3, big: true, at: T.rider + 0.5 },
     ];
     const U = uppAt(LOD_CLOSE);
     for (const n of noses) {
@@ -941,32 +1076,55 @@ export function createFilm(opt: FilmOptions) {
     let first = '';
     const G = { x: 205, y: 262 };
     const MO = { x: 4 + P.TAILPIPE.x, y: P.TAILPIPE.y }; // the tailpipe mouth
-    const HEAD = { x: -112, y: -118, s: 0.46 }; // a small head in profile, looking back at the scooter
-    const NOSE = { x: HEAD.x - P.MASK_FACE.nose.x * HEAD.s + 3, y: HEAD.y + P.MASK_FACE.nose.y * HEAD.s };
-    const ta = air({ frame: { x: -200, y: -226, w: 390, h: 300 }, upp: CARD_UPP, id: `${ID}-tp`, tailpipes: [{ ...MO, boost: 1.4, ribbons: 0 }] });
+    // the parent from the street, with the pushchair, on the scooter's ground line, facing its tail
+    const PX = -150;
+    // how far the fume reaches: back to the parent, up to the chest
+    const FUME_X = 1.25;
+    const FUME_Y = 1.5;
+    const NOSE = { x: PX + P.MOUTH.parent.x + 2, y: P.MOUTH.parent.y };
+    const HEADP = { x: PX + 1, y: -152 };
+    const ta = air({ frame: { x: -260, y: -226, w: 450, h: 300 }, upp: CARD_UPP, id: `${ID}-tp`, tailpipes: [{ ...MO, boost: 1.4, ribbons: 0 }] });
     let local = '';
     // the street: a plain wall and the road, wide enough for any stage
     local += '<rect class="a-plane" x="-4000" y="-4000" width="8000" height="4000"/><rect class="a-road" x="-4000" y="0" width="8000" height="4000"/><path class="a-line" d="M-4000,0H4000"/>';
-    // A. the fume leaves the tailpipe and spreads back along the ground to the person
+    // A. the fume leaves the tailpipe and spreads back along the ground to the parent, up to the chest. During
+    // the particles cue it thins over 2 s to about a quarter, never to nothing: "too small to see" is the haze
+    // fading, not dots (SPEC-MEDIA F8)
     const fumeT = A + 0.2;
     local += ta.defs + `<g${dyn((c) => {
       const e = eo(seg(c.t, fumeT, fumeT + 2.4));
       const k = 0.15 + 0.85 * e;
-      return { opacity: r2(seg(c.t, fumeT, fumeT + 0.5)), transform: `translate(${MO.x} ${MO.y}) scale(${r3(k)} ${r3(0.5 + 0.5 * e)}) translate(${-MO.x} ${-MO.y}) translate(${r1(3 * Math.sin(c.t * 0.9))} 0)` };
+      const thin = 1 - 0.75 * eio(seg(c.t, T.specks, T.specks + 2.0));
+      return { opacity: r2(seg(c.t, fumeT, fumeT + 0.5) * thin), transform: `translate(${MO.x} ${MO.y}) scale(${r3(k * FUME_X)} ${r3((0.5 + 0.5 * e) * FUME_Y)}) translate(${-MO.x} ${-MO.y}) translate(${r1(3 * Math.sin(c.t * 0.9))} 0)` };
     }, A - 0.2, M + 0.6)}>${ta.cores}</g>`;
-    local += `<g class="a-figure" transform="translate(${HEAD.x} ${HEAD.y}) scale(${HEAD.s}) scale(-1 1)">${P.maskHead()}</g>`;
+    local += `<g class="a-figure f-halo" transform="translate(${PX} 0)">${P.adultLegs(13)}${P.adultTop([30, -98])}${P.pushchair()}</g>`;
     // B. the smell: wisps of the sharp-smelling gases rise out of the same tailpipe to the nose, while the
-    // caption says "smell it, and you are in it" (they start just after the fume leaves the tailpipe)
+    // caption says "smell it, and you are in it" (they start just after the fume leaves the tailpipe); from
+    // the benzene cue on they are breathed in, one breath every 3 s (an adult's)
     const B0 = fumeT - 0.2;
     [-7, 0, 7].forEach((dy, i) => {
-      local += airRibbon(airWisp(MO.x - 4, MO.y - 3 - i * 1.5, NOSE.x + 2 + (i % 2) * 4, NOSE.y + dy, CARD_UPP), CARD_UPP, {
+      local += airRibbon(airWisp(MO.x - 4, MO.y - 3 - i * 1.5, NOSE.x + 2 + (i % 2) * 4, NOSE.y + dy * 0.6, CARD_UPP), CARD_UPP, {
         weight: i === 1 ? 1.15 : 0.95,
-        attrs: ` pathLength="1" stroke-dasharray="1"${dyn((c) => ({ ...drawOn(eio(seg(c.t, B0 + 0.3 + i * 0.2, B0 + 1.8 + i * 0.2)), 1), transform: `translate(0 ${r1(1.6 * Math.sin(c.t * 2.4 + i * 1.3))})` }), B0 - 0.1, M + 0.6)}`,
+        attrs: ` pathLength="1" stroke-dasharray="1"${dyn((c) => {
+          const wave = `translate(0 ${r1(1.6 * Math.sin(c.t * 2.4 + i * 1.3))})`;
+          if (c.t < T.fuel) return { ...drawOn(eio(seg(c.t, B0 + 0.3 + i * 0.2, B0 + 1.8 + i * 0.2)), 1), transform: wave };
+          // the breath starts where the first draw-on ended (drawn in full), so nothing jumps at the cut
+          const ph = mod((c.t - T.fuel) / 3 + 0.45 + i * 0.04, 1);
+          const draw = ph < 0.45 ? eio(ph / 0.45) : 1;
+          const fade = ph < 0.45 ? 1 : 1 - 0.7 * eio((ph - 0.45) / 0.55);
+          return { ...drawOn(draw, r2(fade)), transform: wave };
+        }, B0 - 0.1, M + 0.6)}`,
       });
     });
     local += `<g class="a-figure" transform="translate(4 0)">${P.scooter({ kind: 'gas', rider: true })}</g>`;
-    // C. particles too small to see: nothing new is drawn (the caption says it); the fume stays as it is
-    first += `<g transform="translate(${G.x} ${G.y})">${local}</g>`;
+    // the benzene cue pushes in slowly on the parent's head, 1.00 to 1.10, and holds there
+    const push = (c: Context): Attrs => {
+      const k = 1 + 0.1 * eio(seg(c.t, T.fuel, T.specks));
+      // scale k about the head (card point H): translate(H·(1 − k) + k·G) scale(k)
+      const H = { x: G.x + HEADP.x, y: G.y + HEADP.y };
+      return { transform: `translate(${r1(H.x * (1 - k) + k * G.x)} ${r1(H.y * (1 - k) + k * G.y)}) scale(${r3(k)})` };
+    };
+    first += `<g${dyn(push, A - 0.2, M + 0.6)}>${local}</g>`;
     inner += grp(dyn((c) => ({ opacity: r2(1 - seg(c.t, M - 0.1, M + 0.35)), display: c.t < M + 0.4 ? null : 'none' }), M - 0.2, M + 0.5), first);
 
     /* --- the mask beat: the same air meets an ordinary surgical mask -------------------- */
@@ -1045,25 +1203,28 @@ export function createFilm(opt: FilmOptions) {
     const A = T.health;
     const Z = T.body;
     const PAD = { x: 178, y: 62, w: 170, h: 178 };
-    const page = (day: number, cls = '') =>
+    const page = (month: number, cls = '') =>
       `<rect class="f-sheet${cls}" x="${PAD.x}" y="${PAD.y}" width="${PAD.w}" height="${PAD.h}" rx="7"/>` +
       `<rect class="f-sheet-top" x="${PAD.x}" y="${PAD.y}" width="${PAD.w}" height="30" rx="7"/>` +
       `<rect class="f-sheet-top" x="${PAD.x}" y="${PAD.y + 16}" width="${PAD.w}" height="14"/>` +
-      // the day's number, large, under the red-and-dark binding strip
-      dateNumber(day, PAD.x + PAD.w / 2, PAD.y + 58, 92);
-    const N = 26;
+      // the month, large, under the binding strip: 1月 … 12月 / Jan … Dec (outlines in defs(), from the site's font)
+      `<use href="#f-mon-${month}" x="${PAD.x + PAD.w / 2}" y="${PAD.y + MONTH_BASE}"/>`;
     let inner = '';
     // the signal at red, its pole down to the bottom of the card
     inner += P_SIGNAL(70, 72);
-    // the pad: the page underneath (the day after the last flip), then the pages that flip away
-    // one after another, day 1 on top
-    inner += `<g transform="translate(6 6)">${page(N + 1)}</g>${page(N + 1)}`;
-    for (let d = N - 1; d >= 0; d--) {
-      const at = A + 0.7 + 5.0 * Math.pow(d / (N - 1), 0.7);
+    // the pad: December underneath, then January to November flip away one after another, fast at
+    // first and slower toward the end (ease-out over 4.5 s), landing on December at T.health + 5.0
+    const F0 = A + 0.5;
+    const FLIP = 0.32;
+    inner += `<g transform="translate(6 6)">${page(12)}</g>${page(12)}`;
+    for (let m = 11; m >= 1; m--) {
+      // the page of month m is gone when the shown month reaches m + 1: 1 + 11·eo2(u) = m + 1
+      const end = F0 + 4.5 * (1 - Math.sqrt(1 - m / 11));
+      const at = Math.max(F0 - 0.1, end - FLIP);
       inner += `<g${dyn((c) => {
-        const e = eio(seg(c.t, at, at + 0.32));
-        return { opacity: c.t > at + 0.32 ? 0 : 1, transform: `translate(0 ${PAD.y}) scale(1 ${r3(1 - e)}) translate(0 ${-PAD.y})` };
-      }, A, A + 6.2)}>${page(d + 1)}</g>`;
+        const e = eio(seg(c.t, at, end));
+        return { opacity: c.t > end ? 0 : 1, transform: `translate(0 ${PAD.y}) scale(1 ${r3(1 - e)}) translate(0 ${-PAD.y})` };
+      }, A, A + 6.2)}>${page(m)}</g>`;
     }
     const body = `${FULL} class="f-freeze"/><g${dyn(fit(400, 300, 0.98))}>${inner}</g>`;
     return grp(dyn((c) => ({ opacity: r2(seg(c.t, A + 0.1, A + 0.7) * (1 - seg(c.t, Z - 0.2, Z + 0.3))), display: c.t > A && c.t < Z + 0.35 ? null : 'none' }), A - 0.1, Z + 0.4), body);
@@ -1077,6 +1238,21 @@ export function createFilm(opt: FilmOptions) {
    */
   const BODY_AT = { x: 172, y: 286, k: 0.882 }; // the figure's own units into the 400 × 300 card
   const PIN_AT = (i: number): number => T.pins + 0.7 + i * 1.9;
+  /**
+   * The three word labels of the body picture (SPEC-MEDIA B3), in the order the caption names them:
+   * asthma at the airway (right of the face), heart disease at the heart (left), lung cancer at the
+   * lung (right). Each sits at the end of a thin leader line from its organ; all three are the same
+   * size and colour (no ranking). `part` is the drawing's part that stays lit while the label has
+   * its turn (0 airway, 1 lungs, 2 heart and blood). Card units (the 400 × 300 box).
+   */
+  const ORGANS = [
+    { key: 'asthma', part: 0, from: { x: 224, y: 80 }, to: { x: 262, y: 88 }, label: { x: 262, y: 88 }, side: 1 },
+    // the heart's label sits in the free paper left of the head, above the shoulder (the chest's left has no room for "heart disease")
+    { key: 'heart', part: 2, from: { x: 168, y: 234 }, to: { x: 58, y: 130 }, label: { x: 8, y: 116 }, side: 1 },
+    { key: 'lung', part: 1, from: { x: 232, y: 214 }, to: { x: 276, y: 202 }, label: { x: 276, y: 202 }, side: 1 },
+  ] as const;
+  /** How far label i is in: it fades in over 0.25 s at its turn and stays until the card goes. */
+  const organIn = (c: Context, i: number): number => eo(seg(c.t, PIN_AT(i), PIN_AT(i) + 0.25)) * (1 - seg(c.t, T.last - 0.1, T.last + 0.3));
   function bodyCard(): string {
     const A = T.body;
     const Z = T.last;
@@ -1084,12 +1260,24 @@ export function createFilm(opt: FilmOptions) {
     const start = A + 0.7;
     const step = 0.28;
     const BID = `${ID}-bd`;
-    /** How lit one part is: while another pin has its turn, the other two parts dim a little. */
+    /** How lit one part is: while another label has its turn, the other two parts dim a little. */
     const lit = (c: Context, kind: 0 | 1 | 2): number => {
       let l = 1;
-      for (let p = 0; p < 3; p++) if (p !== kind) l -= 0.6 * seg(c.t, PIN_AT(p), PIN_AT(p) + 0.3) * (1 - seg(c.t, PIN_AT(p) + 1.5, PIN_AT(p) + 1.8));
+      ORGANS.forEach((o, p) => {
+        if (o.part !== kind) l -= 0.6 * seg(c.t, PIN_AT(p), PIN_AT(p) + 0.3) * (1 - seg(c.t, PIN_AT(p) + 1.5, PIN_AT(p) + 1.8));
+      });
       return l;
     };
+    // the leader lines: drawn out from the organ as the label comes in (a paper edge under the ink, so the
+    // line reads over the dark figure as well as the paper)
+    const leaders = ORGANS.map((o, i) => {
+      const d = `M${o.from.x},${o.from.y} L${o.to.x},${o.to.y}`;
+      const attrs = dyn((c) => {
+        const k = organIn(c, i);
+        return k <= 0 ? { opacity: 0, 'stroke-dashoffset': 1 } : { opacity: r2(Math.min(1, k * 1.5)), 'stroke-dashoffset': r3(1 - eo(seg(c.t, PIN_AT(i), PIN_AT(i) + 0.25))) };
+      }, A, Z + 0.5);
+      return `<g${attrs}><path class="f-leader-edge" d="${d}" pathLength="1" stroke-dasharray="1"/><path class="f-leader" d="${d}" pathLength="1" stroke-dasharray="1"/></g>`;
+    }).join('');
     /** A patch of fume that arrives at its turn `i` and stays. */
     const arrive = (i: number, kind: 0 | 1 | 2, peak: number, extra = '') =>
       `${extra}${dyn((c) => ({ opacity: r2(peak * eo(seg(c.t, start + i * step, start + i * step + 1.1)) * lit(c, kind)) }), A, Z + 0.5)}`;
@@ -1119,7 +1307,7 @@ export function createFilm(opt: FilmOptions) {
     const body =
       `${FULL} class="f-freeze f-freeze--solid"/><g${dyn(fit(400, 300, 0.98))}><g transform="translate(${BODY_AT.x} ${BODY_AT.y}) scale(${BODY_AT.k})">` +
       airPuffDefs(BID) + masks +
-      `<g class="f-halo">${P.bodyFigure()}</g>${cloud}${windpipe}${lungs}${blood}${ribbons}</g></g>`;
+      `<g class="f-halo">${P.bodyFigure()}</g>${cloud}${windpipe}${lungs}${blood}${ribbons}</g>${leaders}</g>`;
     return grp(dyn((c) => ({ opacity: r2(seg(c.t, A + 0.05, A + 0.6) * (1 - seg(c.t, Z - 0.1, Z + 0.4))), display: c.t > A && c.t < Z + 0.45 ? null : 'none' }), A - 0.1, Z + 0.5), body);
   }
 
@@ -1128,8 +1316,9 @@ export function createFilm(opt: FilmOptions) {
     const Z = T.electric;
     const k = (c: Context) => eio(seg(c.t, A + 0.6, Z - 0.6));
     const sw = (c: Context) => eio(seg(c.t, A + 0.9, Z - 0.7));
+    // the countdown fills back up to 90 while the gasoline scooter gives way to an electric one: no circling
+    // arrow (LEAD-RULINGS 14: no abstract marks in a frame)
     const inner =
-      `<g${dyn((c) => ({ transform: `rotate(${r1(-360 * k(c))} 200 118)` }), A, Z)}><path class="f-rew" d="M200,48 A70 70 0 1 1 139,84"/><path class="f-rew-h" d="M124,62 L146,92 L112,96 Z"/></g>` +
       '<rect class="a-housing" x="160" y="84" width="80" height="68" rx="7"/>' +
       `<path class="a-dots a-led-red" stroke-width="5.2" stroke-dasharray="0.01 6.59"${dyn((c) => {
         const s = String(Math.round(90 * k(c))).padStart(2, '0');
@@ -1159,11 +1348,21 @@ export function createFilm(opt: FilmOptions) {
    */
   const PUSH = { x: 220, y: 204, by: 0.06 };
   const pushK = (t: number): number => 1 + PUSH.by * eio(seg(t, T.bars + 3.3, T.end));
-  /** Three poses of each scooter on the card: [x, y, scale] in card units. */
+  /**
+   * The three monthly bars (gasoline, battery swaps, charging at home): where each row starts (card
+   * units) and how much of the card's width the longest bar takes. The scooters stand to the left
+   * of the rows they belong to: the gasoline one by the first, the electric one by the third, and a
+   * second electric one comes in by the battery-swap row with the bars.
+   */
+  const BAR_X = 92;
+  const BAR_Y = (i: number): number => 70 + i * 72;
+  const BAR_W = 0.5;
+  /** Three poses of each scooter on the card: [x, y, scale] in card units (y is the ground under it). */
   const POSES = {
-    gas: [[26, 232, 0.92], [96, 288, 0.34], [18, 132, 0.34]],
-    electric: [[206, 232, 0.92], [240, 288, 0.34], [18, 236, 0.34]],
+    gas: [[26, 232, 0.92], [96, 288, 0.34], [16, BAR_Y(0) + 50, 0.34]],
+    electric: [[206, 232, 0.92], [240, 288, 0.34], [16, BAR_Y(1) + 104, 0.34]],
   } as const;
+  const SWAP_POSE = [16, BAR_Y(1) + 46, 0.34] as const;
   function moneyCard(): string {
     const A = T.money;
     const Z = T.end;
@@ -1184,21 +1383,25 @@ export function createFilm(opt: FilmOptions) {
     };
     const inner =
       `<path class="f-ground" d="M14,233 H386"${dyn((c) => ({ opacity: r2(seg(c.t, A, A + 0.4) * (1 - seg(c.t, T.tags - 0.1, T.tags + 0.4))) }), A - 0.1, T.tags + 0.5)}/>` +
-      `<use href="#f-sc-gas-bare"${dyn(pose('gas'), A - 0.3, Z + 0.4)}/><use href="#f-sc-electric-bare"${dyn(pose('electric'), A - 0.3, Z + 0.4)}/>`;
+      `<use href="#f-sc-gas-bare"${dyn(pose('gas'), A - 0.3, Z + 0.4)}/><use href="#f-sc-electric-bare"${dyn(pose('electric'), A - 0.3, Z + 0.4)}/>` +
+      // the battery-swap row's scooter: in with the bars, already at its place
+      `<use href="#f-sc-electric-bare"${dyn((c) => {
+        const k = pushK(c.t);
+        const [x0, y0, s0] = SWAP_POSE;
+        return { transform: `translate(${r1(PUSH.x + k * (x0 - PUSH.x))} ${r1(PUSH.y + k * (y0 - PUSH.y))}) scale(${r3(s0 * k)})`, opacity: r2(eo(seg(c.t, T.bars + 0.4, T.bars + 1.0))) };
+      }, T.bars - 0.1, Z + 0.4)}/>`;
     return grp(
       dyn((c) => ({ opacity: r2(seg(c.t, A - 0.3, A + 0.3) * (1 - seg(c.t, Z, Z + 0.8))), display: c.t > A - 0.35 && c.t < Z + 0.9 ? null : 'none' }), A - 0.4, Z + 1),
       `${FULL} class="f-paper"/><g${dyn(fit(MONEY_BOX.w, MONEY_BOX.h, MONEY_BOX.pad))}>${inner}</g>`,
     );
   }
 
+  /** The comparison's divider: one plain line between two of the family, held until the money card (no knob, no arrows). */
   function compareMarks(): string {
     const A = T.compare;
-    const Z = T.compare + 5.2;
+    const Z = REMEMBER[1];
     const vis = (c: Context) => (c.t > A && c.t < Z && c.split > 0.002 ? null : 'none');
-    return (
-      `<g${dyn((c) => ({ display: vis(c), transform: `translate(${r1(VW * c.split)} 0)` }), A - 0.2, Z + 0.1)}><path class="f-divider" d="M0,-10 V4000"/></g>` +
-      `<g${dyn((c) => ({ display: vis(c), transform: `translate(${r1(VW * c.split)} ${r1(VH * 0.5)}) scale(${r2((VW / PX) * 1.15)})` }), A - 0.2, Z + 0.1)}><circle class="f-knob" r="13"/><path class="f-knob-a" d="M-3,-5 L-8,0 L-3,5 M3,-5 L8,0 L3,5"/></g>`
-    );
+    return `<g${dyn((c) => ({ display: vis(c), transform: `translate(${r1(VW * c.split)} 0)` }), A - 0.2, Z + 0.1)}><path class="f-divider" d="M0,-10 V4000"/></g>`;
   }
 
   /** The moment the lamp changes: a short, light wash of its colour over the picture. */
@@ -1208,6 +1411,14 @@ export function createFilm(opt: FilmOptions) {
       return { opacity: u < 0 || u > 1.5 ? 0 : r2(peak * (u < 0.12 ? u / 0.12 : Math.pow(1 - (u - 0.12) / 1.38, 2))) };
     }, at - 0.1, at + 1.6)}/>`;
     return f('f-flash-r', T.red, 0.14) + f('f-flash-g', T.green, 0.2);
+  }
+
+  /** The end of the cold open: a short dip to the paper colour, then the street (film time). */
+  function coldDip(): string {
+    return `${FULL} class="f-paper"${dyn((c) => {
+      const k = c.ft < COLD ? sine(seg(c.ft, COLD - 0.3, COLD)) : 1 - sine(seg(c.ft, COLD, COLD + 0.2));
+      return { opacity: r2(k), display: k > 0 ? null : 'none' };
+    })}/>`;
   }
 
   /* ================================================================================
@@ -1225,13 +1436,13 @@ export function createFilm(opt: FilmOptions) {
         return k <= 0 ? { visibility: 'hidden', opacity: 0 } : { ...worldAt(c, RULER_X - 16 - 30 * (1 - eo(seg(c.t, T.closest + 0.9, T.closest + 1.7))), -h), opacity: r2(k), visibility: 'visible' };
       }, ...CT)}>${esc(text)}</span>`;
     o.push(rulerLabel(50, '50'), rulerLabel(100, '100'), rulerLabel(150, '150'), rulerLabel(183, TX.cm, ' fo-ruler--unit'));
-    // the two sides of the divider
+    // the two sides of the divider, named above the riders' helmets, until the money card covers the street
     const tag = (cls: string, text: string, side: -1 | 1) =>
       `<span class="fo-side ${cls}"${dynS((c) => {
-        const on = seg(c.t, T.compare + 1.1, T.compare + 1.5) * (1 - seg(c.t, T.compare + 3.7, T.compare + 4.0));
-        return on <= 0 ? { visibility: 'hidden', opacity: 0 } : { left: pct(c.split), opacity: r2(on), visibility: 'visible', transform: `translate(${side < 0 ? 'calc(-100% - 0.9em)' : '0.9em'}, 0)` };
-      }, T.compare, T.compare + 4.2)}>${esc(text)}</span>`;
-    o.push(tag('fo-side--petrol', TX.petrol, -1), tag('fo-side--electric', TX.electric, 1));
+        const on = seg(c.t, T.compare + 1.0, T.compare + 1.4) * (1 - seg(c.t, T.money - 0.3, T.money));
+        return on <= 0 ? { visibility: 'hidden', opacity: 0 } : { left: pct(c.split), top: worldAt(c, 0, HELMETS).top, 'max-inline-size': `calc(${pct(side < 0 ? c.split : 1 - c.split)} - 1.4em)`, opacity: r2(on), visibility: 'visible', transform: `translate(${side < 0 ? 'calc(-100% - 0.6em)' : '0.6em'}, -100%)` };
+      }, T.compare, T.money + 0.1)}>${esc(text)}</span>`;
+    o.push(tag('fo-side--petrol', TX.gasoline, -1), tag('fo-side--electric', TX.electric, 1));
 
     // everything below sits in the card box: the same 4:3 box the cards are drawn in
     const box: string[] = [];
@@ -1240,53 +1451,76 @@ export function createFilm(opt: FilmOptions) {
       const k = seg(c.t, a, a + 0.35) * (1 - seg(c.t, b - 0.3, b));
       return k <= 0 ? { visibility: 'hidden', opacity: 0 } : { opacity: r2(k), visibility: 'visible', transform: rise ? `translateY(${r1(rise * (1 - eo(seg(c.t, a, a + 0.45))))}px)` : null };
     };
-    // the three pins of the body figure light in turn
-    (['nose', 'lungs', 'blood'] as const).forEach((pin, i) => {
-      const p = P.BODY.pins[pin];
+    // the three word labels of the body picture come in one by one, in the caption's order, each with a
+    // 4 px rise, at the end of its leader line (bodyCard draws the lines)
+    ORGANS.forEach((o, i) => {
       box.push(
-        `<span class="fo-pin" style="${at(BODY_AT.x + p.x * BODY_AT.k, BODY_AT.y + p.y * BODY_AT.k)}"><b${dynS((c) => {
-          const k = seg(c.t, PIN_AT(i), PIN_AT(i) + 0.3) * (1 - seg(c.t, T.last - 0.1, T.last + 0.3));
-          return k <= 0 ? { visibility: 'hidden', opacity: 0 } : { opacity: r2(k), visibility: 'visible', transform: `scale(${r2(back(seg(c.t, PIN_AT(i), PIN_AT(i) + 0.4)) * (1 + 0.12 * Math.sin(Math.PI * seg(c.t, PIN_AT(i) + 0.4, PIN_AT(i) + 1.2))))})` };
-        }, T.pins, T.last + 0.4)}>${i + 1}</b></span>`,
+        `<span class="fo-organ fo-organ--${o.side < 0 ? 'start' : 'end'}" style="${at(o.label.x, o.label.y)}"${dynS((c) => {
+          const k = organIn(c, i);
+          return k <= 0 ? { visibility: 'hidden', opacity: 0 } : { opacity: r2(k), visibility: 'visible', transform: `translateY(${r1(4 * (1 - eo(seg(c.t, PIN_AT(i), PIN_AT(i) + 0.25))))}px)` };
+        }, T.pins, T.last + 0.4)}>${esc(TX.body[o.key])}</span>`,
       );
     });
     // money, beat 22: the two scooters are named
     const M0 = T.money;
-    box.push(`<span class="fo-name" style="${at(111, 246)}"${dynS(show(M0 + 0.4, T.tags + 0.1), M0, T.tags + 0.2)}>${esc(TX.petrol)}</span>`);
+    box.push(`<span class="fo-name" style="${at(111, 246)}"${dynS(show(M0 + 0.4, T.tags + 0.1), M0, T.tags + 0.2)}>${esc(TX.gasoline)}</span>`);
     box.push(`<span class="fo-name fo-name--e" style="${at(291, 246)}"${dynS(show(M0 + 0.6, T.tags + 0.1), M0, T.tags + 0.2)}>${esc(TX.electric)}</span>`);
-    // beat 23: the two price tags drop in, one after the other, and swing to rest; then the chip that says whose sum it is
+    // the tags: a heading over both; tag A drops in and swings to rest, tag B follows once A has been read
+    // (T.tags + 4.0); then the plain footer. No plate badge and no coloured pill: the words say the plate,
+    // and each figure line takes the colour of its own verdict (green less, amber more), never one colour a tag
     const stack: string[] = [];
+    const TAGS_OUT = (c: Context): number => 1 - seg(c.t, T.bars - 0.3, T.bars);
+    stack.push(`<p class="fo-tags-head"${dynS(show(T.tags + 0.2, T.bars), T.tags, T.bars + 0.1)}>${phrases(TX.money.heading)}</p>`);
     TX.money.tags.forEach((g, i) => {
-      const t0 = T.tags + 0.6 + i * 1.5;
+      const t0 = T.tags + (i ? 4.0 : 0.6);
       stack.push(
-        `<div class="fo-tag fo-tag--${g.tone}"${dynS((c) => {
-          const k = seg(c.t, t0, t0 + 0.3) * (1 - seg(c.t, T.bars - 0.3, T.bars));
+        `<div class="fo-tag"${dynS((c) => {
+          const k = seg(c.t, t0, t0 + 0.3) * TAGS_OUT(c);
           if (k <= 0) return { visibility: 'hidden', opacity: 0 };
-          const u = seg(c.t, t0, t0 + 0.9);
-          const swing = (i ? 1 : -1) * 7 * (1 - u) * Math.cos(u * 9);
-          const lift = c.t > T.bars - 0.3 ? -14 * seg(c.t, T.bars - 0.3, T.bars) : -26 * (1 - back(seg(c.t, t0, t0 + 0.5)));
+          const u = seg(c.t, t0, t0 + 1.1);
+          // a price tag hung on its string: it drops, overshoots a little and settles with a damped swing
+          const swing = (i ? 1 : -1) * 5 * Math.pow(1 - u, 2) * Math.cos(u * 10);
+          const lift = c.t > T.bars - 0.3 ? -12 * seg(c.t, T.bars - 0.3, T.bars) : -24 * (1 - back(seg(c.t, t0, t0 + 0.55)));
           return { opacity: r2(k), visibility: 'visible', transform: `translateY(${r1(lift)}px) rotate(${r2(swing)}deg)` };
-        }, T.tags, T.bars + 0.1)}><span class="fo-tag__where">${esc(g.where)}</span>` +
-          `<span class="fo-tag__sum">${g.before ? `<span>${esc(g.before)}</span> ` : ''}<b>${esc(g.amount)}</b>${g.after ? ` <span>${esc(g.after)}</span>` : ''}<i class="fo-plate fo-plate--${g.plateClass}">${esc(g.plate)}</i></span></div>`,
+        }, T.tags, T.bars + 0.1)}>` +
+          `<span class="fo-tag__head">${phrases(g.head)}</span>` +
+          `<span class="fo-tag__line fo-tone--${g.day.tone}">${phrases(g.day.text)}</span>` +
+          `<span class="fo-tag__line fo-tone--${g.five.tone}">${phrases(g.five.text)}</span></div>`,
       );
     });
-    stack.push(`<p class="fo-chip"${dynS(show(T.tags + 2.6, T.bars), T.tags, T.bars + 0.1)}>${chipPlus()}<span>${esc(TX.money.chip)}</span></p>`);
-    box.push(`<div class="fo-stack">${stack.join('')}</div>`);
-    // beat 24: two bars to one scale, labelled directly: the name above each bar, the figure under it
+    stack.push(`<div class="fo-tags-foot"${dynS(show(T.tags + 4.9, T.bars), T.tags, T.bars + 0.1)}>${TX.money.footer.map((f) => `<p>${phrases(f)}</p>`).join('')}</div>`);
+    // the tags take the whole picture, not the 4:3 card box: on a small phone they need its full height
+    o.push(`<div class="fo-stack">${stack.join('')}</div>`);
+    // the monthly cue: three bars to one scale, labelled directly (the name over each bar, the figure at its
+    // end). They grow from 0 together at one speed, and each stops at its own length; its figure comes in
+    // as it stops
     const B0 = T.bars;
     const max = Math.max(...TX.money.bars.map((b) => b.amount));
-    box.push(`<p class="fo-permonth" style="${at(200, 22)}"${dynS(show(B0 + 0.3, T.end + 0.3), B0, T.end + 0.4)}>${esc(TX.money.perMonth)}</p>`);
-    // the hold on the two bars pushes in slowly once both are drawn (PUSH, pushK)
+    box.push(`<p class="fo-permonth" style="${at(200, 12)}"${dynS(show(B0 + 0.3, T.end + 0.3), B0, T.end + 0.4)}>${phrases(TX.money.perMonth)}</p>`);
+    const G0 = B0 + 0.9;
+    const GROW = 1.8;
+    const grow = (t: number): number => eio(seg(t, G0, G0 + GROW));
+    /** When a bar of relative length w stops: grow(t) = w (eio inverted by bisection). */
+    const stopAt = (w: number): number => {
+      let lo = 0;
+      let hi = 1;
+      for (let k = 0; k < 30; k++) {
+        const mid = (lo + hi) / 2;
+        if (eio(mid) < w) lo = mid;
+        else hi = mid;
+      }
+      return G0 + GROW * hi;
+    };
+    // the hold on the bars pushes in slowly once they are drawn (PUSH, pushK)
     const bars: string[] = [];
     TX.money.bars.forEach((b, i) => {
-      const y = 66 + i * 104;
-      const t0 = B0 + 0.8 + i * 1.3;
       const w = Math.max(0.03, b.amount / max);
+      const ts = stopAt(w);
       bars.push(
-        `<div class="fo-bar fo-bar--${i ? 'e' : 'p'}" style="${at(92, y)}"${dynS(show(t0 - 0.2, T.end + 0.3), B0, T.end + 0.4)}>` +
-          `<span class="fo-bar__label">${esc(b.label)}</span>` +
-          `<span class="fo-bar__track"><i style="inline-size:${pct(w)}"${dynS((c) => ({ transform: `scaleX(${r3(eo(seg(c.t, t0, t0 + 1.1)))})` }), B0, t0 + 1.2)}></i></span>` +
-          `<span class="fo-bar__value"${dynS((c) => ({ opacity: r2(seg(c.t, t0 + 0.7, t0 + 1.1)) }), B0, t0 + 1.2)}>${esc(b.value)}</span>` +
+        `<div class="fo-bar fo-bar--${['p', 's', 'e'][i] ?? 'e'}" style="${at(BAR_X, BAR_Y(i))}"${dynS(show(B0 + 0.4 + i * 0.12, T.end + 0.3), B0, T.end + 0.4)}>` +
+          `<span class="fo-bar__label">${phrases(b.label)}</span>` +
+          `<span class="fo-bar__row"><span class="fo-bar__track" style="inline-size:${pct(w * BAR_W)}"><i${dynS((c) => ({ transform: `scaleX(${r3(Math.min(1, grow(c.t) / w))})` }), B0, ts + 0.1)}></i></span>` +
+          `<span class="fo-bar__value"${dynS((c) => ({ opacity: r2(seg(c.t, ts, ts + 0.35)), transform: `translateX(${r1(-6 * (1 - eo(seg(c.t, ts, ts + 0.35))))}px)` }), B0, ts + 0.4)}>${esc(b.value)}</span></span>` +
           '</div>',
       );
     });
@@ -1295,8 +1529,16 @@ export function createFilm(opt: FilmOptions) {
     o.push(`<div class="fo-box">${box.join('')}</div>`);
     return o.join('');
   }
-  /** The plus sign of the 本站計算 chip, as on every other page (ui/kinds.ts draws the same glyph). */
-  const chipPlus = (): string => '<svg class="fo-chip__g" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v11M2.5 8h11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+  /**
+   * A line of the money cards as phrases that never break inside: a line that does not fit wraps only
+   * after ‧ ， ： 、 (zh) or after " · ", ", ", ": " (en), as the captions do.
+   */
+  const phrases = (text: string): string =>
+    text
+      .split(/(?<=[‧，：、；])|(?<= ·) |(?<=[,:;]) /)
+      .filter((p) => p !== '')
+      .map((p) => `<span class="ph">${esc(p)}</span>`)
+      .join(opt.locale === 'en' ? ' ' : '');
 
   /**
    * Static drawings every instance on a page shares (the player and each still): put this once
@@ -1308,8 +1550,34 @@ export function createFilm(opt: FilmOptions) {
       '<radialGradient id="f-glow-r"><stop class="f-stop-r" offset="0" stop-opacity="0.5"/><stop class="f-stop-r" offset="0.35" stop-opacity="0.14"/><stop class="f-stop-r" offset="1" stop-opacity="0"/></radialGradient>' +
       '<radialGradient id="f-glow-g"><stop class="f-stop-g" offset="0" stop-opacity="0.55"/><stop class="f-stop-g" offset="0.35" stop-opacity="0.16"/><stop class="f-stop-g" offset="1" stop-opacity="0"/></radialGradient>' +
       `<g id="f-street">${buildings()}${road()}</g>` +
-      sc('gas', true) + sc('gas', true, true) + sc('electric', true) + sc('electric', true, true) + sc('gas', false) + sc('electric', false)
+      sc('gas', true) + sc('gas', true, true) + sc('electric', true) + sc('electric', true, true) + sc('gas', false) + sc('electric', false) +
+      months()
     );
+  }
+
+  /**
+   * The twelve month labels of the calendar card, each centred on x = 0 with its baseline at y = 0,
+   * in card units, all at one size (the widest fits the page). Outlines of the site's font (./glyphs.ts);
+   * a script-side film with no outlines prints the month's number in the stroke digits instead.
+   */
+  function months(): string {
+    const G = opt.glyphs;
+    const labels = MONTHS[opt.locale === 'en' ? 'en' : 'zh-TW'];
+    const have = G && labels.every((l) => [...l].every((ch) => G[ch]));
+    if (!have) return labels.map((_, i) => `<g id="f-mon-${i + 1}">${dateNumber(i + 1, 0, -74, 74)}</g>`).join('');
+    const width = (l: string) => [...l].reduce((w, ch) => w + G![ch].adv, 0);
+    const s = Math.min(146 / Math.max(...labels.map(width)), 0.078);
+    return labels
+      .map((l, i) => {
+        let x = -width(l) / 2;
+        const paths = [...l].map((ch) => {
+          const p = `<path transform="translate(${r1(x)} 0)" d="${G![ch].d}"/>`;
+          x += G![ch].adv;
+          return p;
+        });
+        return `<g id="f-mon-${i + 1}" class="f-month" transform="scale(${r3(s)} ${r3(-s)})">${paths.join('')}</g>`;
+      })
+      .join('');
   }
 
   /** Each part with the span of film time in which it can be on screen (for the stills). */
@@ -1319,7 +1587,9 @@ export function createFilm(opt: FilmOptions) {
     { layer: 'world', a: 0, b: 1e9, s: worldLayer() },
     { layer: 'air', a: T.closest, b: T.health + 0.1, s: closest() },
     { layer: 'cards', a: 0, b: 1e9, s: flashes() },
-    { layer: 'cards', a: T.compare, b: T.compare + 5.3, s: compareMarks() },
+    // the dip runs on film time, which the scene time of the cold open does not reach: it is always in
+    { layer: 'cards', a: -1, b: 1e9, s: coldDip() },
+    { layer: 'cards', a: T.compare, b: REMEMBER[1] + 0.2, s: compareMarks() },
     { layer: 'cards', a: T.inside + 0.1, b: T.closest + 0.8, s: insideCard() },
     { layer: 'cards', a: T.health - 0.1, b: T.body + 0.4, s: calendarCard() },
     { layer: 'cards', a: T.body - 0.1, b: T.last + 0.5, s: bodyCard() },
@@ -1344,8 +1614,9 @@ export function createFilm(opt: FilmOptions) {
     return s ? ` style="${s}"` : '';
   }
   /** The layers at film time t, as finished markup: only what is on screen at t. */
-  function renderStatic(t: number): Record<LayerName, string> {
-    const c = context(t);
+  function renderStatic(ft: number): Record<LayerName, string> {
+    const c = context(ft);
+    const t = c.t;
     const out: Record<LayerName, string> = { back: '', atmos: '', world: '', air: '', cards: '', over: '' };
     for (const p of parts) {
       if (t < p.a || t > p.b) continue;

@@ -26,22 +26,55 @@ const { render, title, desc, locale } = Astro.props;
 <ChartShell render={render} title={title} desc={desc} locale={locale} />
 
 <style is:global>
-  /* marks the source itself qualifies (not significant / failed the model check): an outline */
+  /* marks the source itself qualifies (not significant / failed the model check): the same
+     tone, solid and paler, said in words in the legend and the caption (SPEC-R3A M75) */
   .chart .evc-hollow {
-    fill: var(--bg);
-    stroke-width: 1.5;
+    fill-opacity: 0.35;
+    stroke: none;
   }
-  .tone-sunken .chart .evc-hollow {
-    fill: var(--bg-sunken);
-  }
-  /*
-   * On this page a 'light' legend key stands for marks drawn hollow (bars the source qualifies,
-   * waffle cells that did not come): show it as an outline, not as a pale filled square.
-   */
+  /* on this page a 'light' legend key stands for those paler marks: the same paler tone */
   .sfig .chart__key--light {
-    background: transparent;
-    box-shadow: inset 0 0 0 1.5px var(--k);
+    --chance-to: var(--here, var(--bg));
+    background: color-mix(in srgb, var(--k) 35%, var(--chance-to));
+    box-shadow: none;
   }
+  /* dark theme: the tone at low opacity over a dark ground reads darker, not paler. There the
+     paler bar is the tone mixed toward the light ink, solid, so it reads lighter and weaker than
+     the full bar in both themes (SPEC-R3A M75; the legend says 顏色較淡 / Paler) */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) .sfig .chart__key--light {
+      --chance-to: var(--ink);
+      background: color-mix(in oklab, var(--k) 45%, var(--chance-to));
+    }
+    :root:not([data-theme='light']) .chart .evc-hollow {
+      fill-opacity: 1;
+    }
+    :root:not([data-theme='light']) .chart .evc-hollow.c-fill-exhaust { fill: color-mix(in oklab, var(--chart-exhaust) 45%, var(--ink)); }
+    :root:not([data-theme='light']) .chart .evc-hollow.c-fill-clean { fill: color-mix(in oklab, var(--chart-clean) 45%, var(--ink)); }
+    :root:not([data-theme='light']) .chart .evc-hollow.c-fill-blue { fill: color-mix(in oklab, var(--chart-blue) 45%, var(--ink)); }
+    :root:not([data-theme='light']) .chart .evc-hollow.c-fill-lime { fill: color-mix(in oklab, var(--chart-lime) 45%, var(--ink)); }
+    :root:not([data-theme='light']) .chart .evc-hollow.c-fill-magenta { fill: color-mix(in oklab, var(--chart-magenta) 45%, var(--ink)); }
+    :root:not([data-theme='light']) .chart .evc-hollow.c-fill-violet { fill: color-mix(in oklab, var(--chart-violet) 45%, var(--ink)); }
+    :root:not([data-theme='light']) .chart .evc-hollow.c-fill-neutral { fill: color-mix(in oklab, var(--chart-neutral) 45%, var(--ink)); }
+    :root:not([data-theme='light']) .chart .evc-hollow.c-fill-ink { fill: color-mix(in oklab, var(--chart-ink) 45%, var(--ink)); }
+    :root:not([data-theme='light']) .chart .evc-hollow.c-fill-signal { fill: color-mix(in oklab, var(--chart-signal) 45%, var(--ink)); }
+  }
+  :root[data-theme='dark'] .sfig .chart__key--light {
+    --chance-to: var(--ink);
+    background: color-mix(in oklab, var(--k) 45%, var(--chance-to));
+  }
+  :root[data-theme='dark'] .chart .evc-hollow {
+    fill-opacity: 1;
+  }
+  :root[data-theme='dark'] .chart .evc-hollow.c-fill-exhaust { fill: color-mix(in oklab, var(--chart-exhaust) 45%, var(--ink)); }
+  :root[data-theme='dark'] .chart .evc-hollow.c-fill-clean { fill: color-mix(in oklab, var(--chart-clean) 45%, var(--ink)); }
+  :root[data-theme='dark'] .chart .evc-hollow.c-fill-blue { fill: color-mix(in oklab, var(--chart-blue) 45%, var(--ink)); }
+  :root[data-theme='dark'] .chart .evc-hollow.c-fill-lime { fill: color-mix(in oklab, var(--chart-lime) 45%, var(--ink)); }
+  :root[data-theme='dark'] .chart .evc-hollow.c-fill-magenta { fill: color-mix(in oklab, var(--chart-magenta) 45%, var(--ink)); }
+  :root[data-theme='dark'] .chart .evc-hollow.c-fill-violet { fill: color-mix(in oklab, var(--chart-violet) 45%, var(--ink)); }
+  :root[data-theme='dark'] .chart .evc-hollow.c-fill-neutral { fill: color-mix(in oklab, var(--chart-neutral) 45%, var(--ink)); }
+  :root[data-theme='dark'] .chart .evc-hollow.c-fill-ink { fill: color-mix(in oklab, var(--chart-ink) 45%, var(--ink)); }
+  :root[data-theme='dark'] .chart .evc-hollow.c-fill-signal { fill: color-mix(in oklab, var(--chart-signal) 45%, var(--ink)); }
   /* a block of the surface behind labels, so a reference line never runs through them */
   .chart .evc-bg {
     fill: var(--here, var(--bg));

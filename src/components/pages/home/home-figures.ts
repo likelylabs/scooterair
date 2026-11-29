@@ -4,15 +4,19 @@
 // (docs/redesign-brief.md 3.3: "If a slot is missing the build fails").
 //
 // It also holds the guards for the two sentences whose words stand for a number
-// (「一天到一天半」 on screen 7, 「三成到快一半」 on screen 12): if the arithmetic behind them
+// (「一天到一天半」 on screen 8, every day; 「三成到快一半」 on screen 14, inspection): if the arithmetic behind them
 // moves, the build stops and the sentence has to be rewritten, instead of going stale.
 
 import * as timeline from '../film/timeline.ts';
 import { est, time } from '../../../data/estimate.ts';
 import { fact, type FactId } from '../../../data/facts.ts';
+import { fees } from '../../../data/econ/running.ts';
 import type { Datum } from '../../../data/types.ts';
+import home from '../../../i18n/pages/home.ts';
 
 type Loc = 'zh-TW' | 'en';
+/** A number in the reader's style: 1,467 / 14.67. */
+const nf = (n: number, locale: Loc): string => n.toLocaleString(locale === 'en' ? 'en-US' : 'zh-TW', { maximumFractionDigits: 2 });
 
 /** A number in a registry fact's data, by key. Throws when it is not there. */
 export function datum(id: FactId, key: string): number {
@@ -39,20 +43,32 @@ export function filmLength(text: { minutes: string; minute: string; halfMinutes:
   if (halves % 2) return text.halfMinutes.replace('{n}', String(whole));
   return whole === 1 ? text.minute : text.minutes.replace('{n}', String(whole));
 }
+/** The film's length in words in one language, to the nearest 10 seconds (「2 分 20 秒」 / "2 min 20 s"):
+ *  the one phrase the home film button, the /90/ link preview and the film's LINE text all print, so it
+ *  agrees with the /90/ page's 「全片 2 分 19 秒」 (r3b finding 26; it said 「2 分半」 before). */
+export const filmLengthWords = (locale: Loc, seconds = filmSeconds()): string => {
+  const tens = Math.max(1, Math.round(seconds / 10));
+  const m = Math.floor(tens / 6);
+  const sec = (tens % 6) * 10;
+  if (m === 0) return home.common.secondsOnly[locale].replace('{s}', String(sec));
+  return sec === 0
+    ? filmLength({ minutes: home.common.minutes[locale], minute: home.common.minute[locale], halfMinutes: home.common.halfMinutes[locale] }, m * 60)
+    : home.common.minSec[locale].replace('{m}', String(m)).replace('{s}', String(sec));
+};
 
-/** Screen 7: the day-words of the three body sentences, checked against the arithmetic. */
+/** Screen 8 (every day): the day-words of the three body sentences, checked against the arithmetic. */
 const DAY_WORDS: Record<2 | 4 | 6, { lo: number; hi: number }> = { 2: { lo: 12, hi: 18 }, 4: { lo: 24, hi: 36 }, 6: { lo: 36, hi: 55 } };
 export function guardDayWords(): void {
   for (const n of [2, 4, 6] as const) {
     const h = time.hoursPerYear[n];
     if (h.lo !== DAY_WORDS[n].lo || h.hi !== DAY_WORDS[n].hi)
-      throw new Error(`home screen 7: time.hoursPerYear[${n}] is now ${h.lo}–${h.hi} hours, but the sentence home.s7.body.${n} was written for ${DAY_WORDS[n].lo}–${DAY_WORDS[n].hi}. Rewrite the sentence and this table together.`);
+      throw new Error(`home screen 8 (every day): time.hoursPerYear[${n}] is now ${h.lo}–${h.hi} hours, but the sentence home.s7.body.${n} was written for ${DAY_WORDS[n].lo}–${DAY_WORDS[n].hi}. Rewrite the sentence and this table together.`);
   }
 }
-/** Screen 12: 「三成到快一半」 holds only while the published range runs from about 30% to just under half. */
+/** Screen 14 (inspection): 「三成到快一半」 holds only while the published range runs from about 30% to just under half. */
 export function guardThird(): void {
   const s = est.inspect.top10share;
-  if (s.lo < 28 || s.lo > 32 || s.hi < 40 || s.hi > 49) throw new Error(`home screen 12: inspect.top10share is now ${s.lo}–${s.hi}%; 「三成到快一半」 / "30% to nearly half" in home.s12.body no longer describes it. Rewrite the sentence.`);
+  if (s.lo < 28 || s.lo > 32 || s.hi < 40 || s.hi > 49) throw new Error(`home screen 14 (inspection): inspect.top10share is now ${s.lo}–${s.hi}%; 「三成到快一半」 / "30% to nearly half" in home.s12.body no longer describes it. Rewrite the sentence.`);
 }
 
 /** Every number the fifteen screens print that is not an EstimateValue or a money figure. */
@@ -60,7 +76,6 @@ export function homeFigures(locale: Loc) {
   guardDayWords();
   guardThird();
   const readings = est.recipe.inspectionReadings;
-  const usdMillion = datum('liou-wu-2021-electric-scooter-benefit', 'healthUsdMillion');
   const peaks = est.meas.iot.co.peaks;
   return {
     red: est.signal.redLength_s,
@@ -92,10 +107,20 @@ export function homeFigures(locale: Loc) {
       n95: datum('mask-ilosh-taiwan', 'headbandN95'),
       medical: datum('mask-ilosh-taiwan', 'medical'),
     },
-    /** about US$1 billion → 10 億美元 / 1 billion; at NT$30 to the dollar (the fact's own conversion) → 300 億 / 30 billion */
-    national: {
-      usd: locale === 'en' ? String(Math.round(usdMillion / 1000)) : String(Math.round(usdMillion / 100)),
-      ntd: locale === 'en' ? String(Math.round((usdMillion * 30) / 1000)) : String(Math.round((usdMillion * 30) / 1000) * 10),
+    /** Screen 11's fleet line (fleet-fuel-mix-may-2026): 2026 年 5 月底 · 1,467 萬 / 14.67 million · 94% */
+    fleet: {
+      period: fact('fleet-fuel-mix-may-2026').period[locale],
+      total: locale === 'en' ? `${nf(datum('fleet-fuel-mix-may-2026', 'total'), locale)} million` : `${nf(Math.round(datum('fleet-fuel-mix-may-2026', 'total') * 100), locale)} 萬`,
+      gasolineShare: `${datum('fleet-fuel-mix-may-2026', 'gasolineShare')}%`,
     },
+    /** Screen 14's per-100 line (inspection-2025-per-100): 2025 年 · 80 / 3 / 17 */
+    per100: {
+      period: fact('inspection-2025-per-100').period[locale],
+      passed: datum('inspection-2025-per-100', 'passed'),
+      failed: datum('inspection-2025-per-100', 'failed'),
+      absent: datum('inspection-2025-per-100', 'absent'),
+    },
+    /** Screen 14's quiet line: a gasoline scooter is inspected every year from this age (running.ts fees.inspection). */
+    inspectAge: fees.inspection.gasolineFromAgeYears,
   };
 }

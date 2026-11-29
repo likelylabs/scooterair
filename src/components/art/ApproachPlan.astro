@@ -7,8 +7,8 @@
  * capsules with a helmet; the people who wait at the end of the crossing. The
  * turn-box scooters have their tails toward the crossing, and each tail has
  * its puff of fume, reaching across the gap; one label, 機車排的氣, points into it. A dimension line names the gap with
- * a large number (HTML). A side inset shows a tailpipe under a dashed
- * one-metre line. On arrival the cores slide across the gap once.
+ * a large number (HTML). A side inset shows a tailpipe under a thin solid
+ * one-meter line. On arrival the cores slide across the gap once.
  *
  * Both numbers come from the registry unless the host passes its own words:
  *   gap     `marking-rules-turn-box` → 50 公分以上
@@ -76,7 +76,7 @@ const a = air({
   tailpipes: plan.tailpipes,
 });
 
-// the inset: the tail of a scooter from the side, 1.5 times the plan's scale, under a dashed one-metre line
+// the inset: the tail of a scooter from the side, 1.5 times the plan's scale, under a thin solid one-meter line
 const IN = { x: VB.x + 14, y: 14, w: VB.w - 28, h: PLAN3.centre - 66, k: 1.2 };
 const ground = IN.y + IN.h - 16;
 const scX = IN.x + IN.w - 184 * IN.k - 22;
@@ -103,7 +103,7 @@ const alt = sceneAlt(locale, fill(art.plan3.alt, locale, { gap: gapLabel, height
   <Fragment slot="labels">
     <SceneLabel box={VB} x={VB.x + VB.w - 16} y={T.y0 - 46} anchor="end bottom" max={96} plate class="plan3-gap">{gapLabel}</SceneLabel>
     {labels && <SceneLabel box={VB} x={PLAN3.crossing[0] + 76} y={PLAN3.centre + 118} anchor="center middle" plate>{art.plan3.crossing[locale]}</SceneLabel>}
-    {labels && <SceneLabel box={VB} x={(T.x0 + T.x1) / 2} y={PLAN3.kerb + 14} anchor="center top" plate>{art.plan3.turnBox[locale]}</SceneLabel>}
+    {labels && <SceneLabel box={VB} x={(T.x0 + T.x1) / 2} y={PLAN3.kerb + 14} anchor="center top" plate max={34}>{art.plan3.turnBox[locale]}</SceneLabel>}
     {labels && <SceneLabel box={VB} x={plan.people.x - 10} y={plan.people.y + 62} anchor="end middle" plate max={30}>{art.plan3.waiting[locale]}</SceneLabel>}
     {legend && <SceneLabel box={VB} x={VB.x + VB.w - 8} y={FL.y} anchor="end bottom" plate max={40} class="fume-label">{art.fume.label[locale]}</SceneLabel>}
     {inset && <SceneLabel box={VB} x={IN.x + 16} y={ground - 100 * IN.k - 6} anchor="start bottom">{art.words.oneMetre[locale]}</SceneLabel>}

@@ -31,17 +31,17 @@ test('[taichung-2026-movein-scrap-tier] a household that moved into Taichung in 
 test('[quota-exhausted-*] each exhausted programme carries its own reason and source', () => {
   const k = evaluate(situation({ jurisdiction: 'kaohsiung', ...heavy, energyPlan: 'gogoro-payg-dual', scrap: fourStroke2005, household: { age: 30, childUnder12: true } }));
   const m = msg(k, 'quota-exhausted')[0];
-  assert.match(m.text.en, /11 August 2026/);
+  assert.match(m.text.en, /August 11, 2026/);
   assert.doesNotMatch(m.text.en, /Nan Shan|both lots/);
   assert.ok(m.sources?.includes('kaohsiung-epb-2026-budget-status'));
   const n = evaluate(situation({ jurisdiction: 'new-taipei', ...heavy, scrap: twoStroke2002 }));
-  assert.match(msg(n, 'quota-exhausted')[0].text.en, /29 October 2026/);
+  assert.match(msg(n, 'quota-exhausted')[0].text.en, /October 29, 2026/);
   // Two different reasons in one message: both texts and both sources.
   const data = { ...econData, programmes: econData.programmes.map((p) => (p.id === 'moenv-carbon-nanshan' ? { ...p, calculator: true as const } : p)) };
   const both = evaluate(situation({ jurisdiction: 'kaohsiung', ...heavy, scrap: fourStroke2012, household: { age: 25 } }), data);
   const b = msg(both, 'quota-exhausted')[0];
-  assert.match(b.text.en, /11 August 2026/);
-  assert.match(b.text.en, /0 places left in both lots/);
+  assert.match(b.text.en, /August 11, 2026/);
+  assert.match(b.text.en, /0 spots left in both lots/);
   for (const src of ['kaohsiung-epb-2026-budget-status', 'moenv-platform-buyers']) assert.ok(b.sources?.includes(src as never), src);
 });
 
@@ -122,8 +122,8 @@ test('[goods-tax-stack-follows-weaker-reading] the stacked goods-tax cuts are fl
   const m = msg(e, 'ambiguity', 'gas-goods-tax-new-2000')[0];
   assert.equal(m.amount, 2000);
   assert.equal(m.severity, 'warning');
-  assert.match(m.text.en, /^Petrol:/);
-  assert.match(msg(e, 'secondary-input')[0].text.en, /both goods-tax cuts counted on the petrol side/);
+  assert.match(m.text.en, /^Gasoline scooter:/);
+  assert.match(msg(e, 'secondary-input')[0].text.en, /both goods-tax cuts counted on the gasoline side/);
 });
 
 test('[nanshan-counted-before-asof] the Nan Shan option is not counted on any date; TSMC is', () => {
@@ -147,7 +147,7 @@ test('[caa-air-small-pool-info-only] the 351-place CAA option warns that NT$1,00
   const m = msg(e, 'quota-low', 'moenv-air-caa')[0];
   assert.equal(m.severity, 'warning');
   assert.equal(m.amount, 1000);
-  assert.match(m.text.en, /351 places/);
+  assert.match(m.text.en, /351 spots/);
   assert.match(m.text.en, /nationwide/);
   assert.ok(!msg(e, 'quota-unknown').some((x) => x.about?.includes('moenv-air-caa')));
 });
@@ -172,7 +172,7 @@ test('[kinmen-*] Kinmen money is set against the MOENV payments together; MOENV 
   assert.ok(!lineIds(now).some((id) => id.startsWith('moenv-')));
   assert.equal(msg(now, 'ambiguity', 'kinmen-vs-moenv').find((m) => m.text.en.startsWith('Electric'))?.amount, 3400);
   // Gasoline side: the conservative reading drops the NT$300 and says so.
-  const gasUp = msg(now, 'ambiguity', 'kinmen-vs-moenv').find((m) => m.text.en.startsWith('Petrol'));
+  const gasUp = msg(now, 'ambiguity', 'kinmen-vs-moenv').find((m) => m.text.en.startsWith('Gasoline scooter'));
   assert.equal(gasUp?.amount, 300);
   assert.ok(now.gasoline.purchase.messages.includes(gasUp!), 'attached to the gasoline ledger');
   // previousLocalSubsidy on 2026-12-15 (finding kinmen-group-blocks-moenv-stacking): MOENV stacks.
@@ -194,7 +194,7 @@ test('[yunlin-scrap-only-2000-missing] Yunlin pays NT$2,000 for scrapping any ga
   const two = evaluate(situation({ jurisdiction: 'yunlin', ...heavy, scrap: twoStroke2002 }));
   assert.equal(line(two, 'yunlin-scrap-only-two-stroke', 'gasoline'), 5000);
   assert.equal(line(two, 'yunlin-scrap-only-2015', 'gasoline'), undefined);
-  assert.match(msg(four, 'secondary-input')[0].text.en, /Yunlin scrap a petrol scooter only/);
+  assert.match(msg(four, 'secondary-input')[0].text.en, /Yunlin scrap a gasoline scooter only/);
 });
 
 test('[tiny-quota-*] a programme with a handful of places a year is counted with a warning and the price without it', () => {
@@ -202,7 +202,7 @@ test('[tiny-quota-*] a programme with a handful of places a year is counted with
   assert.equal(line(e, 'keelung-swap-two-stroke-heavy'), 12000);
   const m = msg(e, 'quota-low', 'keelung-swap-two-stroke-heavy')[0];
   assert.equal(m.severity, 'warning');
-  assert.match(m.text.en, /6 places a year/);
+  assert.match(m.text.en, /6 spots a year/);
   assert.equal(m.amount, 8000, 'the 4,000 new-purchase amount is the fallback');
   assert.ok(!msg(e, 'quota-unknown').some((x) => x.about?.includes('keelung-swap-two-stroke-heavy')));
   const four = evaluate(situation({ jurisdiction: 'keelung', ...heavy, energyPlan: 'gogoro-819-dual', gasolineModel: 'sym-duke-125-drum', scrap: fourStroke2005 }));
@@ -267,7 +267,7 @@ test('[deadline-message-says-invoice-but-promos-need-plate] dealer offers that c
   assert.doesNotMatch(m.text.en, /invoice date\) deadline/);
   assert.match(m.text['zh-TW'], /領牌/);
   const k = evaluate(situation({ scrap: fourStroke2012 }));
-  assert.match(msg(k, 'deadline', 'kymco-new-haomai-scrap-2026-11')[0].text.en, /scrapped by 30 November 2026/);
+  assert.match(msg(k, 'deadline', 'kymco-new-haomai-scrap-2026-11')[0].text.en, /scrapped by November 30, 2026/);
   const nov = econData.gasModels.flatMap((m) => m.promos).filter((p) => p.when === 'always');
   assert.ok(nov.every((p) => !/Any November 2026 buyer/.test(p.conditionText.en)));
 });
@@ -356,8 +356,8 @@ test('[gas-maintenance-low-below-schedule / maintenance-low-below-schedule] the 
 });
 
 test('[smoothing-wording] the smoothing texts give the scheduled end and the week of the absorbed amount', () => {
-  assert.match(econData.fuel.smoothing.typicalBasis.en, /16–22 November 2026/);
-  assert.match(econData.fuel.smoothing.mechanism.en, /due to end on 31 March 2027 unless extended/);
+  assert.match(econData.fuel.smoothing.typicalBasis.en, /November 16–22, 2026/);
+  assert.match(econData.fuel.smoothing.mechanism.en, /due to end on March 31, 2027, unless extended/);
   assert.doesNotMatch(economics['econ-petrol-price-smoothing'].statement.en, /no end date/);
 });
 
@@ -368,8 +368,8 @@ test('[horizon-text-*] text follows the horizon; the EV road fee uses the band o
   assert.doesNotMatch(allText(e36), /five years/);
   const light = evaluate(situation({ energyPlan: 'gogoro-488' }));
   const fee = msg(light, 'ev-road-fee')[0];
-  assert.match(fee.text.en, /50cc-or-less petrol rate of NT\$300/);
-  assert.match(msg(evaluate(situation(heavy)), 'ev-road-fee')[0].text.en, /125cc petrol rate of NT\$450/);
+  assert.match(fee.text.en, /50cc-or-less gasoline-scooter rate of NT\$300/);
+  assert.match(msg(evaluate(situation(heavy)), 'ev-road-fee')[0].text.en, /125cc gasoline-scooter rate of NT\$450/);
 });
 
 // ---------------------------------------------------------------- dates and deadlines
@@ -398,7 +398,7 @@ test('[ntpc-stage1-deadline-hidden] New Taipei says stage 1 closes on 31 Decembe
   assert.equal(l?.applicationDeadline, '2026-12-31');
   assert.equal(l?.documentsDeadline, '2027-01-10');
   const m = msg(e, 'application-deadline', 'ntpc-replace-p4-heavy')[0];
-  assert.match(m.text.en, /31 December 2026 \(stage 1; late applications are refused\), stage 2 documents by 10 January 2027/);
+  assert.match(m.text.en, /December 31, 2026 \(stage 1; late applications are refused\), stage 2 documents by January 10, 2027/);
   assert.equal(m.severity, 'warning');
 });
 
@@ -406,7 +406,7 @@ test('[deadline-omits-confirmedthrough-lines] lines listed to 2027 but confirmed
   const e = evaluate(situation({ jurisdiction: 'taichung', ...heavy, energyPlan: 'gogoro-payg-dual', scrap: fourStroke2005, household: { age: 30 }, date: '2026-12-10' }));
   const m = msg(e, 'deadline', 'moenv-carbon-tsmc')[0];
   assert.ok(m.about?.includes('moenv-air-central-park'));
-  assert.match(m.text.en, /31 December 2026/);
+  assert.match(m.text.en, /December 31, 2026/);
   assert.match(m.text.en, /only confirmed to this date/);
   const l = e.electric.purchase.lines.find((x) => x.id === 'moenv-carbon-tsmc')!;
   assert.deepEqual([l.deadline?.date, l.deadline?.basis, l.confirmedThrough], ['2026-12-31', 'confirmed-only', '2026-12-31']);
@@ -422,7 +422,7 @@ test('[plan-credit-expiry-silent] plan credits are in the deadline warning while
   const m = msg(after, 'dealer-promo-expired', 'gogoro-ezzy-151-2026')[0];
   assert.equal(m.amount, 3624);
   const air = evaluate(situation({ electricModel: 'ionex-ione-air', energyPlan: 'ionex-318-single', date: '2026-12-10' }));
-  assert.match(msg(air, 'deadline', 'ionex-q4-2026-99')[0].text.en, /plated by 31 December 2026/);
+  assert.match(msg(air, 'deadline', 'ionex-q4-2026-99')[0].text.en, /plated by December 31, 2026/);
   assert.equal(msg(evaluate(situation({ electricModel: 'ionex-ione-air', energyPlan: 'ionex-318-single', date: '2027-01-01' })), 'dealer-promo-expired', 'ionex-q4-2026-99')[0].amount, 1188);
 });
 
@@ -437,7 +437,7 @@ test('[bestoptions-hides-uncertainty] the ranking returns the warnings that go w
 test('[deadline-text-understates-requirements] the deadline gives the date and what is due by then, never a count of days', () => {
   const e = evaluate(situation({ electricModel: 'gogoro-ezzy', energyPlan: 'gogoro-488', scrap: fourStroke2012, date: '2026-12-31' }));
   const m = msg(e, 'deadline', 'tpe-replace-old-light')[0];
-  assert.match(m.text.en, /the deadline is 31 December 2026/);
+  assert.match(m.text.en, /the deadline is December 31, 2026/);
   assert.match(m.text['zh-TW'], /期限是 2026 年 12 月 31 日/);
   assert.ok(m.items && m.items.length >= 1, 'one item per rule, for a list');
   assert.match(m.text.en, /plate the new scooter, and scrap and recycle the old one/);
@@ -461,8 +461,8 @@ test('[stale-notes-at-later-dates] after 31 March 2027 the smoothing note is in 
   assert.equal(p.severity, 'warning');
   assert.doesNotMatch(p.text.en, /currently runs to/);
   assert.match(p.text.en, /which has passed/);
-  assert.match(msg(e, 'stale-data')[0].text.en, /25 November 2026/);
-  assert.match(econData.electricity.reviewNote.en, /\(checked 25 November 2026\)/);
+  assert.match(msg(e, 'stale-data')[0].text.en, /November 25, 2026/);
+  assert.match(econData.electricity.reviewNote.en, /\(checked November 25, 2026\)/);
   assert.equal(msg(evaluate(situation()), 'stale-data').length, 0);
 });
 

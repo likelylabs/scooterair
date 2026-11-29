@@ -5,9 +5,4 @@
 // network, so the page says nothing about either. Never add an invented organisation, funder
 // or contact address here.
 
-export const OWNER_STATEMENT_SUPPLIED = true;
-
 export const OWNER = { handle: '@kchau', url: 'https://x.com/kchau' } as const;
-
-/** Kept for /about/, which calls it at build time; there is no placeholder to warn about now. */
-export function warnIfPlaceholder(): void {}

@@ -190,6 +190,9 @@ for (const s of strings) {
     // the main path names neither carbon monoxide nor its guideline (claims-policy main-path-no-co)
     const mp = mainPath.onMainPath(s.id) ? mainPath.mainPathWord(text) : null;
     if (mp) flags.push({ id: s.id, file: s.file, locale, rule: 'main-path-no-co', kind: 'main path', match: mp, text, ruleText: policy.claimRules['main-path-no-co'].rule[locale] });
+    // the home page's own words name no scooter company (claims-policy policy-record-no-company, SPEC-HERO §1.3)
+    const co = mainPath.onHomeNoCompany(s.id) ? mainPath.homeCompanyWord(text) : null;
+    if (co) flags.push({ id: s.id, file: s.file, locale, rule: 'policy-record-no-company', kind: 'home page', match: co, text, ruleText: policy.claimRules['policy-record-no-company'].rule[locale] });
   }
 }
 
@@ -234,6 +237,27 @@ const CJK = /[㐀-鿿]/;
     }
   }
 })(join(root, 'src/pages'));
+
+// ---- the money-word pass (SPEC-MONEY §5.3; scripts/money-words.mjs) ---------------------
+// A separate pass with only the money glossary's patterns, over the money pages' strings (and the
+// film's and the share cards'), the economics data and the calculator text. It runs on every
+// check-copy (MONEY_GLOSSARY_ENFORCED, switched on in Update 5 round 2 once the money lanes' copy
+// was clean) and fails on any hit. Exceptions: the `glossaryMoney` key of the allow-list. Hits in
+// another lane's files on the day it was switched on are money-words.mjs PENDING: printed on every
+// run, and failing once they no longer match (so the list only shrinks).
+const MONEY_GLOSSARY_ENFORCED = true;
+if (MONEY_GLOSSARY_ENFORCED || args.has('--money-glossary')) {
+  const { scanMoneyWords, PENDING } = await load('scripts/money-words.mjs');
+  const r = await scanMoneyWords({ root, allow: allow.glossaryMoney ?? [] });
+  for (const h of r.hits) problems.push(`money word ${h.id} [${h.locale}]: 「${h.match}」 → ${h.instead} (in: ${h.text.length > 90 ? h.text.slice(0, 89) + '…' : h.text})`);
+  for (const e of r.stale) problems.push(`${ALLOW} glossaryMoney: stale entry ${e.id} / ${e.word} (nothing matches any more; remove it)`);
+  for (const e of r.pendingBad) problems.push(`scripts/money-words.mjs PENDING: ${e.id} / ${e.word}: ${e.why}`);
+  if (r.pending.length) {
+    console.log(`⚠ money words PENDING since ${PENDING.since}, for the ${PENDING.owner} (${r.pending.length}):`);
+    for (const h of r.pending) console.log(`    ${h.id} [${h.locale}]: 「${h.match}」 → ${h.instead}`);
+  }
+  if (!r.hits.length && !r.stale.length && !r.pendingBad.length) console.log(`✔ money words: ${r.strings} strings, no banned money word${r.pending.length ? ` outside the ${r.pending.length} pending` : ''}.`);
+}
 
 // ---- report ----------------------------------------------------------------------
 if (args.has('--json')) {

@@ -24,14 +24,19 @@
  *   initial   the scenario a switchable picture shows first (default 'dozen')
  *   tag       false (default; <Screen illustration> prints it) | 'street'
  *   figure    'child' (default) | 'guard': in place of the schoolchild, a little nearer the kerb
- *             edge, an adult school crossing guard (導護) in a plain yellow-green vest with one
- *             lighter band, holding a short pole with a small rectangular flag (nothing round).
- *             With 'guard' two word labels are drawn, each with a line that ends on the person it
- *             names: 待上一小時 on the guard's vest, 只等一個紅燈 on the parent's head (home
- *             screen 5). `legend` then turns off only the 機車排的氣 label.
+ *             edge, a police officer on duty (merge ruling M68: screen 7 states an hour, and the
+ *             checked research gives hours for vendors and police, not for crossing guards) in a
+ *             plain yellow-green reflective vest with one lighter band, a pale peaked cap and an arm
+ *             held out toward the road (guard.ts policeOfficer; nothing round but the head).
+ *             With 'guard' two word labels are drawn, each above the person it names with a short
+ *             line down to them: 執勤的警察 above the officer, 只等一個紅燈 above the parent
+ *             (home screen 7). `legend` then turns off only the 機車排的氣 label.
  *   tight     true: the frame leaves out the top of the shopfronts and most of the road under the
- *             kerb (home screens 4 and 5, where the words under the picture are longer); what
+ *             kerb (home screen 6, where the words under the picture are longer); what
  *             the people, the scooters and the fume are drawn with is unchanged
+ *   frame     'close' (home screen 7 only): closer still, on the parent and the guard; the frame
+ *             ends just past the nearest scooter's rider, so the empty road on the right is cropped
+ *             and the picture visibly differs from screen 6's
  *   id, class
  *
  *   <KerbScene slot="picture" locale={locale} />
@@ -46,7 +51,7 @@ import SceneLabel from './SceneLabel.astro';
 import { air, unitsPerPx, type AirScenario, type Box } from './air';
 import { AIR_EXTRA } from './air-slots';
 import { TAILPIPE, artId, person } from './parts';
-import { crossingGuard } from './guard';
+import { policeOfficer } from './guard';
 import { placed, put, shopfronts, stepSources, tailOf, type Placed } from './kit';
 import { leader, sceneAlt } from './scene';
 
@@ -61,16 +66,19 @@ interface Props {
   legend?: boolean;
   figure?: 'child' | 'guard';
   tight?: boolean;
+  frame?: 'close';
 }
-const { locale, legend = true, scenario = 'all', initial = 'dozen', tag = false, figure = 'child', tight = false, id, class: cls } = Astro.props;
+const { locale, legend = true, scenario = 'all', initial = 'dozen', tag = false, figure = 'child', tight = false, frame, id, class: cls } = Astro.props;
+const close = frame === 'close';
 const guard = figure === 'guard';
 const shown: AirScenario = scenario === 'all' ? initial : scenario;
 
 // tight: 60 units of shopfront off the top and 35 of road off the bottom
-const VB: Box = tight ? { x: 0, y: -280, w: 450, h: 330 } : { x: 0, y: -340, w: 450, h: 425 };
+// close: the top of the shopfronts, the road under the kerb and the road past the nearest rider off
+const VB: Box = close ? { x: 0, y: -250, w: 420, h: 282 } : tight ? { x: 0, y: -280, w: 450, h: 330 } : { x: 0, y: -340, w: 450, h: 425 };
 const parent = 26;
 const child = 178;
-const guardX = 204; // the crossing guard stands a little nearer the kerb edge than the child
+const guardX = 204; // the police officer stands a little nearer the kerb edge than the child
 const front: Placed = { x: 274, lift: 0, s: 1, row: 1 };
 // rows behind, back row first; `step` is the scenario from which a row shows (2 = the dozen, 3 = a full box)
 const behind: (Placed & { step: 2 | 3 })[] = [
@@ -107,19 +115,20 @@ const far =
   '</g>';
 const fg = [
   put(parent, 0, person('stroller'), { cls: 'a-figure' }),
-  guard ? put(guardX, 0, crossingGuard(), { cls: 'a-figure' }) : put(child, 0, person('schoolchild-cover'), { cls: 'a-figure' }),
+  guard ? put(guardX, 0, policeOfficer(), { cls: 'a-figure' }) : put(child, 0, person('schoolchild-cover'), { cls: 'a-figure' }),
   placed(front, 'gas', { face: true, cls: 'a-figure' }),
 ].join('');
 // the one label: on the road between the child and the scooter, a short line up into the fume there
 // it stands on the bottom edge and grows upward with 字大; its line starts under its plate
 const LBL = { x: 196, y: VB.y + VB.h - 4 };
 const upp = unitsPerPx(VB.w);
-const lead = leader(LBL.x + 44, tight ? VB.y + VB.h - 36 : 50, 248, -58, upp);
-// figure="guard": the two labels stand on the top edge (they grow downward with 字大); each line
-// starts under its label and ends on the person it names
+const lead = leader(LBL.x + 44, tight || close ? VB.y + VB.h - 36 : 50, 248, -58, upp);
+// figure="guard": the two labels stand on the top edge (they grow downward with 字大), each above the
+// person it names, side by side; each short line starts under its label and ends on that person
+// (the guard's line no longer crosses the rider's helmet: x-layout-5)
 const G = {
-  oneRed: { x: VB.x + 8, y: VB.y + 6, from: { x: 40, y: VB.y + 44 }, to: { x: parent + 2, y: -166 } },
-  guard: { x: VB.x + VB.w - 8, y: VB.y + 6, from: { x: VB.w - 70, y: VB.y + 44 }, to: { x: guardX + 4, y: -112 } },
+  oneRed: { x: VB.x + 8, y: VB.y + 6, max: 36, from: { x: 40, y: VB.y + 44 }, to: { x: parent + 2, y: -166 } },
+  guard: { x: guardX - 30, y: VB.y + 6, max: 40, from: { x: guardX - 8, y: VB.y + 44 }, to: { x: guardX + 1, y: -172 } },
 };
 const guardLeads = guard ? Object.values(G).map((g) => leader(g.from.x, g.from.y, g.to.x, g.to.y, upp)).join('') : '';
 const alt = guard ? sceneAlt(locale, art.kerb.altGuard[locale], { scenario: shown, count: est.scn[shown].count }) : sceneAlt(locale, art.kerb.alt[locale], { scenario: shown, count: est.scn[shown].count });
@@ -128,13 +137,13 @@ const alt = guard ? sceneAlt(locale, art.kerb.altGuard[locale], { scenario: show
 <SceneFrame locale={locale} box={VB} alt={alt} tag={tag} scenario={shown} drift id={id} class={['scene--kerb', cls].filter(Boolean).join(' ')}>
   <Fragment set:html={a.defs + street + a.wash + far + stepped(a.cores) + stepped(a.marks) + fg + (legend ? lead : '') + guardLeads} />
   {legend && <SceneLabel slot="labels" box={VB} x={LBL.x} y={LBL.y} anchor="start bottom" max={52} plate class="fume-label">{art.fume.label[locale]}</SceneLabel>}
-  {guard && <SceneLabel slot="labels" box={VB} x={G.oneRed.x} y={G.oneRed.y} anchor="start top" max={42} plate class="fume-label">{art.kerb.oneRed[locale]}</SceneLabel>}
-  {guard && <SceneLabel slot="labels" box={VB} x={G.guard.x} y={G.guard.y} anchor="end top" max={42} plate class="fume-label">{art.kerb.guard[locale]}</SceneLabel>}
+  {guard && <SceneLabel slot="labels" box={VB} x={G.oneRed.x} y={G.oneRed.y} anchor="start top" max={G.oneRed.max} plate class="fume-label">{art.kerb.oneRed[locale]}</SceneLabel>}
+  {guard && <SceneLabel slot="labels" box={VB} x={G.guard.x} y={G.guard.y} anchor="start top" max={G.guard.max} plate class="fume-label">{art.kerb.guard[locale]}</SceneLabel>}
 </SceneFrame>
 
 <style is:global>
-  /* the crossing guard's vest and flag (figure="guard"): yellow-green from the drawing's own yellow
-     and green, so it re-themes with them */
+  /* the police officer's reflective vest (figure="guard"; the film's crossing guard has its own copy
+     in Film.astro): yellow-green from the drawing's own yellow and green, so it re-themes with them */
   .kerb-vest {
     fill: color-mix(in srgb, var(--art-yellow) 62%, var(--art-green));
   }
@@ -144,5 +153,10 @@ const alt = guard ? sceneAlt(locale, art.kerb.altGuard[locale], { scenario: show
   }
   .kerb-flag {
     fill: var(--art-yellow);
+  }
+  /* the police officer's cap crown and glove (figure="guard"): the drawing's pale paint */
+  .kerb-cap,
+  .kerb-glove {
+    fill: var(--art-paint);
   }
 </style>

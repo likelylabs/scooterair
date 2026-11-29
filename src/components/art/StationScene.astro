@@ -68,7 +68,6 @@ const a = air({
 const station = [
   // the range the inlet may stand in, then the pipe, the inlet and the cabinet
   `<rect class="hs-band" x="${pipeX - 34}" y="${-hi * 100}" width="68" height="${(hi - lo) * 100}"/>`,
-  `<path class="hs-band-edge" d="M${pipeX - 34},${-hi * 100}h68M${pipeX - 34},${-lo * 100}h68"/>`,
   `<path class="a-metal-s" stroke-width="7" d="M${pipeX},${-ST.h}V${inletY + 10}"/>`,
   `<path class="a-ink" d="M${pipeX - 22},${inletY + 12}h44l-8,-20h-28Z"/><path class="a-ink-s" stroke-width="5" d="M${pipeX - 26},${inletY - 12}h52"/>`,
   `<rect class="st-cabinet" x="${ST.x}" y="${-ST.h}" width="${ST.w}" height="${ST.h}" rx="5"/>`,

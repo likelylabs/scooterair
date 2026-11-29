@@ -41,7 +41,7 @@ const kinds = Astro.props.badge
     ? badgesFor(facts)
     : [];
 const notes = caveats ? requiredCaveats(facts, locale) : [];
-const noteLabel = locale === 'en' ? 'Read with this:' : '要一起看：';
+const noteLabel = locale === 'en' ? 'Keep in mind:' : '要注意：';
 const Tag = as;
 ---
 

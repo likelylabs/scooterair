@@ -4,7 +4,7 @@
  * one of five chips, told apart by word AND shape, never by colour alone:
  *
  *   measured   實測      solid dot, filled chip      有人拿儀器量到的
- *   estimate   推估      hatched dot, dashed edge    我們算出來的；一定附範圍和算法
+ *   estimate   推估      pale disc, solid ochre edge 我們算出來的；一定附範圍和算法
  *   official   官方      solid square                法規、標準，或政府的統計
  *   study      研究      open book                   發表過的研究
  *   derived    本站計算   plus sign                   有出處的數字做的加減乘除
@@ -51,7 +51,7 @@ const kind = of ? readerKind(of) : chipKindOf(Astro.props.kind!);
 const place = of ? readerPlace(of) : undefined;
 const where = Astro.props.where ?? (place ? readerPlaceLabels[place][locale] : undefined);
 // the dot stays with the chip's word, so a chip that must wrap breaks after it, never inside a phrase
-const dot = locale === 'en' ? ' · ' : '・';
+const dot = locale === 'en' ? ' · ' : '‧';
 const factIds = [...new Set([of?.id, ...[Astro.props.fact ?? []].flat()].filter(Boolean))].join(' ') || undefined;
 ---
 
@@ -109,14 +109,28 @@ const factIds = [...new Set([of?.id, ...[Astro.props.fact ?? []].flat()].filter(
     font-weight: var(--fw-medium);
     white-space: nowrap;
   }
+  /* an English place of several words ("Taiwan (computer simulation)", "one simulated red light")
+     may wrap between its words on a narrow phone rather than push the page sideways */
+  .chip__where:lang(en) {
+    white-space: normal;
+  }
+  /* a Chinese place (「電腦模擬的一個紅燈」) stays whole wherever it fits, and breaks between its
+     characters only where it would otherwise push a 320 px page sideways: keep-all and break-word
+     leave its min-content width as it was, so no chip that fits today wraps */
+  .chip__where:lang(zh) {
+    min-inline-size: 0;
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
   /* measured: the one filled chip — a reading is the most solid thing on the page */
   .chip--measured {
     background: var(--ink);
     color: var(--bg);
   }
-  /* estimate: dashed ochre edge on an ochre wash */
+  /* estimate: a solid ochre edge on an ochre wash; no dashes (SPEC-R3A M75, LEAD-RULINGS 14) */
   .chip--estimate {
-    border-style: dashed;
+    border-style: solid;
     border-color: var(--estimate);
     background: var(--estimate-wash);
     color: var(--estimate-ink);

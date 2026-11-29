@@ -1,0 +1,17 @@
+{
+  "topic": "hei-benzene",
+  "checkedOn": "2026-11-28",
+  "verdicts": [
+    {"id": "hei-benzene-1", "verdict": "confirmed", "note": "Executive Summary PDF fetched (WebFetch copy; curl got 403 from the HEI site). Quote is verbatim on PDF page 7 (printed p. 7). The HEI landing page lists the file as 'Updated 10-14-2022'; the cover reads 'Updated October 14, 2022 / SPECIAL REPORT 23 / June 2022'."},
+    {"id": "hei-benzene-2", "verdict": "confirmed", "note": "Both sentences are verbatim on printed p. 8. The table title also says '(NOTE: the individual pollutants are considered indicators of TRAP)'. Quote the two sentences separately rather than joined with [...]."},
+    {"id": "hei-benzene-3", "verdict": "confirmed", "note": "Verbatim on printed p. 8, end of the BIRTH OUTCOMES section. The caveat is right: HEI says it 'did not assess causality'."},
+    {"id": "hei-benzene-4", "verdict": "confirmed", "note": "Table on printed p. 9. All figures match. Term birth weight values carry footnote 'a' (mean difference in grams). The other ratings in the caveat also match the table: All-cause, Circulatory and IHD mortality High; Lung cancer mortality Moderate to high; asthma onset (children, adults) and ALRI in children Moderate to high."},
+    {"id": "hei-benzene-5", "verdict": "confirmed-with-correction", "correctedClaimEn": "HEI defines TRAP as coming from motor vehicles including motorcycles. The report does not present any motorcycle- or scooter-specific health results: in its text, motorcycles appear in the TRAP definition and the introduction's list of vehicles, in one rat study of motorcycle exhaust, as a vehicle-class variable in some ultrafine-particle land-use regression models, and in a reference title.", "correctedClaimZh": "HEI將交通相關空氣污染定義為包括機車在內的機動車輛所產生；報告沒有列出任何機車專屬的健康結果。機車在內文中只出現在定義與緒論的車種列舉、一項大鼠吸入機車廢氣的研究、部分超細微粒土地利用回歸模型的車種變項，以及一筆參考文獻標題。", "note": "The definition quote is verbatim (Exec Summary printed p. 5; full report). The full report (628 pp., landing page 'Updated 4-5-2023', 13.02 MB) is over WebFetch's size limit and curl got 403, so I searched the copy the first researcher downloaded from the same URL (13,650,524 bytes, created 2023-04-04). My search found more mentions than the claim lists: the 2.2 Introduction list ('Cars, sport utility vehicles (SUVs), trucks, buses, motorcycles, and other forms of motorized transport'), an EPA reference title, 'scooter rentals' (shared mobility), and 'Active transport—that is walking, scootering and bicycling'. So 'only in' was too narrow. None of them is a motorcycle-specific result. The appendices were not searched."},
+    {"id": "hei-benzene-6", "verdict": "confirmed", "note": "CBC page fetched: '更新日期：2026-11-27'; row '2026/11/27 | 32.935'. Other rows match too (11/26 32.947, 11/25 33.126, 11/20 32.936, 11/02 32.592)."}
+  ],
+  "extraFacts": [],
+  "notFound": [
+    "Annual mean benzene (ppb) at the MOENV PAMS stations Wanhua / Tucheng: I agree that no official MOENV page states one. The airtw photochemical page lists 萬華, 土城, 平鎮, 忠明, 臺西, 朴子, 臺南, 橋頭, 小港, 潮州, 大城, 林園 and gives no benzene value. Web searches found only Taipei City DEP annual reports (not Ministry pages, and the snippets show no benzene) and a university thesis. Note: data.gov.tw dataset 34266 is the Puzi (朴子) station, not a Taipei station."
+  ],
+  "blockedHosts": ["www.healtheffects.org (curl only, HTTP 403 from the site; WebFetch worked for the Executive Summary and landing page)"]
+}

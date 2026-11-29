@@ -1,0 +1,21 @@
+{
+  "topic": "central-claims",
+  "checkedOn": "2026-11-28",
+  "verdicts": [
+    {"id": "central-claims-1", "verdict": "confirmed", "note": "The ida.gov.tw English homepage HTML has <title>Industrial Development Administration, Ministry of Economic Affairs and the string 'Copyright(c), Industrial Development Administration, Ministry of Economic Affairs'. That string is in a meta attribute, not visible page text, so the visible <title> is the better line to quote."},
+    {"id": "central-claims-2", "verdict": "confirmed", "note": "Release dated 2025-06-17; quote matches. It is from 2025, not 2026, and does not say whether a buyer may file alone."},
+    {"id": "central-claims-3", "verdict": "confirmed", "note": "Quote matches (2025 release). lev.org.tw/subsidy/cars now returns a 301 to tea-speed.com.tw. meid.nat.gov.tw/lev/ returns the 'Request Rejected' page."},
+    {"id": "central-claims-4", "verdict": "confirmed", "note": "Article 4 and Article 6 lines are in the PDF's revised column (CreationDate 2024-12-26). MOENV's 2024-12-30 release (News/2602) confirms the amendment was made."},
+    {"id": "central-claims-5", "verdict": "confirmed-with-correction", "note": "The text matches the revised column. However, a MOENV draft pre-announced 2026-11-11 (News/14474) proposes extending the period to 119/12/31 (2030). It is not yet promulgated, so the 115/12/31 period and the 116/1/10 deadline may change.", "correctedClaimEn": "Under the bylaw as amended in December 2024, the MOENV air-pollution replacement subsidy period runs to 31 December 2026 (115/12/31) and claims must be filed by 10 January 2027 (116/1/10). On 11 November 2026 MOENV pre-announced a draft amendment that would extend the period to 31 December 2030; it was not yet in force when checked.", "correctedClaimZh": "依113年12月修正之辦法，環境部空污汰舊換新補助期間至115年12月31日止，應於116年1月10日前提出申請；環境部已於115年11月11日預告修正草案，擬將補助期限延長至119年12月31日（查核時尚未正式發布）。"},
+    {"id": "central-claims-6", "verdict": "confirmed", "note": "QnA line and footer 更新時間：2026-05-04 match."},
+    {"id": "central-claims-7", "verdict": "confirmed", "note": "Both sentences are on the QnA page. The ellipsis join is accurate. The 代辦 line exists too."},
+    {"id": "central-claims-8", "verdict": "confirmed", "note": "Line matches verbatim."},
+    {"id": "central-claims-9", "verdict": "confirmed", "note": "Line matches verbatim."},
+    {"id": "central-claims-10", "verdict": "confirmed", "note": "Line is in the PDF's revised column (the old column has the same text with a comma instead of a full stop)."}
+  ],
+  "extraFacts": [
+    {"id": "central-claims-x1", "url": "https://enews.moenv.gov.tw/moenv-news/zh-tw/News/14474", "publisher": "環境部", "pageDate": "2026-11-11 (115-11-11)", "quote": "考量補助期限即將屆滿，為持續推動運具電動化，本次修正重點為補助期限由原115年底，延長至119年12月31日。", "note": "This is a 預告 draft, not yet in force."},
+    {"id": "central-claims-x2", "url": "https://enews.moenv.gov.tw/moenv-news/zh-tw/News/2602", "publisher": "環境部大氣環境司", "pageDate": "2024-12-30 (113-12-30)", "quote": "本次修正將申請期限延長至115年12月31日"}
+  ],
+  "blockedHosts": ["meid.nat.gov.tw (Request Rejected page, re-confirmed 2026-11-28)"]
+}

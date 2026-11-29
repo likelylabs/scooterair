@@ -247,7 +247,16 @@ export function childTop(): string {
  *   [x, y]   reaching to a point (a parent's hand)
  */
 export function childArm(pose: 'down' | 'cover' | [number, number] = 'down'): string {
-  if (pose === 'cover') return '<path class="a-ink-s" stroke-width="7" d="M0,-80 L13,-76 L11,-93"/>';
+  if (pose === 'cover') {
+    // the elbow out in front, the forearm up the face, and the palm flat over nose and mouth on the
+    // side the cap's brim points to (MOUTH['schoolchild-cover'] + (3, 2), in this 108 cm child's own
+    // units), with a paper edge so it reads over the dark head (SPEC-MEDIA B4.1)
+    const palm = { x: Math.round(((MOUTH['schoolchild-cover'].x + 3) / 1.11) * 10) / 10, y: Math.round(((MOUTH['schoolchild-cover'].y + 2) / 1.11) * 10) / 10 };
+    return (
+      '<path class="a-ink-s" stroke-width="7" d="M0,-80 L14,-86 L16,-101"/>' +
+      `<ellipse class="a-ink" cx="${palm.x}" cy="${palm.y}" rx="7" ry="5.5" style="stroke:var(--here);stroke-width:2"/>`
+    );
+  }
   const to = pose === 'down' ? [8, -56] : pose;
   return `<path class="a-ink-s" stroke-width="7" d="M0,-80 L${to[0]},${to[1]}"/>`;
 }
@@ -356,14 +365,15 @@ function child(opts: { armTo?: [number, number]; step?: boolean; cover?: boolean
   const legs = step
     ? '<path class="a-ink-s" stroke-width="8.5" d="M-1,-52 L-9,-5"/><path class="a-ink-s" stroke-width="8.5" d="M1,-52 L15,-24 L19,2"/>'
     : childLegs();
-  // order matters: bag, body, arm, then head and cap on top (as before)
+  // order matters: bag, body, arm, then head and cap on top (as before); a hand over nose and mouth
+  // goes over the face, under the cap's brim
   const [bag, body, head, cap] = [
     '<rect class="a-far" x="-17" y="-84" width="13" height="27" rx="4"/>',
     '<path class="a-ink-s" stroke-width="19" d="M0,-78 L0,-58"/>',
     '<circle class="a-ink" cx="1" cy="-98" r="10.5"/>',
     '<path class="a-yellow" d="M-10.5,-100 A11.5 11.5 0 0 1 12.5,-100 L18,-99 L18,-96.5 L-10.5,-96.5 Z"/>',
   ];
-  return legs + bag + body + childArm(cover ? 'cover' : (armTo ?? 'down')) + head + cap;
+  return legs + bag + body + (cover ? head + childArm('cover') : childArm(armTo ?? 'down') + head) + cap;
 }
 
 /* ------------------------------------------------------------------------ */
@@ -437,11 +447,6 @@ export function ledPath(rows: readonly string[], pitch = 2, r = 0.78, ox = 0, oy
   return d;
 }
 
-/** A single LED digit as a path `d`. 5 × 7 dots. */
-export function ledDigit(ch: string, pitch = 2, r = 0.78, ox = 0, oy = 0): string {
-  return ledPath(DIGITS[ch] ?? DIGITS['0'], pitch, r, ox, oy);
-}
-
 /**
  * The same LED dots as ledPath(), at about a twentieth of the markup: each horizontal run of
  * lit dots is one short line, and the element's dash pattern (a 0.01 dash every `pitch`, round
@@ -506,6 +511,74 @@ export function ribbon(small = false): string {
 
 
 /* ------------------------------------------------------------------------ */
+/* The perfume billboard (home screen 1; SPEC-HERO §1.2)                      */
+/* ------------------------------------------------------------------------ */
+
+/** An edge-to-edge box in scene units. */
+export interface Edges {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+
+/**
+ * A square perfume bottle standing on a thin gold shelf: glass body, the liquid, a shine, a blank
+ * label plate (its word is HTML over the drawing), a gold collar, a neck and a square gold cap.
+ * The liquid is the exhaust's own colour (.bb-liquid: the wisps' --air-rib, both themes), so the
+ * bottle and the fume below it are tied by colour alone, never by an arrow. `body` is the glass.
+ */
+export function perfumeBottle(body: Edges, clipId: string): string {
+  const w = body.x1 - body.x0;
+  const h = body.y1 - body.y0;
+  const cx = (body.x0 + body.x1) / 2;
+  const liquidTop = body.y0 + h * 0.2;
+  const r = Math.min(w, h) * 0.09;
+  const cap = { w: w * 0.32, h: h * 0.3 };
+  const collarY = body.y0 - h * 0.17;
+  const capY = collarY - cap.h;
+  return [
+    `<defs><clipPath id="${clipId}"><rect x="${n(body.x0)}" y="${n(body.y0)}" width="${n(w)}" height="${n(h)}" rx="${n(r)}"/></clipPath></defs>`,
+    // the shelf it stands on
+    `<path class="bb-gold-s" d="M${n(body.x0 - w * 0.1)},${n(body.y1 + 2)}H${n(body.x1 + w * 0.1)}"/>`,
+    // glass, then the liquid inside it, then the glass edge over both
+    `<rect class="bb-glass" x="${n(body.x0)}" y="${n(body.y0)}" width="${n(w)}" height="${n(h)}" rx="${n(r)}"/>`,
+    `<g clip-path="url(#${clipId})"><rect class="bb-liquid" x="${n(body.x0 - 2)}" y="${n(liquidTop)}" width="${n(w + 4)}" height="${n(body.y1 - liquidTop + 2)}"/>`,
+    `<path class="bb-liquid-top" d="M${n(body.x0)},${n(liquidTop)}H${n(body.x1)}"/></g>`,
+    `<rect class="bb-glass-edge" x="${n(body.x0)}" y="${n(body.y0)}" width="${n(w)}" height="${n(h)}" rx="${n(r)}"/>`,
+    `<path class="bb-shine" d="M${n(body.x0 + w * 0.08)},${n(body.y0 + h * 0.14)}V${n(body.y1 - h * 0.12)}"/>`,
+    // the label plate (its word is HTML: HeroStreet)
+    `<rect class="bb-plate" x="${n(body.x0 + w * 0.1)}" y="${n(body.y0 + h * 0.34)}" width="${n(w * 0.8)}" height="${n(h * 0.34)}" rx="3"/>`,
+    // neck, collar and cap
+    `<rect class="bb-glass bb-glass-edge" x="${n(cx - w * 0.07)}" y="${n(collarY + h * 0.06)}" width="${n(w * 0.14)}" height="${n(h * 0.12)}"/>`,
+    `<rect class="bb-gold" x="${n(cx - w * 0.13)}" y="${n(collarY)}" width="${n(w * 0.26)}" height="${n(h * 0.09)}" rx="3"/>`,
+    `<rect class="bb-gold" x="${n(cx - cap.w / 2)}" y="${n(capY)}" width="${n(cap.w)}" height="${n(cap.h)}" rx="5"/>`,
+    `<path class="bb-facet" d="M${n(cx - cap.w * 0.2)},${n(capY + 5)}V${n(capY + cap.h - 5)}M${n(cx + cap.w * 0.2)},${n(capY + 5)}V${n(capY + cap.h - 5)}"/>`,
+  ].join('');
+}
+
+/**
+ * A billboard bolted to a building: two steel brackets, a dark frame, the ad's panel, the bottle,
+ * and one gold rule in the ad's own layout (`rule`: where it runs; null where no line sits under it,
+ * as on the home card, which drops the gift line). The ad's words are HTML over
+ * the drawing (HeroStreet), never SVG text. Things a real billboard has, nothing that stands for
+ * something else (LEAD-RULINGS 14).
+ */
+export function perfumeBillboard(board: Edges, bottle: Edges, rule: { x0: number; x1: number; y: number } | null, clipId: string): string {
+  const w = board.x1 - board.x0;
+  const legs = [board.x0 + w * 0.14, board.x1 - w * 0.14];
+  return [
+    `<g class="bb" aria-hidden="true">`,
+    `<path class="bb-metal" d="${legs.map((x) => `M${n(x)},${n(board.y1)}V${n(board.y1 + 34)}`).join('')}"/>`,
+    `<rect class="bb-frame" x="${n(board.x0)}" y="${n(board.y0)}" width="${n(w)}" height="${n(board.y1 - board.y0)}" rx="4"/>`,
+    `<rect class="bb-panel" x="${n(board.x0 + 9)}" y="${n(board.y0 + 9)}" width="${n(w - 18)}" height="${n(board.y1 - board.y0 - 18)}" rx="2"/>`,
+    perfumeBottle(bottle, clipId),
+    rule ? `<path class="bb-gold-s" d="M${n(rule.x0)},${n(rule.y)}H${n(rule.x1)}"/>` : '',
+    `</g>`,
+  ].join('');
+}
+
+/* ------------------------------------------------------------------------ */
 /* Other traffic                                                              */
 /* ------------------------------------------------------------------------ */
 
@@ -530,14 +603,15 @@ export function car(): string {
 
 /**
  * A nose in profile on a 48 × 48 grid, facing left. `filled` = can smell it
- * (with three ribbons arriving); hollow and dashed = cannot.
+ * (with three ribbons arriving); `false` = the same nose in a paler solid tone, with no ribbons
+ * (MERGE-RULINGS M60: no dashed outline that stands for "cannot"; the words beside it say it).
  */
 export function nose(filled: boolean): string {
   // narrow bridge at the top, bulb and nostril wing at the bottom, tip to the left
   const shape = 'M27,5 C26,16 15,25 13,33 C12,38 15,41 20,41 C24,41 26,39 28,39.5 C32,40.5 37,39 37,34 C37,30 34,28 33,24 C32,17 33,10 33,5 Z';
   return filled
     ? `<path class="a-ink" d="${shape}"/><ellipse class="a-bg" cx="21.5" cy="37.6" rx="3.4" ry="1.5"/><g class="a-ribbon"><path d="M0,31 q2.5,-3 5,0 t5,0" stroke-width="2.6"/><path d="M-1,38 q2.5,-3 5,0 t5,0" stroke-width="2.6" opacity="0.8"/><path d="M2,24 q2.5,-3 5,0 t4,0" stroke-width="2.2" opacity="0.7"/></g>`
-    : `<path class="a-ink-s" stroke-width="2.4" stroke-dasharray="4 3.2" d="${shape}"/>`;
+    : `<path class="a-far" d="${shape}"/><ellipse class="a-bg" cx="21.5" cy="37.6" rx="3.4" ry="1.5"/>`;
 }
 
 /* ------------------------------------------------------------------------ */
@@ -546,26 +620,6 @@ export function nose(filled: boolean): string {
 
 /** Size of the can drawing: 1 unit = 1 mm. Scale by 0.1 to stand it in a 1 unit = 1 cm scene. */
 export const CAN = { w: 66, h: 122, volume_mL: 330 };
-
-/**
- * A 330 mL aluminium drinks can, generic: no brand, no words, one plain band.
- * Origin at its bottom-left corner, y up is negative, 66 × 122 units (mm).
- */
-export function drinksCan(): string {
-  return [
-    // body: the foot and the shoulder taper in, as on a real can
-    '<path class="a-can" d="M4,-10 C4,-4 9,0 15,0 H51 C57,0 62,-4 62,-10 V-100 C62,-105 60,-108 57,-111 L53,-118 H13 L9,-111 C6,-108 4,-105 4,-100 Z"/>',
-    // one plain band and a blank roundel where a label would be
-    '<path class="a-can-band" d="M4,-84 H62 V-30 H4 Z"/>',
-    '<circle class="a-can-mark" cx="33" cy="-57" r="15"/>',
-    // a highlight down the side: it is metal
-    '<path class="a-can-shine" d="M12,-104 V-8"/>',
-    // the rim, the lid, the opening and the pull tab
-    '<ellipse class="a-can-lid" cx="33" cy="-118" rx="20" ry="4.6"/>',
-    '<ellipse class="a-deep" cx="26" cy="-118.4" rx="6" ry="1.9"/>',
-    '<path class="a-can-tab" d="M29,-120.2 C29,-122 44,-123 45,-120.6 C45,-118.6 30,-117.6 29,-120.2 Z"/>',
-  ].join('');
-}
 
 /* ------------------------------------------------------------------------ */
 /* The face with a mask (G17: what a mask stops and what it does not)         */

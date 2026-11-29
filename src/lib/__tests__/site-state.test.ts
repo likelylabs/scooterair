@@ -62,7 +62,20 @@ test('unverified county: 查不到, never zero and never "available"', () => {
 });
 
 test('a programme running with no published quota is not called available', () => {
-  assert.equal(cityMoney('taichung', '2026-11-25', snap).status, 'unpublished');
+  // Taichung: what is left was not checked (quota.why 'not-checked'); Changhua: the bureau does not publish it
+  assert.equal(cityMoney('taichung', '2026-11-25', snap).status, 'notchecked');
+  assert.equal(cityMoney('changhua', '2026-11-25', snap).status, 'unpublished');
+});
+
+test('A-city-unpublished and A-city-notchecked are two states, decided by quota.why in data', () => {
+  assert.equal(moneyState('2026-11-25', 'changhua', snap).id, 'A-city-unpublished');
+  assert.equal(moneyState('2026-11-25', 'taichung', snap).id, 'A-city-notchecked');
+  assert.equal(moneyState('2026-11-25', 'tainan', snap).id, 'A-city-notchecked');
+  // the tile map names both (one swatch, two words)
+  assert.equal(tileState(cityMoney('taichung', '2026-11-25', snap).status), 'notchecked');
+  assert.equal(tileState(cityMoney('changhua', '2026-11-25', snap).status), 'unpublished');
+  // every unknown quota says why
+  for (const p of econData.programmes) if (p.quota.status === 'unknown') assert.ok(p.quota.why, p.id);
 });
 
 test('a city whose own window closes early: ended from the next day', () => {

@@ -14,6 +14,9 @@ import { situation } from './helpers.ts';
 
 const pinned = JSON.parse(readFileSync(new URL('./pinned/pinned-outputs.json', import.meta.url), 'utf8'));
 
+// Re-pinned on 2026-11-28 (Update 5 facts lane) for data changes only, no engine change: Chiayi
+// City's 2026 money stopped on 2026-08-14 (cases 91-97 lose its lines), and Yilan's delivery-rider
+// project lines were added (cases 112-118 list them as not eligible; no number moves).
 test('a spread of 154 situations and 7 rankings gives exactly the pinned numbers', () => {
   clearParityCache(econData);
   const now = compute();

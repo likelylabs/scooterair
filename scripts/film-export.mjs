@@ -27,6 +27,14 @@
 // captions and every number in them in both languages, and the export settings below. Change
 // any of them, run this script, commit public/film/.
 //
+// THE END CARD. After the film's last frame the MP4 holds 3.0 s more (SPEC-MEDIA B6): the page's own end
+// card (Film.astro [data-endcard], shown only under ?export) fades in over the last frame in 0.4 s and holds:
+// the slogan, where to work out the cost, the site's address (built by absUrl(), never typed) and the credit.
+// The film's DURATION is unchanged; the MP4 lasts DURATION + 3.0 s.
+//
+// COLOR. The frames are converted to BT.709 in limited (tv) range and the file is tagged so, in all three
+// color fields, so a phone shows the site's colors and not a guess.
+//
 // Output:  public/film/scooterair-film-zh.mp4   1080 × 1920, H.264, no sound, captions burnt in
 //          public/film/scooterair-film-en.mp4
 //          public/film/manifest.json            hash, size, length and one entry per file
@@ -37,12 +45,18 @@ import { createHash } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { createRequire } from 'node:module';
+import { createRequire, register } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 process.removeAllListeners('warning');
+// the film's money beat reads the one money answer (src/lib/money-answer.ts), which reaches model.ts and the
+// chart cores through extensionless imports: resolve them as the tests do
+register(
+  'data:text/javascript,' +
+    encodeURIComponent(`export async function resolve(s, c, n) { try { return await n(s, c); } catch (e) { if (s.startsWith('.')) { for (const x of ['.ts', '/index.ts']) { try { return await n(s + x, c); } catch {} } } throw e; } }`),
+);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const load = (p) => import(pathToFileURL(resolve(root, p)).href);
 const args = process.argv.slice(2);
@@ -57,7 +71,7 @@ const FRAMES = opt('--frames');
 const ONLY = opt('--lang');
 
 /** Export settings. Changing any of them asks --check for a re-render. */
-const SETTINGS = { version: 1, width: 1080, height: 1920, css: [360, 640], fps: 25, crf: 23, preset: 'slow', jpeg: 93 };
+const SETTINGS = { version: 2, width: 1080, height: 1920, css: [360, 640], fps: 25, crf: 23, preset: 'slow', jpeg: 93, endCard: 3.0, endFade: 0.4, color: 'bt709/tv' };
 const MANIFEST = join(root, 'public/film/manifest.json');
 const LOCALES = [
   ['zh-TW', 'zh', ''],
@@ -72,8 +86,11 @@ const SOURCES = [
   'src/components/pages/film/hud.ts',
   'src/components/pages/film/film.client.ts',
   'src/components/pages/film/film-data.ts',
+  'src/components/pages/film/caption-html.ts',
+  'src/components/pages/film/glyphs.ts',
   'src/components/pages/film/Film.astro',
   'src/components/art/parts.ts',
+  'src/components/art/guard.ts',
   'src/components/art/air.ts',
   'src/components/art/air-slots.ts',
   'src/styles/art.css',
@@ -82,11 +99,17 @@ const SOURCES = [
 const { filmData } = await load('src/components/pages/film/film-data.ts');
 const { DURATION } = await load('src/components/pages/film/timeline.ts');
 const { AIR_EXTRA } = await load('src/components/art/air-slots.ts');
+const { default: filmCopy } = await load('src/i18n/pages/film.ts');
+const { site } = await load('src/i18n/ui.ts');
+const { OWNER } = await load('src/components/pages/action/owner.ts');
+/** The address the end card must print for each language: the live home page, without its scheme. */
+const END_ADDRESS = { 'zh-TW': 'likelylabs.com/scooterair', en: 'likelylabs.com/scooterair/en' };
 
 /** The words and numbers the MP4 shows in one language: the captions, and everything drawn in the picture. */
 function shown(locale) {
   const d = filmData(locale, { asChecked: true });
-  return { captions: d.captions.map((c) => [c.t, c.main, c.note ?? '', c.chip?.label ?? '']), text: { ...d.text, glyphs: undefined }, asOf: d.money.checkedOn };
+  const end = [filmCopy.end.title[locale], filmCopy.endcard.ask[locale], filmCopy.endcard.credit[locale], site.name[locale], OWNER.handle, END_ADDRESS[locale]];
+  return { captions: d.captions.map((c) => [c.t, c.lead ?? '', c.main, c.note ?? '', c.foot ?? '', c.chip?.label ?? '']), text: { ...d.text, glyphs: undefined }, end, asOf: d.money.checkedOn };
 }
 function inputsHash() {
   const h = createHash('sha256');
@@ -195,7 +218,7 @@ const written = {};
 try {
   mkdirSync(OUT, { recursive: true });
   for (const [locale, short, prefix] of LOCALES) {
-    const ctx = await browser.newContext({ viewport: { width: cssW, height: cssH }, deviceScaleFactor: SETTINGS.width / cssW, colorScheme: 'light', reducedMotion: 'no-preference', locale: locale === 'en' ? 'en-GB' : 'zh-TW' });
+    const ctx = await browser.newContext({ viewport: { width: cssW, height: cssH }, deviceScaleFactor: SETTINGS.width / cssW, colorScheme: 'light', reducedMotion: 'no-preference', locale: locale === 'en' ? 'en-US' : 'zh-TW' });
     const page = await ctx.newPage();
     const problems = [];
     page.on('pageerror', (e) => problems.push(e.message));
@@ -205,17 +228,27 @@ try {
     const total = await page.evaluate(() => window.__film.duration);
     if (Math.abs(total - DURATION) > 1e-6) throw new Error(`the page's film is ${total} s but the timeline is ${DURATION} s: is --dist an old build?`);
     // the page must show what the hash describes
-    const want = shown(locale).captions.map((c) => `${c[1]}|${c[2]}`).join('\n');
+    const want = shown(locale).captions.map((c) => `${c[2]}|${c[3]}`).join('\n');
     const got = await page.evaluate(() => window.__film.captions.map((c) => `${c.main}|${c.note ?? ''}`).join('\n'));
     if (want !== got) throw new Error(`the page's captions (${locale}) are not the current ones: is --dist an old build?`);
+    // the end card prints the live address of the home page in this language
+    const address = await page.evaluate(() => document.querySelector('[data-endcard-url]')?.textContent?.trim() ?? '');
+    if (address !== END_ADDRESS[locale]) throw new Error(`the end card (${locale}) prints "${address}", not ${END_ADDRESS[locale]}: is --dist a build with SITE_URL or BASE_PATH set?`);
     // warm every glyph the film will ask for, so no frame is photographed before its font has arrived
     for (let t = 0; t <= total; t += 0.5) await page.evaluate((time) => window.__film.drawAt(time), t);
     await page.evaluate(() => document.fonts.ready);
     await page.waitForLoadState('networkidle');
     await page.evaluate(() => document.fonts.ready);
 
+    // a time past the film's end is the end card: k runs 0 → 1 over SETTINGS.endFade, then holds
     const drawAt = async (t) => {
-      await page.evaluate((time) => window.__film.drawAt(time), t);
+      await page.evaluate(
+        ([time, total, fade]) => {
+          window.__film.drawAt(Math.min(time, total));
+          window.__film.drawEndCard(time > total ? Math.min(1, (time - total) / fade) : -1);
+        },
+        [t, total, SETTINGS.endFade],
+      );
     };
 
     if (FRAMES) {
@@ -231,11 +264,25 @@ try {
 
     const file = join(OUT, fileOf(short));
     const n = Math.round(total * SETTINGS.fps);
-    const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(SETTINGS.fps), '-i', '-', '-vf', `scale=${SETTINGS.width}:${SETTINGS.height}:flags=lanczos,format=yuv420p`, '-c:v', 'libx264', '-preset', SETTINGS.preset, '-crf', String(SETTINGS.crf), '-tune', 'animation', '-movflags', '+faststart', '-an', '-metadata', `title=${locale === 'en' ? 'One red light — ScooterAir' : '一個紅燈｜行人呼吸'}`, file], { stdio: ['pipe', 'inherit', 'inherit'] });
+    const nEnd = Math.round(SETTINGS.endCard * SETTINGS.fps);
+    const ff = spawn(
+      'ffmpeg',
+      [
+        '-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(SETTINGS.fps), '-i', '-',
+        // the screenshots are full-range sRGB: convert them to BT.709 limited range, then tag the file so
+        '-vf', `scale=${SETTINGS.width}:${SETTINGS.height}:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p`,
+        '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
+        '-c:v', 'libx264', '-preset', SETTINGS.preset, '-crf', String(SETTINGS.crf), '-tune', 'animation', '-movflags', '+faststart', '-an',
+        '-metadata', `title=${locale === 'en' ? 'One red light — ScooterAir' : '一個紅燈｜行人呼吸'}`,
+        file,
+      ],
+      { stdio: ['pipe', 'inherit', 'inherit'] },
+    );
     const done = new Promise((res, rej) => ff.on('close', (code) => (code === 0 ? res() : rej(new Error(`ffmpeg exited with ${code}`)))));
     const t0 = Date.now();
-    for (let i = 0; i <= n; i++) {
-      await drawAt(Math.min(total, i / SETTINGS.fps));
+    for (let i = 0; i <= n + nEnd; i++) {
+      // frames 0 … n are the film (the last one is `total` itself), then nEnd frames of the end card
+      await drawAt(i <= n ? Math.min(total, i / SETTINGS.fps) : total + (i - n) / SETTINGS.fps);
       const shot = await page.screenshot({ type: 'jpeg', quality: SETTINGS.jpeg });
       if (!ff.stdin.write(shot)) await new Promise((r) => ff.stdin.once('drain', r));
       if (i % 250 === 0) console.log(`film-export: ${short} frame ${i} / ${n} (${Math.round((Date.now() - t0) / 1000)} s)`);
@@ -246,11 +293,13 @@ try {
     await ctx.close();
 
     // what ffmpeg wrote
-    const probe = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,nb_frames,avg_frame_rate:format=duration', '-of', 'json', file], { encoding: 'utf8' });
+    const probe = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,nb_frames,avg_frame_rate,color_space,color_primaries,color_transfer,color_range:format=duration', '-of', 'json', file], { encoding: 'utf8' });
     const info = probe.status === 0 ? JSON.parse(probe.stdout) : null;
     const s = info?.streams?.[0];
     if (!s || s.width !== SETTINGS.width || s.height !== SETTINGS.height) throw new Error(`${file} is not ${SETTINGS.width} × ${SETTINGS.height}`);
-    if (Math.abs(Number(info.format.duration) - total) > 0.2) throw new Error(`${file} lasts ${info.format.duration} s, the film ${total} s`);
+    if (Math.abs(Number(info.format.duration) - (total + SETTINGS.endCard)) > 0.2) throw new Error(`${file} lasts ${info.format.duration} s, the film and its end card ${total + SETTINGS.endCard} s`);
+    for (const k of ['color_space', 'color_primaries', 'color_transfer']) if (s[k] !== 'bt709') throw new Error(`${file}: ${k} is ${s[k]}, not bt709`);
+    if (s.color_range !== 'tv') throw new Error(`${file}: color_range is ${s.color_range}, not tv`);
     written[locale] = { file: fileOf(short), bytes: statSync(file).size, sha256: sha256(file), frames: Number(s.nb_frames) };
     console.log(`✔ ${file}: ${(written[locale].bytes / 1e6).toFixed(1)} MB, ${s.nb_frames} frames`);
   }
@@ -264,7 +313,7 @@ if (!FRAMES && !opt('--out')) {
   const prev = existsSync(MANIFEST) ? JSON.parse(readFileSync(MANIFEST, 'utf8')) : {};
   // a one-language run keeps the other language's entry only if it was rendered from the same film
   const files = { ...(prev.hash === hash ? prev.files : {}), ...written };
-  const manifest = { version: SETTINGS.version, hash, width: SETTINGS.width, height: SETTINGS.height, fps: SETTINGS.fps, duration: DURATION, asOf: shown('zh-TW').asOf, files };
+  const manifest = { version: SETTINGS.version, hash, width: SETTINGS.width, height: SETTINGS.height, fps: SETTINGS.fps, duration: DURATION, endCard: SETTINGS.endCard, asOf: shown('zh-TW').asOf, files };
   writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + '\n');
   const stray = readdirSync(OUT).filter((f) => f.endsWith('.mp4') && !Object.values(files).some((e) => e.file === f));
   if (stray.length) console.warn(`film-export: public/film/ also holds ${stray.join(', ')}, which the manifest does not name`);

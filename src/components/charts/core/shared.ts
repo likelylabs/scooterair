@@ -106,10 +106,12 @@ export function fmt(locale: Locale, v: number, decimals = 0): string {
   }).format(v);
 }
 
-/** 50,000 → "5萬" / "50K": for axis ticks only, never for values. */
+/** 50,000 → 「5 萬」 / "50K": for axis ticks only, never for values. The zh gap before 萬 is the site's
+ *  digit–Han spacing (SPEC-GLOSSARY 7.1, M35's 「28 萬」). */
 export function fmtCompact(locale: Locale, v: number): string {
   if (Math.abs(v) < 10000) return fmt(locale, v);
-  return new Intl.NumberFormat(locale === 'zh-TW' ? 'zh-TW' : 'en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
+  const s = new Intl.NumberFormat(locale === 'zh-TW' ? 'zh-TW' : 'en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
+  return locale === 'zh-TW' ? s.replace(/(\d)(?=[萬億])/, '$1 ') : s;
 }
 
 /**
@@ -287,7 +289,7 @@ export function tip(locale: Locale, label: string, value: string, unit?: string)
   return `${label}${locale === 'zh-TW' ? '：' : ': '}${value}${u}`.replace(/\s+/g, ' ').trim();
 }
 /** The separator between two parts of a readout's label: 「新北市・燃油」 / "New Taipei · petrol". */
-export const tipDot = (locale: Locale) => (locale === 'zh-TW' ? '・' : ' · ');
+export const tipDot = (locale: Locale) => (locale === 'zh-TW' ? '‧' : ' · ');
 
 /** A number with a typographic minus, for values that can be negative. */
 export const fmtSigned = (locale: Locale, v: number, decimals = 0) => (v < 0 ? MINUS : '') + fmt(locale, Math.abs(v), decimals);

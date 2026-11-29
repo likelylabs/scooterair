@@ -77,7 +77,7 @@ export function renderRange(p: RangePlotProps): ChartRender {
   const head = 26;
   // column header for the value on the right: what the bold number is (+ unit)
   const what = anyMid ? (labels.mid ?? '') : `${labels.min}–${labels.max}`;
-  const headText = [what, unit].filter(Boolean).join(' · ');
+  const headText = [what, unit].filter(Boolean).join((locale === 'en' ? ' · ' : '‧'));
   if (headText) o.push(text('c-tick', '100%', 13, headText, 'text-anchor="end"'));
   let y = head;
   const rows: string[] = [];

@@ -25,7 +25,10 @@ interface Props {
 // A word never breaks inside itself and a closing mark never starts a line on its own
 // (「警報器，」 stays whole at 320 px 特大): src/lib/glue.mjs. Applied to text, never inside tags.
 const glue = (html: string) => glueHtml(html);
-const esc = (s: string) => glue(langHtml(s, Astro.props.locale ?? 'zh-TW'));
+// 注音 in a headline (「苯（ㄅㄣˇ）」): the display face is subset and has no zhuyin, so each run
+// inside its full-width brackets is set in the body face, small (.zy in global.css)
+const zhuyin = (html: string) => html.replace(/（([\u3105-\u312F\u02C7\u02CA\u02CB\u02D9]+)）/g, '（<span class="zy">$1</span>）');
+const esc = (s: string) => zhuyin(glue(langHtml(s, Astro.props.locale ?? 'zh-TW')));
 const parts = Astro.props.text.split('|');
 const html = parts
   .map((p, i) => {

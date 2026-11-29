@@ -1,8 +1,16 @@
 ---
 import { absUrl } from '../../lib/abs-url.ts';
 /**
- * Home — one red light in fifteen screens (docs/redesign-brief.md section 3, with amendment
- * 12.2: the masks screen is the tenth; the rail is red to screen 12 and green from 13).
+ * Home — one red light in fifteen screens (docs/redesign-brief.md section 3). The rail is red to
+ * screen 11 and green from 12 (the money, the inspection screen and the next red light).
+ *
+ * The reading order (Update 5, D13): the ladder red light → an hour → a year of days → many years
+ * is unbroken (screens 6 → 7 → 8 → 9), the child comes early (4), and the inspection screen
+ * follows the money (14). The copy keys keep their Update-4 names (src/i18n/pages/home.ts):
+ *   1 s1 · 2 s2 · 3 s3 · 4 s8 · 5 s9 · 6 s4 · 7 s5 · 8 s7 · 9 s6 · 10 s10 · 11 s11 · 12 s13 ·
+ *   13 s14 · 14 s12 · 15 s15
+ * The anchors (#s-N, #s-N-h, #how-N) are the reading positions. Links to /#s-N saved before
+ * Update 5 may open a different screen.
  *
  * Each screen is one <Screen> (lane B): one picture, one headline, at most two sentences, an
  * optional quiet line, the sheet behind 怎麼知道的？ and a next button whose words are the
@@ -14,10 +22,10 @@ import { absUrl } from '../../lib/abs-url.ts';
  *             src/data/estimate.ts; the K sentences and chip names from src/i18n/ui.ts; the
  *             money headlines and rule-chosen money sentences from src/i18n/pages/electric.ts
  *   numbers   the estimate slots (EstimateValue, formatEstimate), the registry
- *             (./home-figures.ts) and the calculator's tables (./money-view.ts). None is typed
- *   rules     screens 13 and 14: lane I's buyHeadline / monthHeadline /
- *             monthLine; the pins of screen 6 and the quiet line of screen 2 ship only while
- *             their registry facts are verified
+ *             (./home-figures.ts) and the one money answer's table (src/lib/money-home.ts,
+ *             drawn by ./money-view.ts). None is typed
+ *   rules     screens 12 and 13: moneyHeadline() and the money answer's verdicts, the same
+ *             calls as /electric/; the pins of screen 9 ship only while their registry facts are verified
  *
  * Without JavaScript every screen shows its picture, its words and its sheet (an open block
  * under it); the money screens show the default case (新北市, a scooter to scrap, 300 km).
@@ -25,7 +33,6 @@ import { absUrl } from '../../lib/abs-url.ts';
 import '@/styles/charts.css';
 import '@/components/pages/home/home.css';
 import Base from '@/layouts/Base.astro';
-import EstimateValue from '@/components/ui/EstimateValue.astro';
 import HowSheet from '@/components/ui/HowSheet.astro';
 import IllustrationTag from '@/components/ui/IllustrationTag.astro';
 import KindChip from '@/components/ui/KindChip.astro';
@@ -33,7 +40,7 @@ import NextButton from '@/components/ui/NextButton.astro';
 import Screen from '@/components/ui/Screen.astro';
 import ScreenRail from '@/components/ui/ScreenRail.astro';
 import Segmented from '@/components/ui/Segmented.astro';
-import ApproachPlan from '@/components/art/ApproachPlan.astro';
+import TurnBoxSide from '@/components/art/TurnBoxSide.astro';
 import BodyFigure from '@/components/art/BodyFigure.astro';
 import BodyPins from '@/components/art/BodyPins.astro';
 import FixButton from '@/components/art/FixButton.astro';
@@ -51,24 +58,23 @@ import SimAbove from '@/components/charts/SimAbove.astro';
 import SimText from '@/components/pages/estimate/SimText.astro';
 import PriceBars from '@/components/charts/PriceBars.astro';
 import WorkingSum from '@/components/charts/WorkingSum.astro';
-import SmellBenzeneBox from '@/components/pages/home/SmellBenzeneBox.astro';
 import SmellSheet from '@/components/pages/home/SmellSheet.astro';
-import { monthlyBarsTitle, renderMonthlyBars } from '@/components/charts/core/monthlyBars';
+import { renderMonthlyBars } from '@/components/charts/core/monthlyBars';
 import { workingHoursPerYear } from '@/components/charts/core/workingSum';
-import { openingData } from '@/components/pages/electric/opening-data';
-import { tableOn, type OpenText } from '@/components/pages/electric/opening-view';
-import { filmLength, homeFigures, verified } from '@/components/pages/home/home-figures';
+import { moneyWords } from '@/components/pages/electric/model';
+import { chartText } from '@/components/charts/strings';
+import { filmLengthWords, homeFigures, verified } from '@/components/pages/home/home-figures';
 import * as V from '@/components/pages/home/money-view';
 import { defaultRedsPerDay, waitPerRed_s, formatEstimate, redsPerDayOptions } from '@/data/estimate';
 import { sim, simChipWhere, simRange, simStamp, smellFiles } from '@/data/simulation';
 import { fact } from '@/data/facts';
 import { asset, href, localeFromParam, localeStaticPaths } from '@/i18n';
-import { homeMoney } from '@/lib/home-money';
+import { homeMoneyData } from '@/lib/money-home';
 import { formatDate } from '@/lib/site-state';
-import electric from '@/i18n/pages/electric';
+import { econData } from '@/data/econ';
 import home from '@/i18n/pages/home';
 import { fill, localize } from '@/i18n/pages/_copy';
-import { chipWhere, how, kSentences, num, redHoursSentence, site, ui } from '@/i18n/ui';
+import { chipWhere, how, kSentences, num, readerText, redHoursSentence, site, ui } from '@/i18n/ui';
 
 export const getStaticPaths = localeStaticPaths;
 const locale = localeFromParam(Astro.params.lang);
@@ -82,67 +88,90 @@ const hl = (s: string) => V.headlineMarks(s, locale);
 const chipSize = zh ? 'md' : 'sm';
 const TOTAL = 15;
 const F = homeFigures(locale);
-const evidence = (n: number) => href(`/evidence/#link-${n}`, locale);
+/** Each sheet's "See the full evidence" goes to the evidence row behind its claim. */
+const evidence = (id: string) => href(`/evidence/#${id}`, locale);
+/** A registry fact's own statement, printed in a sheet after a lead-in (never retyped here). */
+const statement = (id: Parameters<typeof fact>[0]) => readerText(fact(id).statement[locale]);
+/** A registry fact's own caveat, placed by hand right after the line it qualifies (HowSheet then
+ *  does not print it again: block 3 already says it). */
+const caveat = (id: Parameters<typeof fact>[0]) => readerText(fact(id).caveat![locale]);
 
 // ---- screen 1 --------------------------------------------------------------------------------
 const filmHref = href('/90/', locale);
-const filmLabel = fill(t.common.film, { length: filmLength(t.common) });
+const filmLabel = fill(t.common.film, { length: filmLengthWords(locale) });
+// the sheet's "Why the joke" (SPEC-HERO §1.3): the dated policy record, in order, and item 5 by the
+// registry's own figure (ev-share-2025: the same 6.94% as the checked research)
+const POLICY_RECORD = ['policy-2017-goal-2035', 'policy-2019-2035-on-hold', 'policy-2020-tradein-gasoline', 'policy-2022-goal-2040-no-ban'] as const;
+const evShare2025 = { year: /\d{4}/.exec(fact('ev-share-2025').period.en)![0], share: `${fact('ev-share-2025').data.share.value}%` };
 
-// ---- screen 5: the reference level's basis and the emission doubt (statements.json may[7]) ----
+// the deck, one sentence to a unit: a line breaks between its sentences, never inside 「換掉」 (the
+// headline keeps its '|' phrases in English too: "The smell of democracy." is a line of its own)
+const deck = t.s1.body.split(zh ? /(?<=[。？])/ : /(?<=[.?])\s+/).filter(Boolean);
+
+// ---- screen 4 (s8): statement 5's ratio as plain digits (the chip carries 推估) ----------------
+const heightRatio = simRange('sim.height.ratio');
+
+// ---- screen 7 (s5): the reference level's basis and the emission doubt (statements.json may[7]) -
 const stayBasis = { h: sim.benzene.referenceBasis_h, lo: sim.benzene.emissionUncertain.lo, hi: sim.benzene.emissionUncertain.hi };
-// screen 7's sheet: statement 8 with its range as an EstimateValue ({times})
-const [stayA, stayB, stayC] = t.s7.sheet.stayers;
-const [stayB1, stayB2] = stayB.split('{times}');
+// SPEC-FACTS §2 (people-at-junctions): the hours of people who stay, in the sheet only (MERGE-RULINGS M37)
+const datumOf = (id: Parameters<typeof fact>[0], key: string) => (fact(id).data as Record<string, { value: number }>)[key].value;
+const stayHours = {
+  vendor: num(datumOf('street-vendor-hours-2023', 'hoursPerDay'), locale, 1),
+  open: num(datumOf('street-vendor-hours-2023', 'openHours'), locale, 1),
+  police: num(datumOf('police-duty-hours-rule', 'hoursPerDay'), locale, 0),
+  lo: num(datumOf('police-duty-hours-rule', 'swapLowHours'), locale, 0),
+  hi: num(datumOf('police-duty-hours-rule', 'swapHighHours'), locale, 0),
+};
 
-// ---- screen 7: the assumption behind the yearly hours, the same sentence the film's transcript prints
+// ---- screen 8 (s7): the assumption behind the yearly hours, the same sentence the film's transcript prints
 const s7Assume = redHoursSentence(locale, waitPerRed_s.lo, waitPerRed_s.hi);
+// (screen 8 has no signpost since r3b, finding 83: the health row is screen 9's own; home.s7.posts stays
+// the words /questions/one-red-light/ shows, a test holds them equal)
 
-// ---- screen 6: a pin ships only with its verified fact ----------------------------------------
+// ---- screen 9 (s6): a pin ships only with its verified fact -----------------------------------
 const pinFacts = { nose: 'route-irritant-vapour', lungs: 'route-particles-deep-lung', blood: 'route-particles-deep-lung' } as const;
 const pins = (['nose', 'lungs', 'blood'] as const).filter((p) => verified(pinFacts[p]));
-
-// ---- screen 7 --------------------------------------------------------------------------------
-const posts: [any, any, any] = [
-  { when: fill(t.s7.posts.minutes.when, { min: F.peakMinutes }), text: fill(t.s7.posts.minutes.text, { people: F.peakPeople }), kind: 'study', where: chipWhere.taiwan[locale] },
-  { when: fill(t.s7.posts.hours.when, { h: F.walkHours }), text: t.s7.posts.hours.text, kind: 'study', where: chipWhere.abroad[locale] },
-  { when: t.s7.posts.years.when, text: fill(t.s7.posts.years.text, { n: F.studies }), kind: 'study', where: chipWhere.international[locale] },
-];
 
 // ---- screen 10: the four masks, in the order of research/masks/VERIFIED.json → tableRows -------
 const maskOrder = ['cloth', 'surgical', 'carbon', 'n95'] as const;
 
-// ---- screens 13 and 14: the calculator's own tables (lane I) ---------------------------------
-const D = openingData(locale);
+// ---- screens 12 and 13: the one money answer (SPEC-MONEY §4, §6–§13) ---------------------------
+// The page's table is answerTimeline()'s (src/lib/money-home.ts): the /electric/ opening's own
+// cells and periods. The views (money-view.ts) draw it here and again in the browser.
+const D = homeMoneyData(locale);
 // the day the prices were checked: without the year while it is this year's
-const checkedOn = homeMoney(D.built).checkedOn;
+const checkedOn = econData.meta.checkedOn;
 const checkedDate = formatDate(checkedOn, locale, checkedOn.slice(0, 4) !== D.built.slice(0, 4));
-const T = localize(electric, locale).open as unknown as OpenText;
-const H: V.HomeMoneyText = {
-  bodyClass: t.s13.bodyClass,
-  swapOnly: t.s13.swapOnly,
-  bodyKm: t.s14.bodyKm,
-  swapDearer: t.s14.swapDearer,
-  swapCheaper: t.s14.swapCheaper,
-  sheetElectric: t.s13.sheet.electric,
-  sheetPetrol: t.s13.sheet.petrol,
-  sheetList: t.s13.sheet.list,
-  sheetPaid: t.s13.sheet.paid,
-  sheetNone: t.s13.sheet.none,
-  sheetUpTo: t.s13.sheet.upTo,
-  figWho: t.s13.figWho,
+const { sheet: sheet13, ...s13 } = t.s13;
+const { sheet: sheet14, ...s14 } = t.s14;
+const H: V.HomeWords = {
+  s13: s13 as unknown as Record<string, string>,
+  sheet13: sheet13 as unknown as Record<string, string>,
+  s14: s14 as unknown as Record<string, string>,
+  sheet14: sheet14 as unknown as Record<string, string>,
   checked: fill(t.common.checked, { date: checkedDate }),
-  monthHead: t.s14.headline,
+  bars: { gas: chartText.month.gasOf[locale], swap: chartText.month.swapOf[locale] },
 };
-const P: V.HomeMoneyPayload = { D, T, H, calc: href('/electric/', locale) };
-const table = tableOn(D, D.built);
+const MW = moneyWords(locale, econData);
+const P: V.HomeMoneyPayload = { D, W: V.homeWords(MW), H, calc: href('/electric/', locale) };
+const table = V.tableOn(D, D.built);
 const choice: V.HomeChoice = { county: D.defaults.county, scrap: D.defaults.scrap, km: D.defaults.km };
 const calc = V.calcHref(P.calc, choice);
 const countyName = D.counties.find((c) => c.id === choice.county)!.name;
 const price = V.priceBarsProps(P, table, choice);
+const promo = V.promoShort(P, table, choice);
+const moea = V.moeaLine(P, table, choice);
+const moeaFull = V.moeaFull(P, table, choice);
+const dateLine = V.screenDateHtml(P, table, choice, D.built);
+const scrapNote = V.scrapNote(P, table, choice);
+const fiveLine = V.fiveLine(P, table, choice);
+const under = V.monthUnder(P, table, choice);
+const hm = V.hooks(P, table, choice, D.built);
 
 // ---- screen 15 -------------------------------------------------------------------------------
 const pageUrl = absUrl(href('/', locale), Astro.site);
-const lineHref = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(pageUrl)}`;
+// the /act/ pattern: the site's one sentence and the link, ready to send
+const lineHref = `https://line.me/R/share?text=${encodeURIComponent(`${site.sentence[locale]} ${pageUrl}`)}`;
 ---
 
 <Base locale={locale} title={t.meta.title} description={t.meta.description} home share="home">
@@ -151,163 +180,104 @@ const lineHref = `https://social-plugins.line.me/lineit/share?url=${encodeURICom
   <div class="h-home">
     <h1 class="vh">{site.name[locale]}{zh ? '：' : ': '}{site.tagline[locale]}</h1>
 
-    <!-- 1 · 紅燈亮了 ====================================================================== -->
-    <Screen locale={locale} n={1} total={TOTAL} chapter={t.s1.chapter} headline={hl(t.s1.headline)} body={fill(t.s1.body, { s: F.red })} illustration next={{ label: t.s1.next }}>
-      <HeroStreet slot="picture" locale={locale} />
-      <Fragment slot="chips">
-        <KindChip size={chipSize} locale={locale} of={fact('iot-pedestrian-wait')} where="" />
-        <KindChip size={chipSize} locale={locale} kind="estimate" />
-      </Fragment>
+    <!-- 1 · 我們吸進了什麼 (s1) ========================================================= -->
+    {/* SPEC-HERO §1: the tone-setting opener. The picture is the same street plus a joke perfume
+        billboard, with its own tag (the billboard is a joke, the exhaust is real). No chip on the
+        screen: under a joke headline a kind chip would make the joke look official, so the chip
+        belongs to the sourced sheet (its first block carries the Official chip). */}
+    <Screen locale={locale} n={1} total={TOTAL} chapter={t.s1.chapter} headline={t.s1.headline} next={{ label: t.s1.next }} class="screen--hero">
+      <Fragment slot="body">{deck.map((s, i) => <Fragment><span class="h-sentence">{s}</span>{i < deck.length - 1 ? sp : ''}</Fragment>)}</Fragment>
+      <div slot="picture" class="h-pic">
+        <HeroStreet locale={locale} billboard />
+        <IllustrationTag locale={locale} text={t.s1.caption} />
+      </div>
       <a slot="actions" class="h-act h-act--film" href={filmHref}>
         <svg class="h-act__play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"></path></svg>
         <span>{filmLabel}</span>
       </a>
-      <HowSheet slot="sheet" id="how-1" locale={locale} kind="official" title={fill(t.s1.sheet.title, { s: F.red, n: F.drawn })} facts="iot-pedestrian-wait" primary={{ href: evidence(2) }} secondary={{ href: href('/estimate/#count', locale), label: t.s1.sheet.count }}>
+      <HowSheet slot="sheet" id="how-1" locale={locale} kind="official" title={fill(t.s1.sheet.title, { s: F.red, n: F.drawn })} facts={['iot-pedestrian-wait', ...POLICY_RECORD, 'ev-share-2025']} primary={{ href: evidence('answer-scooters-per-red-light') }} secondary={{ href: href('/estimate/#count', locale), label: t.s1.sheet.count }}>
         <p slot="block1">{t.s1.sheet.who}</p>
-        <p slot="block2">{fill(t.s1.sheet.what, { s: F.red, lo: F.wait.lo, hi: F.wait.hi })}</p>
-        <p slot="block3">{fill(t.s1.sheet.care, { n: F.drawn, name: F.dozen.name[locale], clo: F.dozen.count.lo, chi: F.dozen.count.hi })}</p>
+        <Fragment slot="block2">
+          <p>{fill(t.s1.sheet.street, { s: F.red })}</p>
+          <p>{fill(t.s1.sheet.what, { s: F.red, lo: F.wait.lo, hi: F.wait.hi })}</p>
+        </Fragment>
+        <Fragment slot="block3">
+          <p>{fill(t.s1.sheet.care, { n: F.drawn, name: locale === 'en' ? F.dozen.name.en.replace(/^\p{Lu}/u, (c) => c.toLowerCase()) : F.dozen.name[locale], clo: F.dozen.count.lo, chi: F.dozen.count.hi })}</p>
+          <p>{t.s1.sheet.estimate}</p>
+        </Fragment>
+        {/* "Why the joke": the dated record, each item with what it is not and a link to its entry (and sources) on /evidence/, then one line of ours */}
+        <section class="h-why" aria-labelledby="how-1-why" data-fact={[...POLICY_RECORD, 'ev-share-2025'].join(' ')}>
+          <h4 class="how__h h-why__h" id="how-1-why">{t.s1.sheet.why.title}</h4>
+          <p>{t.s1.sheet.why.lead}</p>
+          <ul class="h-why__list">
+            {POLICY_RECORD.map((id) => (
+              <li>{statement(id)}{sp}<span class="h-why__care">{caveat(id)}</span>{sp}<a class="h-why__src" href={evidence(id)}>{t.s1.sheet.why.source}</a></li>
+            ))}
+            <li>{fill(t.s1.sheet.why.share, evShare2025)}{sp}<a class="h-why__src" href={evidence('ev-share-2025')}>{t.s1.sheet.why.source}</a></li>
+          </ul>
+          <p class="h-why__close">{t.s1.sheet.why.close}</p>
+        </section>
       </HowSheet>
     </Screen>
 
-    <!-- 2 · 排出什麼 ====================================================================== -->
+    <!-- 2 · 排出什麼 (s2) =============================================================== -->
     <Screen locale={locale} n={2} total={TOTAL} chapter={t.s2.chapter} headline={hl(t.s2.headline)} quiet={t.s2.quiet} next={{ label: t.s2.next }}>
-      <div slot="body" class="h-lines">{t.s2.body.map((line, i) => <p>{i === 0 ? <a class="h-inlink" href={href('/questions/smell/', locale)}>{line}</a> : line}</p>)}</div>
+      <div slot="body" class="h-lines">{t.s2.body.map((line) => <p>{line}</p>)}</div>
       <div slot="picture" class="h-pic">
         <div class="h-crop" style="--crop:0"><TailpipeMarks locale={locale} /></div>
         <IllustrationTag locale={locale} />
       </div>
       <KindChip slot="chips" size={chipSize} locale={locale} kind="estimate" fact="smell-comes-with-benzene" />
-      <HowSheet slot="sheet" id="how-2" locale={locale} kind="estimate" anchor="smell" stamp={simStamp[locale]} title={t.s2.sheet.title} facts={['smell-comes-with-benzene', 'smell-what-is-in-it', 'smell-not-unburnt-petrol', 'smell-older-engines', 'iarc-group1-three', 'iarc-gasoline-exhaust-2b']}>
+      <HowSheet slot="sheet" id="how-2" locale={locale} kind="estimate" anchor="smell" stamp={simStamp[locale]} title={t.s2.sheet.title} facts={['smell-comes-with-benzene', 'smell-what-is-in-it', 'smell-not-unburnt-petrol', 'smell-older-engines']}>
         <p slot="block1">{t.s2.sheet.measured}</p>
         <Fragment slot="block2">
+          <p>{t.s2.sheet.benzene}</p>
           <p>{t.s2.sheet.smell}</p>
           <p>{t.s2.sheet.list}</p>
         </Fragment>
         <Fragment slot="block3">
-          <p>{t.s2.sheet.hazard}</p>
           <p><a href={href('/questions/smell/', locale)}>{t.s2.sheet.smellLink}</a></p>
           <p><a href={asset(smellFiles.method)}>{t.s2.sheet.method}</a></p>
-          <p><a href={evidence(1)}>{how.fullEvidence[locale]}</a></p>
+          <p><a href={evidence('smell-comes-with-benzene')}>{how.fullEvidence[locale]}</a></p>
         </Fragment>
       </HowSheet>
     </Screen>
 
-    <!-- 3 · 排在哪裡 ====================================================================== -->
+    <!-- 3 · 排在哪裡 (s3) =============================================================== -->
     <Screen locale={locale} n={3} total={TOTAL} chapter={t.s3.chapter} headline={hl(t.s3.headline)} body={fill(t.s3.body, { h: F.tailpipeCm, gap: F.gapCm })} illustration next={{ label: t.s3.next }}>
-      <ApproachPlan slot="picture" locale={locale} />
+      <TurnBoxSide slot="picture" locale={locale} />
       <Fragment slot="chips">
         <KindChip size={chipSize} locale={locale} of={fact('marking-rules-turn-box')} where="" />
         <KindChip size={chipSize} locale={locale} of={fact('iot-exhaust-height-assumption')} where="" />
       </Fragment>
-      <HowSheet slot="sheet" id="how-3" locale={locale} kind="official" title={fill(t.s3.sheet.title, { gap: F.gapCm })} facts={['marking-rules-turn-box', 'iot-exhaust-height-assumption', 'idling-regulation']} primary={{ href: evidence(2) }}>
+      <HowSheet slot="sheet" id="how-3" locale={locale} kind="official" title={fill(t.s3.sheet.title, { gap: F.gapCm })} facts={['marking-rules-turn-box', 'iot-exhaust-height-assumption', 'idling-regulation']} primary={{ href: evidence('iot-exhaust-height-assumption') }}>
         <p slot="block1">{t.s3.sheet.who}</p>
         <p slot="block2">{fill(t.s3.sheet.what, { h: F.tailpipeCm, gap: F.gapCm })}</p>
         <p slot="block3">{fill(t.s3.sheet.care, { gap: F.gapCm, min: F.idleMinutes })}</p>
       </HowSheet>
     </Screen>
 
-    <!-- 4 · 聞得到時 ====================================================================== -->
-    <Screen locale={locale} n={4} total={TOTAL} chapter={t.s4.chapter} headline={hl(t.s4.headline)} body={t.s4.body} quiet={t.s4.quiet} next={{ label: t.s4.next }} class="h-s4">
-      <SmellBenzeneBox slot="box" locale={locale} sheet="how-4" />
-      <div slot="picture" class="h-pic">
-        <KerbScene locale={locale} scenario="dozen" tight />
-        <IllustrationTag locale={locale} />
-      </div>
-      <KindChip slot="chips" size={chipSize} locale={locale} kind="estimate" where={simChipWhere[locale]} fact="smell-benzene-just-smellable" />
-      <SmellSheet slot="sheet" locale={locale} id="how-4" />
-    </Screen>
-
-    <!-- 5 · 待一小時 ====================================================================== -->
-    <Screen locale={locale} n={5} total={TOTAL} chapter={t.s5.chapter} headline={hl(t.s5.headline)} quiet={t.s5.quiet} next={{ label: t.s5.next }} class="h-s5">
-      <div slot="picture" class="h-pic">
-        <KerbScene locale={locale} scenario="dozen" figure="guard" legend={false} tight />
-        <IllustrationTag locale={locale} />
-      </div>
-      <SimText slot="body" locale={locale} text={t.s5.body} slots={{ times: 'sim.benzene.stay1hTimes' }} sheet="how-5" />
-      {/* what the reference level is: after the words, so the screen opens on its picture and headline */}
-      <p class="h-caption">{fill(t.s5.caption, stayBasis)}</p>
-      <KindChip slot="chips" size={chipSize} locale={locale} kind="estimate" where={simChipWhere[locale]} fact="sim-benzene-stayers-1h" />
-      <HowSheet slot="sheet" id="how-5" locale={locale} kind="estimate" computed anchor="simulation" stamp={simStamp[locale]} title={t.s5.sheet.title} facts={['sim-benzene-stayers-1h', 'smell-one-red', 'smell-yardsticks-not-used', 'smell-older-engines']} primary={{ href: href('/evidence/#smell-chemicals', locale) }} secondary={{ href: href('/estimate/#smell-hour', locale), label: t.s5.sheet.tableLink }}>
-        <p slot="block1">{t.s5.sheet.how}</p>
-        <Fragment slot="block2">
-          <p>{t.s5.sheet.stay}</p>
-          <SimText locale={locale} text={fill(t.s5.sheet.stayCare, stayBasis)} slots={{ times: 'sim.benzene.stay1hTimes' }} />
-          <SimAbove locale={locale} only="benzene" />
-          <p>{t.s5.sheet.oneRed}</p>
-          <p>{t.s5.sheet.others}</p>
-        </Fragment>
-        <Fragment slot="block3">
-          <p>{t.s5.sheet.care}</p>
-          <p><a href={href('/estimate/#smell-hour', locale)}>{t.s5.sheet.tableLink}</a></p>
-          <p><a href={asset(smellFiles.method)}>{t.s2.sheet.method}</a></p>
-          <p><a href={href('/evidence/#smell-chemicals', locale)}>{how.fullEvidence[locale]}</a></p>
-        </Fragment>
-      </HowSheet>
-    </Screen>
-
-    <!-- 6 · 吸進去以後 ==================================================================== -->
-    <Screen locale={locale} n={6} total={TOTAL} chapter={t.s6.chapter} headline={hl(t.s6.headline)} body={fill(t.s6.body, { n: F.studies })} quiet={kSentences.K5[locale]} next={{ label: t.s6.next }} class="h-s6">
-      <div slot="picture" class="h-pic">
-        <BodyFigure locale={locale} pins={[...pins]} />
-        <IllustrationTag locale={locale} kind="body" />
-        <div class="h-pic__ctl h-pins" aria-live="polite">
-          {pins.length > 0 && <p class="h-pins__hint" data-js-only>{t.s6.hint}</p>}
-          <BodyPins locale={locale} items={pins.map((pin) => ({ pin, text: t.s6.pins[pin] }))} />
-        </div>
-      </div>
-      <KindChip size={chipSize} slot="chips" locale={locale} kind="study" where={chipWhere.longTermAllTraffic[locale]} fact="hei-sr23-trap-associations" />
-      <HowSheet slot="sheet" id="how-6" locale={locale} kind="study" where={chipWhere.international[locale]} facts={[...new Set(['hei-sr23-trap-associations', ...pins.map((p) => pinFacts[p]), 'iarc-group1-three', 'iarc-gasoline-exhaust-2b'] as const)]} primary={{ href: evidence(5) }}>
-        <p slot="block1">{fill(t.s6.sheet.who, { n: F.studies })}</p>
-        <p slot="block2">{t.s6.sheet.what}</p>
-        <Fragment slot="block3">
-          <p>{t.s6.sheet.care}</p>
-          {pins.length > 0 && <p>{t.s6.sheet.routes}</p>}
-          {pins.length > 0 && <p>{t.s6.sheet.routesNote}</p>}
-          <p>{t.s6.sheet.hazard}</p>
-        </Fragment>
-      </HowSheet>
-    </Screen>
-
-    <!-- 7 · 天天等 ======================================================================== -->
-    <Screen locale={locale} n={7} total={TOTAL} chapter={t.s7.chapter} headline={hl(t.s7.headline)} quiet={t.s7.quiet} next={{ label: t.s7.next }}>
-      <div slot="picture" class="h-pic">
-        <RoadOfTime locale={locale} posts={posts} />
-        <div class="h-pic__ctl"><Segmented name="reds" legend={t.s7.stepper} hideLegend value={String(defaultRedsPerDay)} options={redsPerDayOptions.map((n) => ({ value: String(n), label: fill(t.s7.stepperOption, { n }) }))} /></div>
-      </div>
-      <p slot="body">{redsPerDayOptions.map((n) => <span data-when-reds={String(n)} data-say>{t.s7.body[n]}</span>)}{sp}<span>{s7Assume}</span></p>
-      <KindChip size={chipSize} slot="chips" locale={locale} kind="derived" />
-      <HowSheet slot="sheet" id="how-7" locale={locale} kind="study" heads={t.s7.sheet.heads as [string, string, string]} facts={['lung2025-peaks-hrv', 'mccreanor2007-london-walk', 'hei-sr23-trap-associations', 'sim-benzene-stayers-1h']} primary={{ href: evidence(5) }}>
-        <ul slot="block1">
-          <li>{fill(t.s7.sheet.minutes, { min: F.peakMinutes, people: F.peakPeople })}</li>
-          <li>{fill(t.s7.sheet.hours, { h: F.walkHours, people: F.walkPeople })}</li>
-          <li>{fill(t.s7.sheet.years, { n: F.studies })}</li>
-        </ul>
-        <WorkingSum slot="block2" locale={locale} {...workingHoursPerYear(defaultRedsPerDay, locale)} />
-        <Fragment slot="block3">
-          <p>{t.s7.sheet.workers}</p>
-          <p>{stayA}</p>
-          <p>{stayB1}<EstimateValue locale={locale} slotId="sim.benzene.stay1hTimes" value={simRange('sim.benzene.stay1hTimes')} anchor="simulation" />{stayB2}</p>
-          <p>{stayC}</p>
-        </Fragment>
-      </HowSheet>
-    </Screen>
-
-    <!-- 8 · 誰最近 ======================================================================== -->
-    <Screen locale={locale} n={8} total={TOTAL} chapter={t.s8.chapter} headline={hl(t.s8.headline)} body={fill(t.s8.body, { lo: F.child.lo, hi: F.child.hi })} quiet={t.s8.quiet} illustration next={{ label: t.s8.next }}>
+    <!-- 4 · 誰最低 (s8) ================================================================= -->
+    <Screen locale={locale} n={4} total={TOTAL} chapter={t.s8.chapter} headline={hl(t.s8.headline)} body={fill(t.s8.body, { lo: F.child.lo, hi: F.child.hi })} quiet={fill(t.s8.quiet, { lo: heightRatio.lo, hi: heightRatio.hi })} illustration next={{ label: t.s8.next }}>
       <HeightsScene slot="picture" locale={locale} />
       <KindChip size={chipSize} slot="chips" locale={locale} of={fact('child-air-per-kg')} />
-      <HowSheet slot="sheet" id="how-8" locale={locale} kind="study" where={chipWhere.international[locale]} facts={['child-air-per-kg', 'sim-pushchair-height']} primary={{ href: evidence(6) }} secondary={{ href: href('/estimate/#simulation', locale), label: how.fullMethod[locale] }}>
+      <HowSheet slot="sheet" id="how-4" locale={locale} kind="study" where={chipWhere.international[locale]} facts={['child-air-per-kg', 'sim-pushchair-height', 'guo2019-lung-function']} caveats={['guo2019-lung-function']} primary={{ href: evidence('child-breathing-per-bodyweight') }} secondary={{ href: href('/estimate/#simulation', locale), label: how.fullMethod[locale] }}>
         <p slot="block1">{t.s8.sheet.who}</p>
         <p slot="block2">{fill(t.s8.sheet.what, { lo: F.child.lo, hi: F.child.hi })}</p>
-        <p slot="block3">{t.s8.sheet.care}</p>
+        <Fragment slot="block3">
+          <p>{t.s8.sheet.care}</p>
+          {/* the estimate's not-in-every-wind carry, right under the estimate, before the Taiwan study */}
+          <p class="how__caveat">{caveat('sim-pushchair-height')}</p>
+          <p>{t.s8.sheet.taiwanLead}{sp}{statement('guo2019-lung-function')} <a href={evidence('guo2019-lung-function')}>{t.s8.sheet.taiwanLink}</a></p>
+        </Fragment>
       </HowSheet>
     </Screen>
 
-    <!-- 9 · 騎士也在裡面 ================================================================== -->
-    <Screen locale={locale} n={9} total={TOTAL} chapter={t.s9.chapter} headline={hl(t.s9.headline)} body={t.s9.body} quiet={t.s9.quiet} illustration next={{ label: t.s9.next }}>
+    <!-- 5 · 騎士也在裡面 (s9) =========================================================== -->
+    <Screen locale={locale} n={5} total={TOTAL} chapter={t.s9.chapter} headline={hl(t.s9.headline)} body={t.s9.body} quiet={t.s9.quiet} illustration next={{ label: t.s9.next }}>
       <RiderScene slot="picture" locale={locale} />
       <KindChip size={chipSize} slot="chips" locale={locale} of={fact('commute-scooter-vs-subway-chuang2020')} />
-      <HowSheet slot="sheet" id="how-9" locale={locale} kind="measured" where={chipWhere.taiwan[locale]} facts="commute-scooter-vs-subway-chuang2020" primary={{ href: evidence(6) }}>
+      <HowSheet slot="sheet" id="how-5" locale={locale} kind="measured" where={chipWhere.taiwan[locale]} facts="commute-scooter-vs-subway-chuang2020" primary={{ href: evidence('commute-scooter-vs-subway-chuang2020') }}>
         <p slot="block1">{t.s9.sheet.who}</p>
         <Fragment slot="block2">
           <p>{t.s9.sheet.what}</p>
@@ -319,7 +289,100 @@ const lineHref = `https://social-plugins.line.me/lineit/share?url=${encodeURICom
       </HowSheet>
     </Screen>
 
-    <!-- 10 · 口罩擋得住嗎 ================================================================= -->
+    <!-- 6 · 聞得到多久 (s4) ============================================================= -->
+    <Screen locale={locale} n={6} total={TOTAL} chapter={t.s4.chapter} headline={hl(t.s4.headline)} body={t.s4.body} quiet={t.s4.quiet} next={{ label: t.s4.next }} class="h-s4">
+      <div slot="picture" class="h-pic">
+        <KerbScene locale={locale} scenario="dozen" tight />
+        <IllustrationTag locale={locale} />
+      </div>
+      <p class="h-caption">{t.s4.caption}</p>
+      <KindChip slot="chips" size={chipSize} locale={locale} kind="estimate" where={simChipWhere[locale]} fact="smell-benzene-seconds" />
+      <SmellSheet slot="sheet" locale={locale} id="how-6" />
+    </Screen>
+
+    <!-- 7 · 待一小時 (s5) =============================================================== -->
+    <Screen locale={locale} n={7} total={TOTAL} chapter={t.s5.chapter} headline={hl(t.s5.headline)} quiet={t.s5.quiet} next={{ label: t.s5.next }} class="h-s5">
+      <div slot="picture" class="h-pic">
+        <div class="h-crop" style="--crop:6"><KerbScene locale={locale} scenario="dozen" figure="guard" legend={false} frame="close" /></div>
+        <IllustrationTag locale={locale} />
+      </div>
+      <SimText slot="body" locale={locale} text={t.s5.body} slots={{ times: 'sim.benzene.stay1hTimes' }} sheet="how-7" />
+      {/* what the reference level is, with every carry, after the quiet line */}
+      <p class="h-caption">{fill(t.s5.caption, stayBasis)}</p>
+      <KindChip slot="chips" size={chipSize} locale={locale} kind="estimate" where={simChipWhere[locale]} fact="sim-benzene-stayers-1h" />
+      <HowSheet slot="sheet" id="how-7" locale={locale} kind="estimate" computed anchor="simulation" stamp={simStamp[locale]} title={t.s5.sheet.title} facts={['sim-benzene-stayers-1h', 'smell-one-red', 'smell-yardsticks-not-used', 'smell-older-engines', 'street-vendor-hours-2023', 'police-duty-hours-rule']} secondary={{ href: href('/estimate/#smell-hour', locale), label: t.s5.sheet.tableLink }}>
+        <p slot="block1">{t.s5.sheet.how}</p>
+        <Fragment slot="block2">
+          <p>{t.s5.sheet.stay}</p>
+          <p>{fill(t.s5.sheet.hours, stayHours)}</p>
+          <SimText locale={locale} text={fill(t.s5.sheet.stayCare, stayBasis)} slots={{ times: 'sim.benzene.stay1hTimes' }} />
+          <SimAbove locale={locale} only="benzene" />
+          <p>{t.s5.sheet.oneRed}</p>
+          <p>{t.s5.sheet.others}</p>
+        </Fragment>
+        <Fragment slot="block3">
+          <p>{t.s5.sheet.care}</p>
+          <p><a href={href('/estimate/#smell-hour', locale)}>{t.s5.sheet.tableLink}</a></p>
+          <p><a href={asset(smellFiles.method)}>{t.s2.sheet.method}</a></p>
+          <p><a href={evidence('smell-chemicals')}>{how.fullEvidence[locale]}</a></p>
+        </Fragment>
+      </HowSheet>
+    </Screen>
+
+    <!-- 8 · 天天等 (s7) ================================================================= -->
+    <Screen locale={locale} n={8} total={TOTAL} chapter={t.s7.chapter} headline={hl(t.s7.headline)} next={{ label: t.s7.next }}>
+      <div slot="picture" class="h-pic">
+        {/* the calendar pages, no road and no signpost: the health row is screen 9's own (r3b finding 83) */}
+        <RoadOfTime locale={locale} posts={[]} />
+        <div class="h-pic__ctl"><Segmented name="reds" legend={t.s7.stepper} hideLegend value={String(defaultRedsPerDay)} options={redsPerDayOptions.map((n) => ({ value: String(n), label: fill(t.s7.stepperOption, { n }) }))} /></div>
+      </div>
+      <p slot="body">{redsPerDayOptions.map((n) => <span data-when-reds={String(n)} data-say>{t.s7.body[n]}</span>)}{sp}<span>{s7Assume}</span></p>
+      <KindChip size={chipSize} slot="chips" locale={locale} kind="derived" />
+      <HowSheet slot="sheet" id="how-8" locale={locale} kind="study" heads={[t.s7.sheet.heads[0], t.s7.sheet.heads[1], how.heads.study[2][locale]]} facts={['hei-sr23-trap-associations', 'sim-benzene-stayers-1h']} primary={{ href: evidence('hei-sr23-trap-associations') }}>
+        <p slot="block1">{fill(t.s7.sheet.years, { n: F.studies })}</p>
+        <Fragment slot="block2">
+          <WorkingSum locale={locale} {...workingHoursPerYear(defaultRedsPerDay, locale)} />
+          <p>{t.s7.sheet.only}</p>
+        </Fragment>
+        <Fragment slot="block3">
+          <p>{t.s7.sheet.workers}</p>
+          <p><a href="#how-7">{t.s7.sheet.stayLink}</a></p>
+          <p class="how__caveat">{t.s7.sheet.stayRef}{sp}{caveat('sim-benzene-stayers-1h')}</p>
+        </Fragment>
+      </HowSheet>
+    </Screen>
+
+    <!-- 9 · 很多年以後 (s6) ============================================================= -->
+    <Screen locale={locale} n={9} total={TOTAL} chapter={t.s6.chapter} headline={hl(t.s6.headline)} body={fill(t.s6.body, { n: F.studies })} quiet={kSentences.K5[locale]} next={{ label: t.s6.next }} class="h-s6">
+      {/* SPEC-HOME B9 fallback (the screen is over 850 px on a phone): the picture keeps its three
+          drawn names; the three sentences are in the sheet's routes block */}
+      <div slot="picture" class="h-pic">
+        <BodyFigure locale={locale} pins={[...pins]} />
+        <IllustrationTag locale={locale} kind="body" />
+      </div>
+      <KindChip size={chipSize} slot="chips" locale={locale} kind="study" where={chipWhere.longTermAllTraffic[locale]} fact="hei-sr23-trap-associations" />
+      <HowSheet slot="sheet" id="how-9" locale={locale} kind="study" where={chipWhere.international[locale]} facts={[...new Set(['hei-sr23-trap-associations', ...pins.map((p) => pinFacts[p]), 'iarc-group1-three', 'iarc-gasoline-exhaust-2b', 'hei-sr23-traffic-markers'] as const)]} primary={{ href: evidence('hei-sr23-trap-associations') }}>
+        <p slot="block1">{fill(t.s6.sheet.who, { n: F.studies })}</p>
+        <p slot="block2">{t.s6.sheet.what}</p>
+        <Fragment slot="block3">
+          <p>{t.s6.sheet.care} <a href={evidence('hei-sr23-traffic-markers')}>{t.s6.sheet.markersLink}</a></p>
+          {pins.length > 0 && <p>{t.s6.sheet.routes}</p>}
+          {pins.length > 0 && <BodyPins locale={locale} items={pins.map((pin) => ({ pin, text: t.s6.pins[pin] }))} />}
+          {pins.length > 0 && <p>{t.s6.sheet.routesNote}</p>}
+        </Fragment>
+      </HowSheet>
+      {/* D6 and merge ruling M24: the signed hazard-labels sentence, verbatim, in a card of its own with
+          its foot line, in a band of its own right after this screen (not in the sheet, never twice in
+          one view). Screen 9's next button sits under it. Nothing in the band, on this screen or in its
+          sheet names a smell (site check 28); site check 9 caps the band's height. */}
+      <div slot="band" class="h-hazard">
+        <KindChip size="sm" locale={locale} of={fact('iarc-group1-three')} />
+        <p class="h-hazard__text">{t.s6.hazard}</p>
+        <p class="h-hazard__caveat">{t.s6.hazardFoot}</p>
+      </div>
+    </Screen>
+
+    <!-- 10 · 口罩擋得住嗎 (s10) ========================================================= -->
     <Screen locale={locale} n={10} total={TOTAL} chapter={t.s10.chapter} headline={hl(t.s10.headline)} body={t.s10.body} quiet={t.s10.quiet} next={{ label: t.s10.next }}>
       <div slot="picture" class="h-pic">
         <MaskScene locale={locale} />
@@ -330,7 +393,7 @@ const lineHref = `https://social-plugins.line.me/lineit/share?url=${encodeURICom
         <KindChip size={chipSize} locale={locale} of={fact('mask-niosh-no-gas')} where="" />
         <KindChip size={chipSize} locale={locale} of={fact('mask-asworn-vandersande')} where="" />
       </Fragment>
-      <HowSheet slot="sheet" id="how-10" locale={locale} kind="official" where={chipWhere.abroad[locale]} heads={t.s10.sheet.heads as [string, string, string]} facts={['mask-niosh-no-gas', 'mask-asworn-vandersande', 'mask-ultrafine-su', 'mask-cloth-rengasamy', 'mask-fit-cherrie', 'mask-carbon-breakthrough', 'mask-carbon-mol-2005', 'mask-ilosh-taiwan', 'mask-respirator-benefit-langrish']} primary={{ href: href('/questions/mask/', locale), label: t.s10.sheet.more }}>
+      <HowSheet slot="sheet" id="how-10" locale={locale} kind="official" where={chipWhere.abroad[locale]} heads={[t.s10.sheet.heads[0], t.s10.sheet.heads[1], how.heads.official[2][locale]]} facts={['mask-niosh-no-gas', 'mask-asworn-vandersande', 'mask-ultrafine-su', 'mask-cloth-rengasamy', 'mask-fit-cherrie', 'mask-carbon-breakthrough', 'mask-carbon-mol-2005', 'mask-ilosh-taiwan', 'mask-respirator-benefit-langrish']} primary={{ href: href('/questions/mask/', locale), label: t.s10.sheet.more }} secondary={{ href: evidence('mask-niosh-no-gas'), label: how.fullEvidence[locale] }}>
         <p slot="block1">{t.s10.sheet.who}</p>
         <Fragment slot="block2">
           <table class="h-masktable">
@@ -358,13 +421,13 @@ const lineHref = `https://social-plugins.line.me/lineit/share?url=${encodeURICom
       </HowSheet>
     </Screen>
 
-    <!-- 11 · 換掉 ========================================================================= -->
+    <!-- 11 · 換電動 (s11) =============================================================== -->
     <Screen locale={locale} n={11} total={TOTAL} chapter={t.s11.chapter} headline={hl(t.s11.headline)} body={t.s11.body} next={{ label: t.s11.next }}>
       <div slot="picture" class="h-pic">
-        <SwapScene locale={locale} />
+        <SwapScene locale={locale} start={0} />
         <IllustrationTag locale={locale} />
         <div class="h-pic__ctl">
-          <SwapControl locale={locale} />
+          <SwapControl locale={locale} value={0} />
           <div class="h-swapnote">
             <span class="h-swapnote__n" data-swap-all><span data-swap-when="part" hidden>{t.s11.chipBefore}<b data-swap-out="pct">100</b>{t.s11.chipAfter}</span><span data-swap-when="all" set:html={V.phrasedHtml(t.s11.chipAll)} /></span>
             <KindChip locale={locale} kind="derived" size="sm" />
@@ -372,39 +435,22 @@ const lineHref = `https://social-plugins.line.me/lineit/share?url=${encodeURICom
           </div>
         </div>
       </div>
-      <HowSheet slot="sheet" id="how-11" locale={locale} kind="derived" facts={verified('liou-wu-2021-electric-scooter-benefit') ? 'liou-wu-2021-electric-scooter-benefit' : undefined} primary={{ href: evidence(7) }} secondary={{ href: calc, label: how.myTerms[locale] }}>
-        <p slot="block1">{fill(t.s11.sheet.used, { total: 10 })}</p>
+      <HowSheet slot="sheet" id="how-11" locale={locale} kind="derived" facts={['fleet-fuel-mix-may-2026', 'ev-vs-gasoline-ef-hsieh2018']} caveats={['fleet-fuel-mix-may-2026', 'ev-vs-gasoline-ef-hsieh2018']} primary={{ href: evidence('link-7') }} secondary={{ href: calc, label: how.myTerms[locale] }}>
+        <Fragment slot="block1">
+          {/* the fleet line and its chip moved here together from the screen (merge ruling M2) */}
+          <p>{fill(t.s11.sheet.fleet, F.fleet)} <KindChip size="sm" locale={locale} of={fact('fleet-fuel-mix-may-2026')} where={chipWhere.taiwan[locale]} /></p>
+          <p>{fill(t.s11.sheet.used, { total: 10 })}</p>
+        </Fragment>
         <p slot="block2">{t.s11.sheet.how}</p>
         <Fragment slot="block3">
           <p>{t.s11.sheet.care}</p>
-          {verified('liou-wu-2021-electric-scooter-benefit') && <p>{fill(t.s11.sheet.national, F.national)} <KindChip locale={locale} of={fact('liou-wu-2021-electric-scooter-benefit')} size="sm" /></p>}
+          <p>{t.s11.sheet.powerLead}{sp}{statement('ev-vs-gasoline-ef-hsieh2018')}</p>
         </Fragment>
       </HowSheet>
     </Screen>
 
-    <!-- 12 · 還沒要換車 =================================================================== -->
-    <Screen locale={locale} n={12} total={TOTAL} chapter={t.s12.chapter} headline={hl(t.s12.headline)} body={t.s12.body} next={{ label: t.s12.next }}>
-      <div slot="picture" class="h-pic">
-        <TenScooters locale={locale} />
-        <IllustrationTag locale={locale} />
-        <div class="h-pic__ctl"><FixButton locale={locale} /></div>
-      </div>
-      <Fragment slot="chips">
-        <KindChip size={chipSize} locale={locale} of={fact('inspection-top-tenth-co-share')} />
-        <span class="h-chipnote h-chipnote--one">{fill(t.s12.shareLabel, { share: formatEstimate('inspect.top10share', locale).text.replace(/ (?=\d|%)/g, '\u00a0') })}</span>
-      </Fragment>
-      <HowSheet slot="sheet" id="how-12" locale={locale} kind="derived" facts="inspection-top-tenth-co-share" primary={{ href: evidence(1) }} secondary={{ href: href('/act/#ride', locale), label: t.s12.sheet.ride }}>
-        <Fragment slot="block1">
-          <p>{fill(t.s12.sheet.used, { readings: F.readings })}</p>
-          <p><a href={href('/estimate/#recipe', locale)}>{how.fullMethod[locale]}</a></p>
-        </Fragment>
-        <p slot="block2">{fill(t.s12.sheet.how, { share: formatEstimate('inspect.top10share', locale).text })}</p>
-        <p slot="block3">{t.s12.sheet.care}</p>
-      </HowSheet>
-    </Screen>
-
-    <!-- 13 · 買的那天 ===================================================================== -->
-    <Screen locale={locale} n={13} total={TOTAL} phase="green" chapter={t.s13.chapter} headline={hl(V.buyHead(P, table, choice))} next={{ label: t.s13.next }}>
+    <!-- 12 · the price after subsidies (s13), SPEC-MONEY §7 ===================================== -->
+    <Screen locale={locale} n={12} total={TOTAL} phase="green" headlineFirst chapter={t.s13.chapter} headline={hl(V.priceHead(P, table, choice))} next={{ label: t.s13.next }}>
       <div slot="above" class="h-pick">
         <div class="h-pick__county" data-js-only>
           <label class="h-pick__label" for="hm-county">{t.s13.county}</label>
@@ -415,83 +461,147 @@ const lineHref = `https://social-plugins.line.me/lineit/share?url=${encodeURICom
         <div data-js-only>
           <Segmented name="scrap" legend={t.s13.scrap} hideLegend value={choice.scrap} options={[{ value: 'yes', label: t.s13.scrapYes, sub: t.s13.scrapYesSub }, { value: 'no', label: t.s13.scrapNo, sub: t.s13.scrapNoSub }]} />
         </div>
-        <p class="h-pick__fixed">{fill(t.s13.fixed, { county: countyName, scrap: choice.scrap === 'yes' ? T.caseScrapYes : T.caseScrapNo })}</p>
+        <p class="h-pick__fixed">{fill(t.s13.fixed, { county: countyName, scrap: choice.scrap === 'yes' ? MW.T.caseScrapYes : MW.T.caseScrapNo })}</p>
+      </div>
+      <div slot="box" class="h-figbox" data-hm-box {...hm}>
+        <p class="h-stale" data-hm-stale hidden>{t.common.stale} <a href={href('/electric/', locale)}>{t.common.staleLink}</a></p>
+        <div class="h-fig" data-hm-fig aria-live="polite" set:html={V.figureHtml(P, table, choice)} />
+        <p class="h-under-note" data-hm-promo hidden={!promo}>{promo}</p>
+        <p class="h-under-note" data-hm-date hidden={!dateLine} set:html={dateLine} />
       </div>
       <div slot="picture" class="h-pic h-pic--chart">
-        <div class="h-fig" data-hm-fig aria-live="polite" set:html={V.figureHtml(P, table, choice)} />
         <PriceBars locale={locale} id="hm-price" petrol={price.petrol} electric={price.electric} plate={price.plate} table={false} />
-        <div class="h-scrapwrap" data-hm-scrap aria-live="polite" set:html={V.scrapHtml(P, table, choice)} />
+        {/* right under the electric bar it qualifies, without the picture's gap (site check 9 in every county) */}
+        <p class="h-under-note" data-hm-moea aria-live="polite" hidden={!moea} style="margin-block-start: calc(-1 * var(--sp-3))">{moea}</p>
       </div>
-      <p slot="body" data-hm-body13>{V.buyBody(P, table, choice)}</p>
-      <p class="h-deadline-note"><span data-hm-strip>{V.stripOf(P, table, choice)}</span>{sp}<span class="h-deadline-note__checked">{H.checked}</span></p>
-      <div class="h-worstwrap" data-hm-worst set:html={V.worstFold(P, table)} />
+      <p slot="body" data-hm-body13>{V.priceBody(P, table, choice)}</p>
+      <p slot="quiet" data-hm-quiet13>{V.priceQuiet(P, table, choice)}</p>
       <KindChip size={chipSize} slot="chips" locale={locale} kind="derived" />
-      <HowSheet slot="sheet" id="how-13" locale={locale} kind="derived" title={t.s13.sheet.title} primary={{ href: calc, label: how.myTerms[locale] }} secondary={{ href: href('/electric/#examples', locale), label: T.examplesLink }}>
-        <p slot="block1">{t.s13.sheet.used}</p>
-        <div slot="block2" class="h-work" data-hm-lines set:html={V.buyLinesHtml(P, table, choice)} />
+      <HowSheet slot="sheet" id="how-12" locale={locale} kind="derived" title={sheet13.title} primary={{ href: calc, label: how.myTerms[locale] }} secondary={{ href: href('/electric/#examples', locale), label: MW.T.examplesLink }}>
+        <p slot="block1">{sheet13.used}</p>
+        <Fragment slot="block2">
+          {/* data-sum-lines: the lines of the two sums (merge ruling M33: the site check on sentences skips them by this attribute) */}
+          <div class="h-work" data-sum-lines data-hm-lines set:html={V.workingHtml(P, table, choice)} />
+          <p data-hm-moeafull hidden={!moeaFull}>{moeaFull}</p>
+          <p>{sheet13.swapFee}</p>
+          <p>{sheet13.how}</p>
+        </Fragment>
         <Fragment slot="block3">
-          <p>{t.s13.sheet.care}</p>
-          <p data-hm-change hidden={!V.scrapChange(P, table, choice)}>{V.scrapChange(P, table, choice)}</p>
-          <p data-hm-stripfold hidden={!V.stripFold(P, table, choice)}>{V.stripFold(P, table, choice)}</p>
+          <p>{sheet13.care}</p>
+          <p data-hm-shop>{V.shopText(P, table, choice)}</p>
+          <div id="how-12-dates" data-hm-sheetdates set:html={V.sheetDatesHtml(P, table, choice, D.built)} />
+          <p data-hm-scrapnote hidden={!scrapNote}>{scrapNote}</p>
+          <p data-hm-fivepick hidden={!fiveLine}>{fiveLine}</p>
+          <div data-hm-status set:html={V.statusHtml(P, table, choice)} />
+          <div class="h-worstwrap" data-hm-worst set:html={V.worstFold(P, table)} />
           <p class="h-chipnote">{H.checked}</p>
         </Fragment>
       </HowSheet>
     </Screen>
 
-    <!-- 14 · 每個月 ======================================================================= -->
-    <Screen locale={locale} n={14} total={TOTAL} phase="green" chapter={t.s14.chapter} headline={hl(V.monthHead(P, table, choice.km))}>
+    <!-- 13 · each month (s14), SPEC-MONEY §8 ======================================================= -->
+    <Screen locale={locale} n={13} total={TOTAL} phase="green" headlineFirst chapter={t.s14.chapter} headline={hl(V.monthHead(P, table, choice.km))} next={{ label: t.s14.next, href: '#s-14' }}>
       <div slot="picture" class="h-pic h-pic--chart">
         <div class="h-pic__ctl" data-js-only>
-          <Segmented name="km" legend={t.s14.km} hideLegend value={String(choice.km)} columns={4} options={D.km.map((k) => ({ value: String(k), label: num(k, locale), sub: t.s14.kmUnit }))} />
+          <Segmented name="km" legend={t.s14.km} hideLegend value={String(choice.km)} columns={4} options={D.km.map((k) => ({ value: String(k), label: `${num(k, locale)} ${t.s14.kmUnit}` }))} />
         </div>
-        <div id="hm-month" class="chart hc hc-monthlybars" data-chart="monthly-bars" data-grow="" role="group" aria-label={monthlyBarsTitle(locale, choice.km)} set:html={renderMonthlyBars(V.monthlyBarsProps(P, table, choice.km))} />
-        <p class="h-under-note" data-hm-under aria-live="polite">{V.monthUnder(P, table, choice)}</p>
+        <div id="hm-month" class="chart hc hc-monthlybars" data-chart="monthly-bars" data-grow="" role="group" aria-label={V.chartHead(P, choice.km)} set:html={renderMonthlyBars(V.monthlyBarsProps(P, table, choice.km))} />
+        <p class="h-under-note" data-hm-under {...V.underHooks(P, table, choice)} aria-live="polite" hidden={!under}>{under}</p>
+        <p class="h-stale" data-hm-stale hidden>{t.common.stale} <a href={href('/electric/', locale)}>{t.common.staleLink}</a></p>
       </div>
       <p slot="body" data-hm-body14>{V.monthBody(P, table, choice.km)}</p>
       <KindChip size={chipSize} slot="chips" locale={locale} kind="derived" />
-      <div slot="actions" class="h-two">
-        <NextButton href="#s-15">{t.s14.next}</NextButton>
-        <NextButton href={calc} variant="primary">{t.s14.mine}</NextButton>
-      </div>
-      <HowSheet slot="sheet" id="how-14" locale={locale} kind="derived" title={t.s14.sheet.title} primary={{ href: calc, label: how.myTerms[locale] }}>
-        <p slot="block1">{t.s14.sheet.used}</p>
-        <p slot="block2">{t.s14.sheet.how}</p>
+      <HowSheet slot="sheet" id="how-13" locale={locale} kind="derived" title={sheet14.title}>
+        {/* merge ruling M38: the way to the calculator (the reader's county, scrapping answer and distance,
+            set by home.client.ts) is the sheet's first line; a button on the screen did not fit check 9. It is
+            the sheet's only way there (no `primary` button at the end), labelled as the price sheet's button.
+            M59: it sits in the sheet's `lead` slot, above the first block's heading ("The figures we used") */}
+        <p slot="lead"><a href={calc}>{how.myTerms[locale]}</a></p>
+        <Fragment slot="block1">
+          <p>{sheet14.used}</p>
+          <p data-hm-names>{V.monthNames(P, table, choice.km)}</p>
+        </Fragment>
+        <p slot="block2">{sheet14.how}</p>
         <Fragment slot="block3">
-          <p>{fill(T.monthNote, { km: num(choice.km, locale) })}</p>
-          <p>{T.beNote}</p>
+          <p data-hm-monthnote>{V.monthNote(P, choice.km)}</p>
+          <p>{V.beNote(P)}</p>
+          <p>{sheet14.noOutlet}{sp}<a href={href('/electric/#no-socket', locale)}>{sheet14.socket}</a></p>
         </Fragment>
       </HowSheet>
     </Screen>
 
-    <!-- 15 · 下一個紅燈 =================================================================== -->
-    <Screen locale={locale} n={15} total={TOTAL} phase="green" chapter={t.s15.chapter} headline={hl(t.s15.headline)} body={t.s15.body}>
+    <!-- 14 · 還沒要換車 (s12) =========================================================== -->
+    <Screen locale={locale} n={14} total={TOTAL} phase="green" chapter={t.s12.chapter} headline={hl(t.s12.headline)} body={t.s12.body} next={{ label: t.s12.next }}>
       <div slot="picture" class="h-pic">
-        <div class="h-crop" style="--crop:11"><HeroStreet locale={locale} phase="green" /></div>
+        <TenScooters locale={locale} />
+        <IllustrationTag locale={locale} />
+        <div class="h-pic__ctl"><FixButton locale={locale} /></div>
+      </div>
+      <Fragment slot="chips">
+        <KindChip size={chipSize} locale={locale} of={fact('inspection-top-tenth-co-share')} />
+        <span class="h-chipnote h-chipnote--one">{fill(t.s12.shareLabel, { share: formatEstimate('inspect.top10share', locale).text.replace(/ (?=\d|%)/g, ' ') })}</span>
+      </Fragment>
+      <HowSheet slot="sheet" id="how-14" locale={locale} kind="derived" facts={['inspection-top-tenth-co-share', 'inspection-2025-per-100', 'apca-inspection-and-reporting', 'report-smoky-how-to']} caveats={['inspection-2025-per-100', 'apca-inspection-and-reporting']} primary={{ href: evidence('answer-high-emitter-share') }} secondary={{ href: href('/act/#ride', locale), label: t.s12.sheet.ride }}>
+        <Fragment slot="block1">
+          <p>{fill(t.s12.sheet.used, { readings: F.readings })}</p>
+          <p><a href={href('/estimate/#recipe', locale)}>{how.fullMethod[locale]}</a></p>
+        </Fragment>
+        <Fragment slot="block2">
+          <p>{fill(t.s12.sheet.how, { share: formatEstimate('inspect.top10share', locale).text })}</p>
+          {/* the inspection rule and its chip moved here together from the screen (merge ruling M2) */}
+          <p>{fill(t.s12.sheet.rule, { age: F.inspectAge })} <KindChip size="sm" locale={locale} kind="official" where={chipWhere.taiwan[locale]} /></p>
+          <p>{fill(t.s12.sheet.noShow, F.per100)}</p>
+        </Fragment>
+        <Fragment slot="block3">
+          <p>{t.s12.sheet.report}</p>
+          <p><a href={href('/act/#report', locale)}>{t.s12.sheet.reportLink}</a></p>
+          <p>{t.s12.sheet.care}</p>
+        </Fragment>
+      </HowSheet>
+    </Screen>
+
+    <!-- 15 · 下一個紅燈 (s15) =========================================================== -->
+    <Screen locale={locale} n={15} total={TOTAL} phase="green" chapter={t.s15.chapter} headline={hl(t.s15.headline)} body={t.s15.body} quiet={t.s15.quiet}>
+      <div slot="picture" class="h-pic">
+        <div class="h-crop" style="--crop:23"><HeroStreet locale={locale} phase="green" /></div>
         <IllustrationTag locale={locale} />
       </div>
       <div slot="actions" class="h-end">
-        <NextButton href={calc} variant="primary">{t.s15.start}</NextButton>
-        <ul class="h-end__grid" aria-label={t.s15.more}>
-          <li>
-            <a class="h-act" href={filmHref}>
-              <svg class="h-act__play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"></path></svg>
-              <span>{t.common.filmShort}</span>
-            </a>
-          </li>
-          <li><a class="h-act" href={lineHref} target="_blank" rel="noopener noreferrer"><span set:html={V.phrasedHtml(t.s15.line)} /><span class="vh">{ui.externalLink[locale]}</span></a></li>
-          <li><a class="h-act" href={href('/act/', locale)}><span set:html={V.phrasedHtml(t.s15.act)} /></a></li>
-          <li><a class="h-act" href={href('/estimate/#measure', locale)}><span set:html={V.phrasedHtml(how.toMeasure[locale])} /></a></li>
+        {/* two primary buttons of the same size and weight: one for riders, one for people on foot */}
+        <div class="h-end__two">
+          <NextButton href={calc} variant="primary"><span set:html={V.phrasedHtml(t.s15.start)} /></NextButton>
+          <NextButton href={href('/act/#walk', locale)} variant="primary"><span set:html={V.phrasedHtml(t.s15.walk)} /></NextButton>
+        </div>
+        {/* the share and the third ask in view at the end of the story, one line of plain links (r3b finding 79); the film and the riders' link stay in the sheet's list */}
+        <ul class="h-end__also">
+          <li><a href={lineHref} target="_blank" rel="noopener noreferrer">{t.s15.line.replaceAll('|', '')}<span class="vh">{ui.externalLink[locale]}</span></a></li>
+          <li><a href={href('/act/#measure', locale)}>{how.toMeasure[locale]}</a></li>
         </ul>
       </div>
       <HowSheet slot="sheet" id="how-15" locale={locale} kind="derived" title={t.s15.sheet.title} primary={{ href: href('/estimate/#drawing', locale), label: how.fullMethod[locale] }}>
         <p slot="block1">{fill(t.s15.sheet.used, { n: F.drawn })}</p>
         <p slot="block2">{t.s15.sheet.how}</p>
         <p slot="block3">{t.s15.sheet.care}</p>
+        {/* after the story: kept in the sheet so the last screen stays in the page's height budget (merge ruling M2) */}
+        <div class="h-end__more">
+          <h4 class="how__h" id="how-15-more">{t.s15.more}</h4>
+          <ul class="h-end__grid" aria-labelledby="how-15-more">
+            <li>
+              <a class="h-act" href={filmHref}>
+                <svg class="h-act__play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"></path></svg>
+                <span>{t.common.filmShort}</span>
+              </a>
+            </li>
+            <li><a class="h-act" href={lineHref} target="_blank" rel="noopener noreferrer"><span set:html={V.phrasedHtml(t.s15.line)} /><span class="vh">{ui.externalLink[locale]}</span></a></li>
+            <li><a class="h-act" href={href('/act/#ride', locale)}><span set:html={V.phrasedHtml(t.s15.act)} /></a></li>
+            <li><a class="h-act" href={href('/act/#measure', locale)}><span set:html={V.phrasedHtml(how.toMeasure[locale])} /></a></li>
+          </ul>
+        </div>
       </HowSheet>
     </Screen>
   </div>
 
-  <script type="application/json" id="hm-data" set:html={JSON.stringify(P)} />
+  <script type="application/json" id="hm-data" set:html={JSON.stringify(P).replace(/</g, "\\u003c")} />
 </Base>
 
 <script>

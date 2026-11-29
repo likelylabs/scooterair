@@ -11,7 +11,12 @@ import { factsForLink } from '../../data/chain.ts';
 import { answers } from '../../data/answers.ts';
 import { smellChemicals, smellEvidenceGroups } from '../../data/facts-smell.ts';
 import { smellBenzeneModel } from '../../components/charts/core/simCharts.ts';
+import { simSmellShares } from '../../data/simulation.ts';
+import { fill } from '../../i18n/pages/_copy.ts';
+import { art } from '../../i18n/art.ts';
 import { hanCount } from '../../components/ui/screen-limits.ts';
+import { chips } from '../../i18n/ui.ts';
+import { readerPlaceLabels } from '../../data/types.ts';
 import home from '../../i18n/pages/home.ts';
 import questions from '../../i18n/pages/questions.ts';
 import estimate from '../../i18n/pages/estimate.ts';
@@ -75,7 +80,7 @@ test('the strongest line and what-is-in-it always come with "no smell does not m
   const NO = { 'zh-TW': /聞不到[，,]?(也)?不代表(空氣)?乾淨/, en: /No smell does not mean clean air/i };
   const views: [string, L[]][] = [
     ['home screen 2', [home.s2.headline, ...home.s2.body]],
-    ['/questions/smell/ screen 1', [questions.smell.s1.headline, questions.smell.s1.body]],
+    ['/questions/smell/ screen 1', [questions.smell.s1.headline, questions.smell.s1.body, questions.smell.s1.quiet]],
     ['/questions/smell/ card', [questions.items.smell.card]],
     ['/estimate/#smell', [estimate.smell.withTitle, ...estimate.smell.with]],
     ['film cue fuel', [film.cues.fuel.main, film.cues.fuel.note]],
@@ -110,13 +115,56 @@ test('no sentence anywhere puts the smell and cancer together (statements-smell 
   assert.deepEqual(bad, []);
 });
 
+test('/questions/smell/#labels: the hazard sentence verbatim (home.s6.hazard), its foot line, and no smell word (D6, SPEC-PAGES §Q1)', () => {
+  const SMELL = { 'zh-TW': /聞|味|刺鼻|臭/, en: /smell|odou?r|pungent|stink/i };
+  const lb = questions.smell.labels;
+  for (const l of ['zh-TW', 'en'] as const) {
+    assert.equal(lb.body[l], home.s6.hazard[l], `labels.body (${l}) is not home.s6.hazard`);
+    assert.equal(lb.foot[l], home.s6.hazardFoot[l], `labels.foot (${l}) is not the mix line of home.s6.hazardFoot`);
+    for (const [k, v] of Object.entries(lb)) assert.doesNotMatch(v[l].replaceAll('|', ''), SMELL[l], `questions.smell.labels.${k} (${l}) names a smell`);
+  }
+  // and the smell page's screens and sheets hold no cancer label: it is only in #labels
+  const CANCER = { 'zh-TW': /致癌|IARC|第1類|癌/, en: /cancer|IARC|Group 1/i };
+  const rest = JSON.stringify({ s1: questions.smell.s1, s2: questions.smell.s2, s3: questions.smell.s3, howMuch: questions.smell.howMuch });
+  for (const l of ['zh-TW', 'en'] as const) assert.doesNotMatch(rest.replace(/"(zh-TW|en)":/g, ''), CANCER[l], `a smell screen or sheet names a cancer label (${l})`);
+});
+
 test('the smell is never said to be unburnt petrol, and the film carries no cancer word', async () => {
   for (const l of ['zh-TW', 'en'] as const) {
     const f = `${film.cues.fuel.main[l]} ${film.cues.fuel.note[l]}`;
     assert.doesNotMatch(f, /癌|cancer|carcinogen|沒燒完|unburn/i);
   }
-  const PETROL = { 'zh-TW': /(臭的是|味道是|聞到的是)[^。]{0,6}(油氣|沒燒完的汽油)/, en: /(smell is|you smell) (unburn|fuel vapou?r|petrol)/i };
+  const PETROL = { 'zh-TW': /(臭的是|味道是|聞到的是)[^。]{0,6}(油氣|沒燒完的汽油)/, en: /(smell is|you smell) (unburn|fuel vapou?r|petrol|gasoline)/i };
   for (const s of await readerStrings()) for (const l of ['zh-TW', 'en'] as const) assert.doesNotMatch(s.text[l], PETROL[l], s.id);
+});
+
+test('D6 in the film: no transcript paragraph holds a smell word and a cancer word; the benzene frame carries home’s mix line', async () => {
+  // film-data reads the one money answer, which reaches the chart cores through extensionless imports (as money-answer.test.ts)
+  const { register } = await import('node:module');
+  register(
+    'data:text/javascript,' +
+      encodeURIComponent(`export async function resolve(s, c, n) { try { return await n(s, c); } catch (e) { if (s.startsWith('.')) { for (const x of ['.ts', '/index.ts']) { try { return await n(s + x, c); } catch {} } } throw e; } }`),
+  );
+  const { filmData } = await import('../../components/pages/film/film-data.ts');
+  const SMELL = /(?<!新)聞|味道|smell/i;
+  const CANCER = /致癌|cancer|IARC/i;
+  // every string under transcript.drawn, nested ones included (the money lines' parts)
+  const leaves = (o: unknown, l: 'zh-TW' | 'en'): string[] =>
+    o && typeof o === 'object' ? (typeof (o as Record<string, unknown>)[l] === 'string' ? [(o as Record<string, string>)[l]] : Object.values(o).flatMap((v) => leaves(v, l))) : [];
+  for (const l of ['zh-TW', 'en'] as const) {
+    // every drawn line of the transcript, and the signed IARC sentence and its mix line as printed under the health line
+    const paragraphs = [...leaves(film.transcript.drawn, l), home.s6.hazard[l], home.s6.hazardFoot[l]];
+    for (const p of paragraphs) assert.ok(!(SMELL.test(p) && CANCER.test(p)), `film transcript (${l}): a smell word and a cancer word in one paragraph: ${p}`);
+    const d = filmData(l);
+    const fuel = d.captions.find((c) => c.id === 'fuel')!;
+    assert.equal(fuel.foot, home.s6.hazardFoot[l], `film cue fuel (${l}): its foot line is home.s6.hazardFoot`);
+    // every frame: no cancer word beside a smell word, and no hazard sentence at all (the diseases of the health line are not a hazard label)
+    for (const c of d.captions) {
+      const frame = [c.lead, c.main, c.note, c.foot].filter(Boolean).join(' ');
+      assert.ok(!(SMELL.test(frame) && CANCER.test(frame)), `film cue ${c.id} (${l}): a smell word and a cancer word in one frame`);
+      assert.doesNotMatch(frame, /致癌|IARC|carcinogen|causes cancer/i, `film cue ${c.id} (${l})`);
+    }
+  }
 });
 
 test('the chart: two seconds-long rows, one line (benzene’s lowest published odour threshold), nothing else', () => {
@@ -155,4 +203,45 @@ test('home screens 2 and 5 stay inside their words-per-screen limits', () => {
 test('the one-page brief never prints the WHO "no safe level of benzene" beside its per-red values (must-not 2)', () => {
   const brief = readFileSync(new URL('src/pages/[...lang]/print/brief.astro', root), 'utf8');
   assert.doesNotMatch(brief, /benzeneWho|who-benzene-no-safe-level|no safe level|找不到安全/);
+});
+
+test('D6: the opener (home.s1, its sheet and the billboard street) says smell and names no cancer label (SPEC-HERO §1.4)', () => {
+  const CANCER = /致癌|IARC|第\s?1\s?類|癌|cancer|carcinogen|Group 1/i;
+  const SMELL = /味道|smell/i;
+  const list = [...leaves(home.s1, 'home.s1'), ...leaves(art.hero.billboard, 'art.hero.billboard'), ...leaves({ altBillboard: art.hero.altBillboard }, 'art.hero')];
+  assert.ok(list.some((x) => x.id === 'home.s1.sheet.why.close'), 'the sheet’s "Why the joke" block is read');
+  assert.ok(list.some((x) => x.id === 'art.hero.billboard.swap'), 'the billboard’s words are read');
+  assert.ok(list.some((x) => x.id === 'art.hero.altBillboard'), 'the picture’s alt text is read');
+  const bad = list.flatMap((s) => (['zh-TW', 'en'] as const).filter((l) => CANCER.test(s.text[l])).map((l) => `${s.id} (${l}): ${s.text[l]}`));
+  assert.deepEqual(bad, []);
+  // it is the smell screen: the headline says it in both languages
+  for (const l of ['zh-TW', 'en'] as const) assert.match(home.s1.headline[l], SMELL);
+  // the words-per-screen limits (Screen.astro throws on them too)
+  assert.ok(hanCount(home.s1.headline['zh-TW']) <= 22);
+  assert.ok(hanCount(home.s1.body['zh-TW']) <= 45);
+});
+
+test('D6: the years screen (home.s6), the body picture (art.body) and the IARC band after the screen carry no smell word', () => {
+  const SMELL = /聞|味道|刺鼻|臭|smell|odou?r|pungent|stink/i;
+  // the band after screen 9 (merge ruling M24): home.s6.hazard, hazardFoot and next (in home.s6), and
+  // the chip of iarc-group1-three, whose words are a chip label and a place label
+  const chip = [...leaves(chips, 'ui:chips'), ...leaves(readerPlaceLabels, 'types:readerPlaceLabels')];
+  const list = [...leaves(home.s6, 'home.s6'), ...leaves(art.body, 'art.body'), ...chip];
+  assert.ok(list.length > 10, `expected the years screen and the body picture strings (found ${list.length})`);
+  for (const k of ['hazard', 'hazardFoot', 'next'] as const) assert.ok(list.some((x) => x.id === `home.s6.${k}`), `home.s6.${k} is read`);
+  const bad = list.flatMap((s) => (['zh-TW', 'en'] as const).filter((l) => SMELL.test(s.text[l])).map((l) => `${s.id} (${l}): ${s.text[l]}`));
+  assert.deepEqual(bad, []);
+});
+
+test('the just-noticeable line of the home screen 6 sheet (2c) reads 2 to 15 ppb, range 0.4 to 60, in both languages', () => {
+  const zh = fill(home.s4.sheet.just['zh-TW'], simSmellShares('zh-TW'));
+  const en = fill(home.s4.sheet.just.en, simSmellShares('en'));
+  assert.match(zh, /苯大約是 2 到 15 ppb（十億分之 2 到 15），範圍約 0\.4 到 60 ppb（推估）/);
+  assert.match(en, /about 2 to 15 parts per billion \(range about 0\.4 to 60 ppb; estimate\)/);
+  for (const x of [zh, en]) assert.doesNotMatch(x, /\{\w+\}|1\.7/, 'every token filled; never the fact’s central 1.7');
+  // the same pair as the signed words
+  const SS = JSON.parse(readFileSync(new URL('research/simulation/smell-chemicals/statements-smell.json', root), 'utf8'));
+  const signed = SS.may.find((m: { id: string }) => m.id === 'how-much-just-smellable');
+  assert.ok(zh.startsWith(signed.zh.replace(/。$/, '')), 'the zh opens with the signed sentence');
+  assert.ok(en.startsWith(signed.en.replace(/\.$/, '')), 'the en opens with the signed sentence');
 });

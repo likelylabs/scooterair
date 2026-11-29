@@ -3,15 +3,16 @@
  *
  * Two bars to one scale: what you pay for the 125 cc petrol scooter and for the electric one.
  * The part of the list price that comes off (subsidies, the maker's discounts, tax cuts) is
- * drawn as a dashed extension out to the list price, on whichever scooter has one. One bracket
+ * drawn as the same bar in a paler solid shade out to the list price, on whichever scooter has
+ * one, and said in words beside it (MERGE-RULINGS M44: no dashed box that stands for something). One bracket
  * between the bars carries the difference: green when the electric scooter costs less, ochre
  * when it costs more, ink when the two are within `sameBand` of each other.
  *
  * Pure: the same function draws at build time and redraws in the browser when the reader
  * changes county or the scrapping answer.
  *
- *   import { priceBarsFromCase, renderPriceBars } from '@/components/charts/core/priceBars';
- *   const html = renderPriceBars(priceBarsFromCase(buyCase('kaohsiung', 'no'), locale, plateName(c.plate, locale)));
+ *   import { renderPriceBars } from '@/components/charts/core/priceBars';
+ *   const html = renderPriceBars(V.priceBarsProps(P, table, choice));   // money-view.ts gives the two sides
  */
 import { chartText, fill, yuan } from '../strings.ts';
 import type { ChartTable } from './shared.ts';
@@ -26,7 +27,7 @@ export interface PriceSide {
   net: number;
   /** the list price, NT$ (≥ net) */
   list: number;
-  /** what the difference is made of, in words: 「補助」「車廠折扣和減稅」 (see offWords). Left out, the chart prints the amount only */
+  /** what the difference is made of, in words: 「補助」「車廠折扣和減稅」. Left out, the chart prints the amount only */
   offWhat?: string;
 }
 
@@ -51,43 +52,13 @@ export function priceVerdict(p: Pick<PriceBarsProps, 'petrol' | 'electric' | 'sa
   return { difference, verdict: difference <= -band ? 'cheaper' : difference > band ? 'dearer' : 'about-same' };
 }
 
-/** A minimal view of lane I's `MoneySide` / `BuyCase` (src/lib/home-money.ts): only what the bars read. */
-export interface MoneySideLike {
-  name: { 'zh-TW': string; en: string };
-  listPrice: number;
-  net: number;
-  lines: { kind: string; amount: number }[];
-}
-export interface BuyCaseLike {
-  electric: MoneySideLike;
-  gasoline: MoneySideLike;
-}
-
-/**
- * What came off a list price, in words, from the kinds of its lines:
- * 補助 (subsidy, recycling, scrap-only) · 車廠折扣 (dealer) · 減稅 (tax).
- */
-export function offWords(lines: { kind: string; amount: number }[], locale: Loc): string {
-  const w = chartText.price.what;
-  const has = (kinds: string[]) => lines.some((l) => l.amount > 0 && kinds.includes(l.kind));
-  const parts = [has(['subsidy', 'recycling', 'scrap-only']) && w.subsidy[locale], has(['dealer']) && w.dealer[locale], has(['tax']) && w.tax[locale]].filter(Boolean) as string[];
-  if (parts.length <= 1) return parts[0] ?? w.subsidy[locale];
-  return parts.slice(0, -1).join(chartText.price.comma[locale]) + chartText.price.and[locale] + parts[parts.length - 1];
-}
-
-/** PriceBars props from one of lane I's buy cases. `plate` is plateName(case.plate, locale). */
-export function priceBarsFromCase(c: BuyCaseLike, locale: Loc, plate?: string, extra: Partial<PriceBarsProps> = {}): PriceBarsProps {
-  const side = (s: MoneySideLike): PriceSide => ({ name: s.name[locale], net: s.net, list: s.listPrice, offWhat: offWords(s.lines, locale) });
-  return { locale, petrol: side(c.gasoline), electric: side(c.electric), plate, ...extra };
-}
-
 export const priceBarsTitle = (locale: Loc): string => chartText.price.title[locale];
 
 const BAR = 28;
 
 function bar(tone: 'exhaust' | 'clean', netPct: number, listPct: number, series: string): string {
   const off = listPct - netPct;
-  // the dashed extension: what the list price was before the deductions
+  // the paler extension: what the list price was before the deductions
   const ext =
     off > 0.4
       ? `<rect class="hc-off hc-off--${tone} hc-p" data-mark="${series}-list" x="${pc(netPct)}" y="1.5" width="${pc(off)}" height="${BAR - 3}" rx="3"/>`
@@ -114,22 +85,21 @@ export function renderPriceBars(p: PriceBarsProps): string {
   };
   const head = (o: (typeof sides)[number]) =>
     `<div class="hc-row__head"><span class="hc-row__label">${esc(o.label)}</span><span class="hc-row__value">${esc(yuan(o.s.net, locale))}</span></div>` +
-    `<p class="hc-row__sub">${o.s.list - o.s.net > 0 ? `<i class="hc-key hc-key--off hc-key--${o.tone}" aria-hidden="true"></i>` : ''}<span>${esc(subOf(o.s))}</span></p>`;
+    // no colour square before the line: it stood only for the paler tail, which the key line under the bars names (r3b finding 68)
+    `<p class="hc-row__sub"><span>${esc(subOf(o.s))}</span></p>`;
 
-  // the bracket: a step from the end of the upper bar to the end of the lower one
+  // where the two bars end: the words of the difference sit on the roomier side
   const a = x(Math.min(p.petrol.net, p.electric.net));
   const b = x(Math.max(p.petrol.net, p.electric.net));
-  const pe = x(p.petrol.net);
-  const el = x(p.electric.net);
   const abs = Math.abs(difference);
   const gapText = difference === 0 ? T.even[locale] : fill(verdict === 'about-same' ? T.same : difference < 0 ? T.less : T.more, locale, { n: yuan(abs, locale) });
   // the label sits on the roomier side of the bracket
   const left = a > 100 - b;
   const pos = left ? `margin-inline:0 calc(${pc(100 - a)} + 0.6rem);text-align:end` : `margin-inline:calc(${pc(b)} + 0.6rem) 0`;
   const gap =
-    `<div class="hc-gap hc-gap--${verdict}"><svg class="hc-gap__svg" width="100%" height="100%" aria-hidden="true" focusable="false">` +
-    `<line class="hc-bracket" x1="${pc(pe)}" x2="${pc(pe)}" y1="0" y2="50%"/><line class="hc-bracket" x1="${pc(el)}" x2="${pc(el)}" y1="50%" y2="100%"/>` +
-    `<line class="hc-bracket" data-mark="difference" x1="${pc(a)}" x2="${pc(b)}" y1="50%" y2="50%"/></svg>` +
+    // the difference is said in words between the bars; no step-shaped bracket line stands for it (an
+    // unlabelled mark; LEAD-RULINGS 14, r3b finding 68)
+    `<div class="hc-gap hc-gap--${verdict}">` +
     `<p class="hc-gap__label" style="${pos}"><span>${esc(gapText)}</span></p></div>`;
 
   const body =
@@ -155,7 +125,7 @@ export function renderPriceBars(p: PriceBarsProps): string {
   const end = locale === 'en' ? '. ' : '。';
   const summary = `${sumSide(sides[0])}${locale === 'en' ? ' ' : ''}${sumSide(sides[1])}${locale === 'en' ? ' ' : ''}${gapText}${end.trim()}`;
 
-  const short = (o: (typeof sides)[number]) => o.label.split(/[・:：]/)[0].trim();
+  const short = (o: (typeof sides)[number]) => o.label.split(/[・‧:：]/)[0].trim();
   const table: ChartTable = {
     head: [T.tableWhat[locale], ...sides.map(short)],
     rows: [

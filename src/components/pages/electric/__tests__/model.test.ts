@@ -46,7 +46,8 @@ test('verdict C with a pay-per-use setup fee says the fee, and the ledger adds u
   const v = M.classify(e);
   assert.equal(v.verdict, 'C');
   assert.ok(e.electric.running.upfront > 0);
-  assert.equal(r.value, new Intl.NumberFormat('zh-TW').format(v.upfrontGap));
+  // the sticky bar says the price after subsidies (SPEC-MONEY §9.7)
+  assert.ok(r.short.includes(nt(v.purchaseGap)), r.short);
   assert.ok(r.sentence.includes(nt(e.electric.running.upfront)), r.sentence);
   assert.ok(r.sentence.includes(nt(v.purchaseGap)), r.sentence);
   // the ledger shows the fee and the gap at the start, equal to the headline
@@ -70,8 +71,8 @@ test('the monthly table: neutral row names, each side named, a total that is the
   const sum = e.electric.running.items.reduce((t, i) => t + i.monthly.typical, 0);
   const total = r.bodyHtml.match(/<tr class="el-total">.*?<\/tr>/)![0];
   assert.ok(total.includes(nt(sum)), total);
-  assert.ok(r.bodyHtml.includes('電池錢或油錢'));
-  assert.ok(r.bodyHtml.includes('燃油：油錢（95無鉛）'));
+  assert.ok(r.bodyHtml.includes('油錢、電費或換電費'));
+  assert.ok(r.bodyHtml.includes('燃油：油錢（95 無鉛）'));
   // a plan with no stated term is never called contract-free
   assert.ok(!r.bodyHtml.includes('不綁約'));
   const plan = econData.plans.find((p) => p.id === e.situation.energyPlan)!;
@@ -91,16 +92,19 @@ test('a list message is shown as a list', () => {
   assert.match(r.bodyHtml, /<ul class="el-msg__items"><li>/);
 });
 
-test('the result says what scrapping does, as the opening does (same choose(), same words)', () => {
+test('the result says what scrapping does, as the opening does (same money answer, same words)', async () => {
   const builtOn = '2015-12';
   const V = await_view;
-  const T = V.T;
-  const a = M.openAnswers({ county: 'new-taipei', scrap: 'yes', km: 300, charge: 'no', builtOn, date: DATE }, econData, 'zh-TW');
-  const b = M.openAnswers({ county: 'new-taipei', scrap: 'no', km: 300, charge: 'no', builtOn, date: DATE }, econData, 'zh-TW');
-  assert.equal(a.ev.short, 'Gogoro EZZY');
-  const notes = V.ansScrapNotes('zh-TW', T, 'yes', a, b);
-  assert.ok(notes.length >= 1 && /49,812/.test(notes[0]) && /44,580/.test(notes[0]), notes.join(' '));
+  const { moneyAnswer } = await import('../../../../lib/money-answer.ts');
+  const W = M.moneyWords('zh-TW', econData);
+  const yes = moneyAnswer({ county: 'new-taipei', scrap: 'yes', km: 300, charge: 'no', builtOn, date: DATE }, 'zh-TW');
+  const no = moneyAnswer({ county: 'new-taipei', scrap: 'no', km: 300, charge: 'no', date: DATE }, 'zh-TW');
+  assert.equal(yes.ev.short, 'Gogoro EZZY');
+  const note = V.scrapText('zh-TW', W, 'yes', no, yes);
+  assert.ok(/49,812/.test(note) && /44,580/.test(note), note);
+  // SPEC-MONEY §13: the numbers carry the direction; no sentence says the gap narrows
+  assert.ok(!note.includes('差距變小'), note);
   // the calculator's own result for the same answers prints the same note
   const { r } = run({ jurisdiction: 'new-taipei', monthlyKm: 300, plate: 'any', power: 'subscription', scrap: { engine: 'four-stroke', builtOn } });
-  assert.ok(r.answersHtml.includes(notes[0]), r.answersHtml.slice(0, 400));
+  assert.ok(r.answersHtml.includes(note), r.answersHtml.slice(0, 400));
 });

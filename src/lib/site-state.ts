@@ -8,7 +8,10 @@
 //   A-no-city            to 2026-12-31, no city chosen         dates only, never a day count
 //   A-city-open          … city has money, quota seen open     "places left (checked D)"
 //   A-city-restricted    … only scrappage / named groups left  "only for scrappage or certain groups (checked D)"
-//   A-city-unpublished   … programme running, quota not known  "running; remaining places not published"
+//   A-city-unpublished   … programme running, the bureau       "running; the bureau does not publish what is left"
+//                        does not publish what is left
+//   A-city-notchecked    … programme running, what is left     "running; we could not find out what is left"
+//                        may be published but was not checked  (quota.why 'not-checked')
 //   A-city-exhausted     … city money used up                  "ran out on D; central money to 31 December"
 //   A-city-ended         … the city's own window has closed    "closed on D; central money to 31 December"
 //   A-city-unknown       … we could not verify the city        "we could not check this; ask the bureau"
@@ -42,8 +45,8 @@ import type { EconDataset, JurisdictionId, L10n, Programme, QuotaStatus } from '
 
 export type ISODate = string;
 export type MoneyPhase = 'A' | 'B' | 'C' | 'D';
-export type CityMoney = 'available' | 'restricted' | 'unpublished' | 'exhausted' | 'ended' | 'unknown';
-export type MoneyStateId = 'A-no-city' | `A-city-${'open' | 'restricted' | 'unpublished' | 'exhausted' | 'ended' | 'unknown'}` | 'B' | 'C' | 'D';
+export type CityMoney = 'available' | 'restricted' | 'unpublished' | 'notchecked' | 'exhausted' | 'ended' | 'unknown';
+export type MoneyStateId = 'A-no-city' | `A-city-${'open' | 'restricted' | 'unpublished' | 'notchecked' | 'exhausted' | 'ended' | 'unknown'}` | 'B' | 'C' | 'D';
 
 /** A status more than this many days old is flagged `stale`. */
 export const STALE_DAYS = 21;
@@ -62,6 +65,8 @@ export interface SnapshotLine {
    * (Missing in older snapshots: read as true.)
    */
   remainingSeen?: boolean;
+  /** The quota's own `why` when what is left is not known (data: Quota.why). */
+  why?: 'unpublished' | 'not-checked';
 }
 
 export interface CitySnapshot {
@@ -186,7 +191,7 @@ export function moneySnapshot(data: EconDataset, builtOn: ISODate = todayInTaipe
     const seen = new Set<string>();
     const lines: SnapshotLine[] = [];
     for (const p of own) {
-      const line: SnapshotLine = { general: isGeneral(p), from: p.validFrom, to: p.validTo, quota: p.quota.status, asOf: p.quota.asOf, remainingSeen: !(p.quota.status === 'limited' && p.quota.remaining === undefined) };
+      const line: SnapshotLine = { general: isGeneral(p), from: p.validFrom, to: p.validTo, quota: p.quota.status, asOf: p.quota.asOf, remainingSeen: !(p.quota.status === 'limited' && p.quota.remaining === undefined), ...(p.quota.why ? { why: p.quota.why } : {}) };
       const key = JSON.stringify(line);
       if (!seen.has(key)) seen.add(key), lines.push(line);
     }
@@ -249,7 +254,8 @@ export function cityMoney(id: JurisdictionId, date: ISODate, snap: MoneySnapshot
   const deciding = known.length ? known : pool;
   // the oldest observation among the lines we rely on: the claim is only as fresh as that
   const asOf = earliest(deciding.map((l) => l.asOf));
-  const status: CityMoney = known.length === 0 ? 'unpublished' : general.length ? 'available' : 'restricted';
+  // nothing known: the bureau does not publish what is left, or (any line says so) we could not find out
+  const status: CityMoney = known.length === 0 ? (pool.some((l) => l.why === 'not-checked') ? 'notchecked' : 'unpublished') : general.length ? 'available' : 'restricted';
   // the city's own last purchase day among the lines still open (Keelung, Kinmen: 30 November)
   const until = latest(open.map((l) => l.to));
   const unchecked = known.length === 0 && pool.some((l) => !seen(l));
@@ -276,7 +282,7 @@ export function moneyPhase(date: ISODate, snap: Pick<MoneySnapshot, 'yearEnd' | 
 export function moneyState(date: ISODate, city: JurisdictionId | null | undefined, snap: MoneySnapshot): MoneyState {
   const phase = moneyPhase(date, snap);
   const cityState = city && snap.cities[city] ? cityMoney(city, date, snap) : undefined;
-  const cityId = { available: 'open', restricted: 'restricted', unpublished: 'unpublished', exhausted: 'exhausted', ended: 'ended', unknown: 'unknown' } as const;
+  const cityId = { available: 'open', restricted: 'restricted', unpublished: 'unpublished', notchecked: 'notchecked', exhausted: 'exhausted', ended: 'ended', unknown: 'unknown' } as const;
   const id: MoneyStateId = phase !== 'A' ? phase : cityState ? `A-city-${cityId[cityState.status]}` : 'A-no-city';
   const before = cmp(date, snap.yearEnd) <= 0;
   return {
@@ -296,9 +302,12 @@ export function moneyState(date: ISODate, city: JurisdictionId | null | undefine
   };
 }
 
-/** The four tile-map states (V41) plus 'unpublished', from a city's money status. */
-export type TileState = 'available' | 'restricted' | 'unpublished' | 'exhausted' | 'ended' | 'unknown';
-/** One legend for the whole site (brief 7.7): 還有名額 · 有條件 · 剩多少名額沒公布 · 已用完 · 已截止 · 今年補助查不到，請打電話問. */
+/** The four tile-map states (V41) plus 'unpublished' and 'notchecked', from a city's money status. */
+export type TileState = 'available' | 'restricted' | 'unpublished' | 'notchecked' | 'exhausted' | 'ended' | 'unknown';
+/** One legend for the whole site (brief 7.7): 還有名額 · 有條件 · 剩多少名額沒公布 · 剩多少名額沒查到 · 已用完 · 已截止 · 今年補助查不到，請打電話問. */
+// "What is left is not known" has two causes, and the tile map names both: a bureau that does not
+// publish its quota ('unpublished') and a quota we could not check ('notchecked'). They share one
+// swatch; the word says which (merge ruling M8, money lane finding 1).
 export const tileState = (status: CityMoney): TileState => status;
 
 /** The pre-paint script Base inlines: sets <html data-money-phase>. Mirrors moneyPhase(). */
@@ -307,10 +316,10 @@ export function prePaintScript(snap: Pick<MoneySnapshot, 'yearEnd' | 'filingEnd'
   return `(function(){try{var t=new Date(Date.now()+288e5).toISOString().slice(0,10);document.documentElement.dataset.moneyPhase=t<=${q(snap.yearEnd)}?'A':${snap.next.confirmed ? "'D'" : `t<=${q(snap.filingEnd)}?'B':'C'`}}catch(e){}})()`;
 }
 
-/** 'YYYY-MM-DD' → "12 月 31 日" / "31 December" (with the year when `withYear`). */
+/** 'YYYY-MM-DD' → "12 月 31 日" / "December 31" (with the year when `withYear`: "December 31, 2026"). */
 export function formatDate(d: ISODate, locale: 'zh-TW' | 'en', withYear = false): string {
   const [y, m, day] = d.split('-').map(Number);
   if (locale === 'zh-TW') return `${withYear ? `${y} 年 ` : ''}${m} 月 ${day} 日`;
   const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  return `${day} ${months[m - 1]}${withYear ? ` ${y}` : ''}`;
+  return `${months[m - 1]} ${day}${withYear ? `, ${y}` : ''}`;
 }

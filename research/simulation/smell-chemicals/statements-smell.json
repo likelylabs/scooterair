@@ -32,7 +32,8 @@
   {
    "id": "hazard-labels",
    "zh": "世界衛生組織的癌症研究機構（IARC）把苯、1,3-丁二烯、甲醛列為「確定會讓人致癌」的第1類。這是說「證據有多強」，不是說等一個紅燈會有多少風險。汽油引擎廢氣整體被列為第2B類（「可能致癌」）。",
-   "en": "The World Health Organization's cancer agency (IARC) puts benzene, 1,3-butadiene and formaldehyde in Group 1, 'causes cancer in humans'. That describes how strong the evidence is, not the risk from waiting at one red light. Petrol-engine exhaust as a whole is Group 2B, 'possibly causes cancer'.",
+   "en": "The World Health Organization's cancer agency (IARC) puts benzene, 1,3-butadiene and formaldehyde in Group 1, “causes cancer in humans.” That describes how strong the evidence is, not the risk from waiting at one red light. Gasoline-engine exhaust as a whole is Group 2B, “possibly causes cancer.”",
+   "note": "2026-11-28: American spelling and quotation marks only (D1); no claim changed.",
    "basis": "sources-yardsticks.json (IARC list and group meanings).",
    "mustCarry": "Always show the meaning of the groups and exhaust's own 2B together. This statement must be a separate sentence from any sentence about smell, and must not sit in the same sentence as any number."
   },
@@ -46,7 +47,8 @@
   {
    "id": "how-often-wind",
    "zh": "聞不聞得到，要看風。風從一群怠速機車吹向人行道時，一個紅燈大部分的時間都聞得到；在街道峽谷、風沿著街吹的時候，只有部分時間聞得到，很多紅燈根本聞不到（推估）。",
-   "en": "Whether you can smell it depends on the wind. With the wind blowing from a group of idling scooters toward the pavement, it can be smelled for most of a red. In a street canyon with the wind along the street, only some of the time, and in many reds not at all (estimate).",
+   "en": "Whether you can smell it depends on the wind. With the wind blowing from a group of idling scooters toward the sidewalk, it can be smelled for most of a red light. In a street canyon with the wind along the street, only some of the time, and at many red lights not at all (estimate).",
+   "note": "2026-11-28: American spelling and quotation marks only (D1); 'pavement' became 'sidewalk' the same day (merge ruling M7). No claim changed; Chinese and numbers untouched.",
    "basis": "results-smell.json smellable_share: S1-from 0.5 m / 0.7 m: 76 % (range 0-97 %) with the 800-fold threshold and 97 % (83-99 %) with the 6,800-fold one; S1: 0-29 % central, many draws with none.",
    "mustCarry": "Both thresholds' figures if any percentage is shown; 'one simulated red per case'; 'wind held; at most about 1 in 8 peak-hour reds have that wind'; low to low-moderate confidence."
   },
@@ -74,14 +76,16 @@
   {
    "id": "stay-through-benzene",
    "zh": "如果有人整個小時每個紅燈都待在路邊（例如攤販、警察、導護），而且風一直從機車那邊吹過來，機車加進來的苯推估會超過美國加州的 1 小時參考值。",
-   "en": "For someone who stays at the kerb through every red for an hour (a vendor, a police officer, a crossing guard), with the wind from the scooters the whole time, the benzene the scooters add is estimated to be above California's 1-hour reference level.",
+   "en": "For someone who stays at the curb through every red light for an hour (a vendor, a police officer, a crossing guard), with the wind from the scooters the whole time, the benzene the scooters add is estimated to be above California's 1-hour reference level.",
+   "note": "2026-11-28: American spelling and quotation marks only (D1); no claim changed.",
    "basis": "Signed research/simulation statements.json; reproduced here: S1-from 0.5 m / 0.7 m 62 ug/m3 (18-200) against 27 ug/m3.",
    "mustCarry": "Estimate; range (from below to several times above); the wind must be held for the whole hour (rare); the same simulated red every time; the reference was derived from a longer exposure; 'above a reference level is not proof of harm'; nothing about cancer. Do not add acrolein or formaldehyde to this sentence."
   },
   {
    "id": "not-unburnt-petrol",
    "zh": "那個味道比較可能來自燃燒後產生的醛類，不是沒燒完的汽油（推估，只能估到數量級）。",
-   "en": "The smell more likely comes from aldehydes formed by burning, not from unburnt petrol (estimate, order of magnitude only).",
+   "en": "The smell more likely comes from aldehydes formed by burning, not from unburned gasoline (estimate, order of magnitude only).",
+   "note": "2026-11-28: American spelling and quotation marks only (D1); no claim changed.",
    "basis": "results-smell.json ownOdourByCase: acetaldehyde above its 1.5 ppb detection threshold in 61-100 % of draws in every case; benzene never at its own threshold in pack cases; petrol vapour not modelled.",
    "mustCarry": "'order of magnitude'; acetaldehyde's 'distinct awareness' level (560 ppb) is not reached in pack cases; say 'probably part of what you smell', never 'you smell acetaldehyde'."
   },

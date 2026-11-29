@@ -1,73 +1,114 @@
 ---
 /**
- * ElectricOpening — the first screen of /electric/ (brief 7.7): a finished result before any
- * input. Three large questions (有沒有舊車可以報廢？ · 停車的地方能充電嗎？ · 一個月騎多遠？) beside the
- * county, then the three answers (買的那天差多少 · 每個月差多少 · 幾年打平): figure first, the price
- * bars, the working folded below. There is no empty state.
+ * ElectricOpening — the first screen of /electric/ (brief 7.7; SPEC-MONEY §9): a finished answer
+ * before any input. The summary line under the lead, the case line, the dated list, then the
+ * quick questions (the county with its status and a way to ask, scrapping with what it does,
+ * charging, distance), then the answer: its title is the money headline, then the three cards
+ * (price after subsidies · each month after that · five years in total) and what goes under them.
  *
- * The answers are the calculator's own: the same function (model.ts openAnswers) and the same
- * words (opening-view answersHtml) as the result further down, so the opening and the calculator
- * print the same figures for the same answers.
+ * Every figure is the one money answer (src/lib/money-answer.ts moneyAnswer), the same function
+ * the calculator below and home's money screens read, printed by opening-view moneyCardsHtml.
  *
  * Without JavaScript: the default county (新北市), every scrapping, charging and distance answer
  * printed as a variant the switches show (Segmented, :has()).
  * With JavaScript (./opening.client.ts): the variant true on the reader's day is drawn from the
- * page's table; another county is worked out by the calculator engine in the browser; and
+ * page's table; another county is worked out by moneyAnswer() in the browser (engine.ts); and
  * ?county=&scrap=&km=(&charge=) from the home page set the answers and the line 「你在首頁選的：…」.
  * Each change is told to the detailed calculator below (event `el:open` on document).
  *
  * Props
  *   locale  Locale
+ *   lead    the page lead (printed here so the summary line sits directly under it)
  */
 import type { Locale } from '@/i18n';
 import Segmented from '@/components/ui/Segmented.astro';
 import KindChip from '@/components/ui/KindChip.astro';
 import electric from '@/i18n/pages/electric';
+import money from '@/i18n/pages/money';
 import { fill, localize } from '@/i18n/pages/_copy';
-import { openingData } from './opening-data';
-import { caseKey, openingAnswers } from './opening-answers';
-import { answersHtml, ansScrapNotes, ansWho, caseText, escHtml, tableOn, worstFoldHtml, worstText, type OpenText, type Scrap, type Charge } from './opening-view';
+import { readerText } from '@/i18n/ui';
+import { econData } from '@/data/econ';
+import { DEFAULTS, HOME_KM } from '@/lib/home-money';
+import { caseKey, openingCases } from './opening-answers';
+import { moneyWords } from './model';
+import { caseText, statusHtml, datesHtml, escHtml, foreignText, headlineOf, moneyCardsHtml, scrapText, summaryText, underFiveHtml, type ContactView, type MoneyView, type OpenData, type Scrap, type Charge } from './opening-view';
+import { contactViews } from './contacts';
+import { datesOn } from '@/lib/money-answer';
+import { formatDate, moneyState, todayInTaipei } from '@/lib/site-state';
+import { snapshot } from '@/lib/site-state.data';
+import type { JurisdictionId } from '@/data/econ/types';
 
 interface Props {
   locale: Locale;
 }
 const { locale } = Astro.props;
-const T = localize(electric, locale).open as unknown as OpenText;
-const D = openingData(locale);
-const A = openingAnswers(locale, D.built);
-const t = tableOn(D, D.built);
-const at = A.tables[A.periods[0].t];
+const L = localize(electric, locale);
+const T = L.open as unknown as Record<string, string>;
+const St = L.status as unknown as Record<string, string>;
+const W = moneyWords(locale, econData);
+// the build day, the defaults, the four distances and the county names
+const D: OpenData = {
+  locale,
+  built: todayInTaipei(),
+  defaults: { county: DEFAULTS.county, scrap: DEFAULTS.scrap, km: DEFAULTS.km, charge: 'no' },
+  km: [...HOME_KM],
+  counties: (Object.keys(econData.jurisdictions) as JurisdictionId[]).map((id) => ({ id, name: readerText(econData.jurisdictions[id].name[locale]) })),
+};
+const C = openingCases(locale, D.built);
+const at = C.tables[0];
 const def = D.defaults;
 const scraps: Scrap[] = ['yes', 'no'];
 const charges: Charge[] = ['no', 'yes'];
 const countyName = D.counties.find((c) => c.id === def.county)!.name;
-const chosen = fill(T.chosenDefault, { case: caseText(D, T, def) });
-const variant = (s: Scrap, km: number, c: Charge) => {
-  const a = at[caseKey(s, km, c)];
-  // what scrapping does: the same case with the other scrapping answer (the same function as the calculator)
-  const notes = ansScrapNotes(D.locale, T, s, a, at[caseKey(s === 'yes' ? 'no' : 'yes', km, c)]);
-  return `${answersHtml(D.locale, T, a, { level: 3, bars: true, working: true, notes })}<p class="op-body">${escHtml(ansWho(D.locale, T, a))}</p>${worstFoldHtml(worstText(D, T, t), T)}`;
+const today = D.built;
+const keys = scraps.flatMap((s) => D.km.flatMap((k) => charges.map((c) => ({ s, k, c, key: caseKey(s, k, c) }))));
+const other = (s: Scrap, k: number, c: Charge) => at[caseKey(s === 'yes' ? 'no' : 'yes', k, c)];
+// what scrapping does: the same case with the other scrapping answer
+const scrapOf = (s: Scrap, k: number, c: Charge) => {
+  const a = at[caseKey(s, k, c)];
+  const o = other(s, k, c);
+  return scrapText(D.locale, W, s, s === 'yes' ? o : a, s === 'yes' ? a : o);
 };
-// What the browser needs, and no more: the strip and the worst case per table, and the answers
-// for the default county per period (every other figure comes from the engine when asked).
+const variant = (s: Scrap, k: number, c: Charge) => {
+  const a = at[caseKey(s, k, c)];
+  return `${moneyCardsHtml(D.locale, W, a, { level: 3, bars: true, working: true, today })}${underFiveHtml(D.locale, W, a, { today })}`;
+};
+const headline = (a: MoneyView) => headlineOf(D.locale, W, a);
+const phrased = (text: string) => text.split('|').map((x) => `<span${D.locale === 'en' ? '' : ' class="phrase"'}>${escHtml(x.trimEnd())}</span>${x.endsWith(' ') ? ' ' : ''}`).join('');
+// the county's status line, its phones (only those the data holds) and its first official page
+const banner = Object.fromEntries(Object.entries(money.banner).map(([k, v]) => [k, (v as Record<Locale, string>)[locale]]));
+// merge ruling M66: purpose and the printed form of each phone come with it (contacts.ts)
+const contactsOf = (id: JurisdictionId): ContactView[] => contactViews(D.locale, id);
+const linkOf = (id: JurisdictionId) => {
+  const l = econData.jurisdictions[id].officialLinks[0];
+  return l ? { label: readerText(l.label[locale]), url: l.url } : null;
+};
+const ids = Object.keys(econData.jurisdictions) as JurisdictionId[];
+const contacts = Object.fromEntries(ids.map((id) => [id, { c: contactsOf(id), l: linkOf(id) }]));
+const foreignDate = econData.programmes.flatMap((p) => p.conditions.flatMap((c) => (c.kind === 'applicant-deadline' ? [c.date] : []))).sort()[0] ?? null;
+// What the browser needs, and no more: the default county's sixteen answers per period, the words,
+// every county's phones and first official page, and the banner templates.
 const S = {
   locale: D.locale,
   built: D.built,
   defaults: D.defaults,
   km: D.km,
   counties: D.counties,
-  periods: D.periods,
-  strips: D.tables.map((x) => Object.fromEntries(D.counties.map((c) => [c.id, { yes: D.words[x.buy[c.id].yes.strip], no: D.words[x.buy[c.id].no.strip] }]))),
-  worst: D.tables.map((x) => worstText(D, T, x)),
-  answers: A,
+  periods: C.periods,
+  cases: C.tables,
+  contacts,
+  banner,
+  foreignDate,
+  st: { contactCall: St.contactCall, contactStatus: St.contactStatus, contactBoard: St.contactBoard, contactExt: St.contactExt, contactPage: St.contactPage, closedCall: St.closedCall, closedPage: St.closedPage, unknownLead: St.unknownLead, unknownCall: St.unknownCall, unknownPage: St.unknownPage, details: St.details },
 };
 ---
 
 <div class="op" data-op data-pick-scope>
-  <p class="op-chosen" data-op-chosen aria-live="polite">{chosen}</p>
-
-  <div class="op-strip" data-op-strip>
-    {scraps.map((s) => <p data-when-scrap={s}>{D.words[t.buy[def.county][s].strip]}</p>)}
+  <p class="op-summary"><span data-op-lead>{T.summaryLead}</span><a href="#op-ans-title">{keys.map(({ s, k, c, key }) => <span data-when-scrap={s} data-when-km={String(k)} data-when-charge={c} data-op-summary={key}>{summaryText(D.locale, W, at[key])}</span>)}</a><span data-op-tail>{T.summaryTail}</span></p>
+  <p class="op-chosen vh" data-op-chosen aria-live="polite"></p>
+  <p class="op-case">{T.caseNew}</p>
+  <div class="op-datelist">
+    {keys.map(({ s, k, c, key }) => <div data-when-scrap={s} data-when-km={String(k)} data-when-charge={c} data-op-dates={key} set:html={datesHtml(D.locale, W, datesOn(at[key].dates, today), at[key])} />)}
   </div>
 
   <section class="op-card op-qs" aria-labelledby="op-qs-title">
@@ -78,20 +119,24 @@ const S = {
         {D.counties.map((c) => <option value={c.id} selected={c.id === def.county}>{c.name}</option>)}
       </select>
       <p class="op-small op-nojs">{fill(T.countyStatic, { county: countyName })}</p>
+      <div class="op-status" data-op-status>
+        <Fragment set:html={statusHtml(D.locale, banner, St, moneyState(today, def.county as JurisdictionId, snapshot), contacts[def.county].c, contacts[def.county].l, countyName)} />
+        <p><a class="op-link" href="#status" data-op-details>{fill(St.details, { county: countyName })}</a></p>
+      </div>
+      <p class="op-small" data-op-foreign><a href={`?county=${def.county}&scrap=${def.scrap}&km=${def.km}&foreign=1#calc`}>{foreignText(D.locale, W, foreignDate, today)}</a></p>
     </div>
     <Segmented name="scrap" legend={T.scrapLegend} value={def.scrap} options={[{ value: 'yes', label: T.scrapYes }, { value: 'no', label: T.scrapNo }]} />
+    <div class="op-scrapnote">
+      {keys.map(({ s, k, c, key }) => <p class="op-scrap" data-when-scrap={s} data-when-km={String(k)} data-when-charge={c} data-op-scrap={key}>{scrapOf(s, k, c)}</p>)}
+    </div>
     <Segmented name="charge" legend={T.chargeLegend} value={def.charge} options={[{ value: 'no', label: T.chargeNo, sub: T.chargeNoSub }, { value: 'yes', label: T.chargeYes, sub: T.chargeYesSub }]} />
     <Segmented name="km" legend={T.kmLegend} value={String(def.km)} columns={4} options={D.km.map((k) => ({ value: String(k), label: String(k), sub: T.kmSub }))} />
   </section>
 
   <section class="op-card op-answer" aria-labelledby="op-ans-title" data-op-answer>
-    <h2 id="op-ans-title" class="op-card__title">{T.answerTitle}</h2>
-    {scraps.flatMap((s) =>
-      D.km.flatMap((k) =>
-        charges.map((c) => <div class="op-variant" data-when-scrap={s} data-when-km={String(k)} data-when-charge={c} data-op-case={caseKey(s, k, c)} set:html={variant(s, k, c)} />),
-      ),
-    )}
-    <p class="op-chip"><KindChip locale={locale} kind="derived" /> <span>{fill(T.chipChecked, { date: t.checked })}</span></p>
+    <h2 id="op-ans-title" class="op-head op-head--phrased">{keys.map(({ s, k, c, key }) => <span class="op-head__v" data-when-scrap={s} data-when-km={String(k)} data-when-charge={c} data-op-head={key} set:html={phrased(headline(at[key]))} />)}</h2>
+    {keys.map(({ s, k, c, key }) => <div class="op-variant" data-when-scrap={s} data-when-km={String(k)} data-when-charge={c} data-op-case={key} set:html={variant(s, k, c)} />)}
+    <p class="op-chip"><KindChip locale={locale} kind="derived" /> <span>{fill(T.chipChecked, { date: formatDate(econData.meta.checkedOn, locale) })}</span></p>
   </section>
 
   <div class="op-actions">
@@ -106,7 +151,7 @@ const S = {
   </div>
 </div>
 
-<script type="application/json" id="op-data" set:html={JSON.stringify({ S, T })} />
+<script type="application/json" id="op-data" set:html={JSON.stringify({ S, W })} />
 
 <script>
   import './opening.client';
@@ -342,13 +387,13 @@ const S = {
   .op-card :global(.op-mbar--home .op-mbar__fill) {
     background: var(--clean);
   }
+  /* what comes off the list price: the same bar in a paler solid shade, said in words in the value
+     line under it (MERGE-RULINGS M44: no dashed box or hatching that stands for something) */
   .op-card :global(.op-bar__off) {
     display: block;
     block-size: 100%;
-    border: 2px dashed var(--clean-ink);
-    border-inline-start: 0;
     border-radius: 0 var(--radius-1) var(--radius-1) 0;
-    background: repeating-linear-gradient(135deg, transparent 0 5px, var(--clean-wash) 5px 9px);
+    background: color-mix(in srgb, var(--clean) 32%, var(--surface, var(--bg)));
   }
   .op-card :global(.op-mbar__more) {
     display: block;
@@ -542,5 +587,118 @@ const S = {
     from {
       transform: scaleX(0);
     }
+  }
+  /* SPEC-MONEY §9.2: the summary line under the lead, the case line, the dated list */
+  .op-summary {
+    font-size: var(--fs-base);
+    font-weight: var(--fw-bold);
+    line-height: var(--lh-read);
+    max-inline-size: 46rem;
+  }
+  .op-summary a {
+    color: var(--ink);
+  }
+  .op-case {
+    font-size: var(--fs-base);
+    line-height: var(--lh-read);
+    max-inline-size: 46rem;
+  }
+  .op-datelist :global(ul),
+  .op-card :global(.op-dates) {
+    display: grid;
+    gap: var(--sp-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-inline-size: 46rem;
+  }
+  .op-datelist :global(li) {
+    padding: var(--sp-2) var(--sp-4);
+    border-inline-start: var(--rule-paint) solid var(--exhaust);
+    background: var(--exhaust-wash);
+    font-size: var(--fs-base);
+    font-weight: var(--fw-bold);
+    line-height: 1.5;
+  }
+  .op-datelist :global(li[data-date-kind='promo-unchecked']) {
+    font-weight: var(--fw-regular, 400);
+  }
+  /* §12.1: the county's status, then a way to ask */
+  .op-status {
+    display: grid;
+    gap: var(--sp-2);
+    font-size: var(--fs-base);
+    line-height: var(--lh-read);
+  }
+  .op-status__line {
+    font-weight: var(--fw-bold);
+  }
+  .op-status :global(a) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--tap);
+    font-weight: var(--fw-bold);
+    color: var(--ink);
+  }
+  [data-op-foreign] :global(a) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--tap);
+    color: var(--ink);
+  }
+  .op-scrapnote .op-scrap:empty {
+    display: none;
+  }
+  /* §9.6: under card 3, text lines only */
+  .op-card :global(.ans-line) {
+    font-size: var(--fs-base);
+    line-height: var(--lh-read);
+  }
+  .op-card :global(.ans-line--small) {
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
+  .op-card :global(.ans-line--voice) {
+    font-weight: var(--fw-bold);
+  }
+  .op-card :global(.ans-levers) {
+    display: grid;
+    gap: var(--sp-2);
+  }
+  .op-card :global(.ans-levers__title) {
+    font-size: var(--fs-base);
+    font-weight: var(--fw-black);
+  }
+  .op-card :global(.ans-levers ul) {
+    display: grid;
+    gap: var(--sp-2);
+    margin: 0;
+    padding-inline-start: 1.2em;
+    font-size: var(--fs-base);
+    line-height: var(--lh-read);
+  }
+  .op-card :global(.ans-btn),
+  :global(.el-result .ans-btn) {
+    min-block-size: var(--tap);
+    margin-block: 0.25rem;
+    padding: 0 var(--sp-3);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-2);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-bold);
+    cursor: pointer;
+  }
+  .op-card :global(.ans-levers a) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--tap);
+    color: var(--ink);
+  }
+  .op-card :global(.ans-q__part--note) {
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
   }
 </style>

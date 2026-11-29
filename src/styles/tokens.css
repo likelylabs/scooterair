@@ -149,7 +149,7 @@
   /* ---- 4. Type scale ---------------------------------------------------- */
   --font-latin: 'Archivo';
   /* system CJK for body text; the web font is for headlines only (see fonts.css) */
-  --font-cjk: 'PingFang TC', 'Noto Sans CJK TC', 'Microsoft JhengHei', sans-serif;
+  --font-cjk: 'PingFang TC', 'Noto Sans CJK TC', 'Microsoft JhengHei', 'Noto Sans TC Dot', sans-serif;
   /* headline CJK: the site's own subset first, the package's slices for anything it lacks */
   --font-cjk-display: 'Noto Sans TC Headline', 'Noto Sans TC', var(--font-cjk);
   --font-zh: var(--font-latin), var(--font-cjk);
@@ -168,6 +168,9 @@
   --fs-figure: clamp(2.5rem, 1.9rem + 4.4vw, 3.5rem); /* 40–56 — the big figure; its unit sits beside it at --fs-base */
   --lh-headline: 1.28;
   --lh-read: 1.6; /* body text on screens and sheets */
+  /* one line of a screen's headline and of its body, at the active text size (rem, so 字大 scales them) */
+  --headline-line: calc(var(--fs-headline) * var(--lh-headline));
+  --body-line: calc(var(--fs-base) * var(--lh-read));
   --fs-xl: clamp(1.5rem, 1.32rem + 0.8vw, 1.875rem);
   --fs-2xl: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);
   --fs-3xl: clamp(2.125rem, 1.45rem + 3vw, 3.5rem);

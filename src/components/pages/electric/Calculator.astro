@@ -71,12 +71,12 @@ const gasOptions = [{ value: '', label: C.advanced.gasAuto }, ...econData.gasMod
     <!-- Each question's visible number and wording is a picture of its control's own label
          (aria-hidden), so a screen reader hears the question once, from the control itself. -->
     <div class="el-q">
-      <p class="el-q__n" aria-hidden="true"><span class="el-num">1</span>{C.q1}</p>
+      <p class="el-q__n"><span class="el-num" aria-hidden="true">1</span><span aria-hidden="true">{C.q1}</span> <span class="el-carried" data-el-carried hidden>{C.carriedQ}</span></p>
       <Select id="el-city-q" label={C.q1} options={cityOptions} value={defaults.county} hint={C.q1Hint} class="el-vh-label" data-el-cityq />
     </div>
 
     <div class="el-q">
-      <p class="el-q__n" aria-hidden="true"><span class="el-num">2</span>{C.q2.legend}</p>
+      <p class="el-q__n"><span class="el-num" aria-hidden="true">2</span><span aria-hidden="true">{C.q2.legend}</span> <span class="el-carried" data-el-carried hidden>{C.carriedQ}</span></p>
       <RadioGroup name="el-scrap" legend={C.q2.legend} hint={C.q2.hint} options={[{ value: 'no', label: C.q2.no }, { value: 'yes', label: C.q2.yes }]} value="yes" class="el-vh-legend" />
       <div class="el-sub" data-el-if="scrap">
         <div class="el-pair">
@@ -112,15 +112,15 @@ const gasOptions = [{ value: '', label: C.advanced.gasAuto }, ...econData.gasMod
     </fieldset>
 
     <div class="el-q">
-      <p class="el-q__n" aria-hidden="true"><span class="el-num">4</span>{C.q4.label}</p>
+      <p class="el-q__n"><span class="el-num" aria-hidden="true">4</span><span aria-hidden="true">{C.q4.label}</span> <span class="el-carried" data-el-carried hidden>{C.carriedQ}</span></p>
       <Range id="el-km" label={C.q4.label} min={50} max={kmMax} step={50} value={defaults.km} unit={C.q4.unit} hint={C.q4.hint} class="el-vh-label" />
       <p class="el-error" id="el-km-error" data-el-error="monthlyKm" data-error={C.q4.error} hidden></p>
-      <p class="el-hint" id="el-km-over" data-el-over={kmMax} hidden>{fill(C.q4.overMax, { max: kmMax.toLocaleString(locale === 'en' ? 'en-GB' : 'zh-TW') })}</p>
+      <p class="el-hint" id="el-km-over" data-el-over={kmMax} hidden>{fill(C.q4.overMax, { max: kmMax.toLocaleString(locale === 'en' ? 'en-US' : 'zh-TW') })}</p>
       <p class="el-hint" id="el-km-under" data-el-under={50} hidden>{fill(C.q4.underMin, { min: 50 })}</p>
     </div>
 
     <div class="el-q">
-      <p class="el-q__n" aria-hidden="true"><span class="el-num">5</span>{C.q5.legend}</p>
+      <p class="el-q__n"><span class="el-num" aria-hidden="true">5</span><span aria-hidden="true">{C.q5.legend}</span> <span class="el-carried" data-el-carried hidden>{C.carriedQ}</span></p>
       <RadioGroup name="el-charge" legend={C.q5.legend} options={[{ value: 'no', label: C.q5.no }, { value: 'yes', label: C.q5.yes }]} value="no" hint={C.q5.noHint} class="el-vh-legend" />
       <p class="el-hint el-nosocket" data-el-if="nosocket">{C.q5.noSocket} <a href="#no-socket">{C.q5.noSocketLink}</a></p>
       <RadioGroup
@@ -169,7 +169,7 @@ const gasOptions = [{ value: '', label: C.advanced.gasAuto }, ...econData.gasMod
 <section id="result" class="el-live" aria-labelledby="result-title" data-js-only>
   <h2 id="result-title" class="el-live__title">{T.result.title}</h2>
   <p class="el-live__placeholder" data-el-placeholder hidden>{T.result.placeholder}</p>
-  <p class="el-live__status" data-el-status role="status" aria-live="polite" aria-atomic="true"></p>
+  <p class="el-live__status vh" data-el-status role="status" aria-live="polite" aria-atomic="true"></p>
   <ElectricResult id="el-live" locale={locale} hidden />
 </section>
 
@@ -500,5 +500,23 @@ const gasOptions = [{ value: '', label: C.advanced.gasAuto }, ...econData.gasMod
     .el-live :global(.el-result) {
       transition: opacity var(--dur-2) var(--ease-out);
     }
+  }
+  /* SPEC-MONEY §9.2: a question the opening above already answered says so */
+  .el-carried {
+    display: inline-block;
+    margin-inline-start: var(--sp-2);
+    padding: 0 var(--sp-2);
+    border-radius: var(--radius-1);
+    background: var(--clean-wash);
+    color: var(--clean-ink);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-bold);
+  }
+  .el-carried[hidden] {
+    display: none;
+  }
+  /* a field brought into view is never hidden under the sticky bar */
+  :global(#calc) :is(input, select, fieldset) {
+    scroll-margin-block-end: calc(var(--tap) * 2 + var(--sp-4));
   }
 </style>

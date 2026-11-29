@@ -11,14 +11,16 @@
  * dust is left to the words. The street's own air is not drawn (air.ts).
  *
  * The slider is <SwapControl> (put it in the Screen's `controls` slot); the
- * two talk through the Screen (data-swap-n) and swap.client.ts. On arrival the
- * picture plays once from 0 to `value` and rests there: on all-electric by
- * default. Without scripting it simply shows `value`.
+ * two talk through the Screen (data-swap-n) and swap.client.ts. Nothing plays by itself
+ * (claims-policy r11-no-concentration-surge-in-scene: no picture whose exhaust changes over
+ * time); the reader moves the slider, one scooter per press. With scripting the picture starts
+ * at `start` (the home page: 0, ten petrol scooters, so a press on ＋ removes a cloud);
+ * without scripting it shows `value`, the all-electric end state by default.
  *
  * Props
  *   locale  Locale
- *   value   how many are electric at rest: 0–10 (default 10)
- *   play    play 0 → value once on arrival (default true)
+ *   value   how many are electric without scripting: 0–10 (default 10)
+ *   start   how many are electric when the page's scripting starts (default: value)
  *   tag     false (default; <Screen illustration> prints it) | 'street'
  *   id, class
  *
@@ -38,16 +40,17 @@ import { leader, sceneAlt } from './scene';
 interface Props {
   locale: Locale;
   value?: number;
-  play?: boolean;
+  start?: number;
   tag?: false | 'street';
   id?: string;
   class?: string;
   /** the label on the car's exhaust (default true; false for a thumbnail or a share card) */
   legend?: boolean;
 }
-const { locale, legend = true, play = true, tag = false, id, class: cls } = Astro.props;
+const { locale, legend = true, tag = false, id, class: cls } = Astro.props;
 const TOTAL = 10;
 const value = Math.max(0, Math.min(TOTAL, Math.round(Astro.props.value ?? TOTAL)));
+const start = Math.max(0, Math.min(TOTAL, Math.round(Astro.props.start ?? value)));
 
 const VB: Box = { x: 0, y: -468, w: 800, h: 667 };
 const upp = unitsPerPx(VB.w);
@@ -114,10 +117,12 @@ const lead = legend ? leader(VB.x + VB.w - 110, LBL.y + 36, carPipe.x + 30, carP
 const EV = { x: front[0].x + 4, y: VB.y + VB.h - 6 };
 const evLead = legend ? evOnly(0, leader(EV.x + 40, EV.y - 34, front[0].x + 60, -14, upp)) : '';
 const scene = a.defs + street + put(carAt.x, carAt.y, car(), { s: carAt.s, cls: 'a-row-2' }) + carCore + withoutSources(a.marks) + rowArt(2) + rowArt(1) + folk + lead + evLead;
-const alt = sceneAlt(locale, fill(art.swap.alt, locale, { total: TOTAL }), { kind: 'electric' });
+// the alt is true in every state of the slider (it rests at 0 electric with script, at all electric
+// without): so it closes with the plain note, not the all-electric one ("no scooter exhaust is drawn")
+const alt = sceneAlt(locale, fill(art.swap.alt, locale, { total: TOTAL }), { kind: 'plain' });
 ---
 
-<SceneFrame locale={locale} box={VB} alt={alt} tag={tag} drift arrive={play} id={id} class={['scene--swap', cls].filter(Boolean).join(' ')} data-swap-total={TOTAL} data-swap-rest={value} data-swap-n={value} data-swap-play={play ? 'true' : undefined}>
+<SceneFrame locale={locale} box={VB} alt={alt} tag={tag} drift id={id} class={['scene--swap', cls].filter(Boolean).join(' ')} data-swap-total={TOTAL} data-swap-n={value} data-swap-start={start}>
   <Fragment set:html={scene} />
   {legend && <SceneLabel slot="labels" box={VB} x={LBL.x} y={LBL.y} anchor="end top" max={40} plate class="fume-label">{art.fume.carLabel[locale]}</SceneLabel>}
   {legend && <SceneLabel slot="labels" box={VB} x={EV.x} y={EV.y} anchor="start bottom" max={44} plate class={`swap-ev${0 < value ? ' is-on' : ''}`} data-swap-i="0">{art.words.electric[locale]}</SceneLabel>}

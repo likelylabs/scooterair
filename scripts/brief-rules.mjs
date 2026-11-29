@@ -58,7 +58,7 @@ export const kSentences = [
   },
   {
     id: 'K3',
-    text: { [zh]: ['這排機車又加了多少超細微粒，現有的資料還算不出來。'], [en]: ['How many ultrafine particles the pack adds cannot be worked out from the data that exist.'] },
+    text: { [zh]: ['這排機車又加了多少超細微粒，現有的資料還算不出來。'], [en]: ['How many ultrafine particles the waiting scooters add cannot be worked out from the data that exist.'] },
     pages: ['/estimate/'],
   },
   {
@@ -70,7 +70,7 @@ export const kSentences = [
     id: 'K5',
     text: {
       [zh]: ['等一個紅燈就會生病嗎？沒有人證明過。', '等一個紅燈就生病？沒有人證明過'],
-      [en]: ['Does one red light make you ill? Nobody has shown that.', 'One red light making you ill? Nobody has shown that'],
+      [en]: ['Does one red light make you sick? Nobody has shown that.', 'One red light making you sick? Nobody has shown that'],
     },
     pages: ['/', '/90/', '/questions/one-red-light/', '/evidence/', 'sheet'],
   },
@@ -162,7 +162,7 @@ export const claimRules = [
   R('brief-no-child-height-plus', 46, zh, /[+＋]\s*10\s*%/, 'No number for child height ("+10%") (4.6).'),
   R('brief-no-child-height-plus', 46, en, /\+\s*10\s*%/, 'No number for child height ("+10%") (4.6).'),
   R('brief-no-ultrafine-number', 46, zh, /(超細微粒|微粒數).{0,15}(?<![Pp][Mm][\d.]*)\d[\d,.]*\s*萬?\s*(個|顆|\/|每立方公分)|\d[\d,]*\s*(個|顆)\s*\/\s*(立方公分|cm3|cm³)/, 'No ultrafine-particle number for the pack, and no WHO particle-number mark (4.6, K2, K3).'),
-  R('brief-no-ultrafine-number', 46, en, /(ultrafine|particle number).{0,30}(?<!PM[\d.]*)\b\d[\d,.]*\s*(thousand|million|particles|\/\s*cm|per (cubic )?c(m|entimetre))|\d[\d,]*\s*(particles)?\s*(\/|per)\s*(cm3|cm³|cubic centimetre)/i, 'No ultrafine-particle number for the pack, and no WHO particle-number mark (4.6).'),
+  R('brief-no-ultrafine-number', 46, en, /(ultrafine|particle number).{0,30}(?<!PM[\d.]*)\b\d[\d,.]*\s*(thousand|million|particles|\/\s*cm|per (cubic )?c(m|entimet(re|er)))|\d[\d,]*\s*(particles)?\s*(\/|per)\s*(cm3|cm³|cubic centimet(re|er))/i, 'No ultrafine-particle number for the pack, and no WHO particle-number mark (4.6).'),
   R('brief-no-everything-rises', 46, zh, /一氧化碳.{0,10}(多|高|上升|增加).{0,12}(所有|全部|其他|每一種).{0,8}(污染|都)/, 'Not "when carbon monoxide rises everything rises": only fresh fuel vapour and benzene (4.6, screen 5).'),
   R('brief-no-everything-rises', 46, en, /carbon monoxide (rises|goes up|is higher).{0,40}(everything|all (the )?(other )?pollutants|every pollutant)/i, 'Not "when carbon monoxide rises everything rises" (4.6).'),
   R('brief-no-never-measured-tw', 46, zh, /(一氧化碳|PM2\.5|細懸浮微粒).{0,20}(從來)?(沒有人|沒人|無人)(量|測)過/, 'Not that carbon monoxide or PM2.5 "has never been measured" at Taiwanese crossings: the Institute of Transportation measured both (4.6, 7.8).'),

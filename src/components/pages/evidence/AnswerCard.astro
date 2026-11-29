@@ -50,8 +50,8 @@ const en = locale === 'en';
 const H = `h${level}` as 'h2' | 'h3' | 'h4';
 const W = {
   basis: en ? 'Based on' : '根據',
-  care: en ? 'Be careful' : '要小心',
-  working: en ? 'See the working' : '看算法',
+  care: en ? 'Keep in mind' : '要注意',
+  working: en ? 'See how we worked it out' : '看算法',
   numbers: en ? 'The estimated numbers' : '推估的數字',
 };
 const colon = en ? ': ' : '：';
@@ -70,7 +70,7 @@ const evidenceLabel = fill(TE.answerLink.label, { topic: TE.answerLink.topics[a.
   <H class="ans__q" id={`${a.id}-q`}>{a.question}</H>
   {a.chips.length > 0 && (
     <p class="ans__chips">
-      {a.chips.map((c) => <KindChip locale={locale} kind={c.kind} where={c.text.includes(en ? ' · ' : '・') ? c.text.split(en ? ' · ' : '・').slice(1).join(en ? ' · ' : '・') : undefined} />)}
+      {a.chips.map((c) => <KindChip locale={locale} kind={c.kind} where={c.text.includes(en ? ' · ' : '‧') ? c.text.split(en ? ' · ' : '‧').slice(1).join(en ? ' · ' : '‧') : undefined} />)}
     </p>
   )}
   <p class="ans__a">{a.answer}</p>

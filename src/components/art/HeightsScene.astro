@@ -2,9 +2,11 @@
 /**
  * HeightsScene — G8: who is closest (brief 3.2 screen 8, 5.2).
  *
- * A ruler in centimetres and four whole figures to scale on one ground line:
- * a baby in a pushchair, a schoolchild, an
- * adult, and a rider seated on a scooter. A dashed line marks one metre: the
+ * A ruler in centimetres and four whole figures to scale on one ground line, from the scooter
+ * outward: a baby in a stroller nearest the tailpipe, a schoolchild, an adult (so "lowest" and
+ * "nearest" agree, Update 5), and a rider seated on a scooter. A thin solid line marks one meter, its
+ * name 「1 公尺」 at the line's right end in open space past the rider (never on the stroller's
+ * handle, x-elder-19): the
  * tailpipe (on the 50 cm mark: `iot-exhaust-height-assumption`) and the baby
  * are both under it. The fume from the rider's tailpipe drifts across all of
  * them from the ground up to above the adult's head (the kerb zone is drawn TOP cm tall
@@ -15,8 +17,8 @@
  *
  * Props
  *   locale   Locale
- *   figures  which figures (default all four; drawn pushchair, adult, schoolchild, rider,
- *            so the child stands next to the tailpipe):
+ *   figures  which figures (default all four; drawn adult, schoolchild, pushchair, rider,
+ *            left to right, so the stroller stands next to the tailpipe):
  *            'pushchair' | 'schoolchild' | 'adult' | 'rider'
  *   band     shade the pushchair band, 55 to 85 cm (default false: an unlabelled shaded band
  *            read as a code, 2026-11-27)
@@ -48,13 +50,14 @@ interface Props {
   /** the label on the fume (default true; false for a thumbnail or a share card) */
   legend?: boolean;
 }
-const { locale, legend = true, figures = ['pushchair', 'adult', 'schoolchild', 'rider'], band = false, tag = false, id, class: cls } = Astro.props;
+const { locale, legend = true, figures = ['adult', 'schoolchild', 'pushchair', 'rider'], band = false, tag = false, id, class: cls } = Astro.props;
 
 // x starts far enough left that the ruler's numbers and 「公分」 sit inside the picture at 320 px and 特大
-const VB: Box = { x: -100, y: -262, w: 584, h: 374 };
+// and runs on past the scooter's nose, so 「1 公尺」 has open space at the right end of its line
+const VB: Box = { x: -100, y: -320, w: 664, h: 432 };
 const TOP = 180; // the ruler's last tick
 const RULER = 0;
-const X: Record<Who, number> = { pushchair: 4, schoolchild: 206, adult: 138, rider: 296 };
+const X: Record<Who, number> = { adult: 40, schoolchild: 112, pushchair: 160, rider: 290 };
 const centre: Record<Who, number> = { pushchair: X.pushchair + 66, schoolchild: X.schoolchild + 2, adult: X.adult + 1, rider: X.rider + 104 };
 const has = (w: Who) => figures.includes(w);
 const pipe = { x: X.rider + TAILPIPE.x, y: TAILPIPE.y };
@@ -78,13 +81,12 @@ const nums = [0, 50, 100, 150];
 const metre = `<path class="hs-metre" d="M${RULER},-100H${VB.x + VB.w}"/>`;
 const bandArt =
   band && has('pushchair')
-    ? `<rect class="hs-band" x="${RULER}" y="${-STROLLER_BAND.high}" width="${X.pushchair + 112 - RULER}" height="${STROLLER_BAND.high - STROLLER_BAND.low}"/>` +
-      `<path class="hs-band-edge" d="M${RULER},${-STROLLER_BAND.high}H${X.pushchair + 112}M${RULER},${-STROLLER_BAND.low}H${X.pushchair + 112}"/>`
+    ? `<rect class="hs-band" x="${RULER}" y="${-STROLLER_BAND.high}" width="${X.pushchair + 112 - RULER}" height="${STROLLER_BAND.high - STROLLER_BAND.low}"/>`
     : '';
-// the one label on the fume: at the top, between the adult and the rider, a short line down into
-// the fume right of the schoolchild's head (it passes no face)
-const LBL = { x: 262, y: VB.y + 8 };
-const lead = legend && has('rider') ? leader(LBL.x, LBL.y + 40, 272, -66, unitsPerPx(VB.w)) : '';
+// the one label on the fume: at the top, over the stroller and the tailpipe, a short line down into
+// the fume between the stroller and the scooter (it passes no face)
+const LBL = { x: 250, y: -254 }; // just above the fume (the picture has more sky above, for its height on a phone)
+const lead = legend && has('rider') ? leader(LBL.x, LBL.y + 40, 282, -62, unitsPerPx(VB.w)) : '';
 const draw: Record<Who, string> = {
   pushchair: put(X.pushchair, 0, person('pushchair'), { cls: 'a-figure' }),
   schoolchild: put(X.schoolchild, 0, person('schoolchild'), { cls: 'a-figure' }),
@@ -96,8 +98,8 @@ const scene = [
   `<rect class="a-road" x="${VB.x}" y="0" width="${VB.w}" height="${VB.y + VB.h}"/>`,
   a.defs + a.wash + bandArt + metre + a.cores + a.marks + ruler,
   figures.map((w) => draw[w]).join(''),
-  // the tailpipe sits on the ruler's 50 cm mark (registry: about 0.5 m); a dashed guide joins them
-  has('rider') ? `<path style="fill:none;stroke:var(--air-rib);stroke-width:2;stroke-dasharray:2 5;stroke-linecap:round" d="M${RULER},${pipe.y}H${pipe.x - 10}"/><path class="a-leader" d="M${pipe.x},${pipe.y + 8}V40"/>` : '',
+  // the tailpipe sits on the ruler's 50 cm mark (registry: about 0.5 m); a thin solid guide joins them (no dots: M45)
+  has('rider') ? `<path style="fill:none;stroke:var(--air-rib);stroke-width:1.5;stroke-linecap:round" d="M${RULER},${pipe.y}H${pipe.x - 10}"/><path class="a-leader" d="M${pipe.x},${pipe.y + 8}V40"/>` : '',
   lead,
 ].join('');
 const names: Record<Who, string> = { pushchair: art.heights.names.pushchair[locale], schoolchild: art.heights.names.schoolchild[locale], adult: art.heights.names.adult[locale], rider: art.heights.names.rider[locale] };
@@ -109,9 +111,9 @@ const alt = sceneAlt(locale, fill(art.heights.alt, locale, { top: TOP, lo: STROL
   <Fragment slot="labels">
     {nums.map((n) => <SceneLabel box={VB} x={RULER - 20} y={-n} anchor="end middle" quiet class="hs-num">{n}</SceneLabel>)}
     <SceneLabel box={VB} x={VB.x + 5} y={-TOP - 8} anchor="start bottom" quiet class="hs-num">{art.words.cm[locale]}</SceneLabel>
-    <SceneLabel box={VB} x={RULER + 6} y={-104} anchor="start bottom" class="hs-metre-label">{art.words.oneMetre[locale]}</SceneLabel>
+    <SceneLabel box={VB} x={VB.x + VB.w - 6} y={-104} anchor="end bottom" class="hs-metre-label">{art.words.oneMetre[locale]}</SceneLabel>
     {/* two rows, so five names fit side by side on a 320 px phone at the largest text size */}
-    {figures.map((w) => <SceneLabel box={VB} x={centre[w]} y={8} anchor="center top" class={w === 'adult' ? 'hs-row2' : undefined}>{names[w]}</SceneLabel>)}
+    {figures.map((w) => <SceneLabel box={VB} x={centre[w]} y={8} anchor="center top" class={w === 'schoolchild' ? 'hs-row2' : undefined}>{names[w]}</SceneLabel>)}
     {has('rider') && <SceneLabel box={VB} x={pipe.x} y={8} anchor="center top" class="hs-pipe-label hs-row2">{art.words.tailpipe[locale]}</SceneLabel>}
     {legend && has('rider') && <SceneLabel box={VB} x={LBL.x} y={LBL.y} anchor="center top" plate max={44} class="fume-label">{art.fume.label[locale]}</SceneLabel>}
   </Fragment>

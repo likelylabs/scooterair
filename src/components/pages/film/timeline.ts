@@ -25,43 +25,46 @@ export interface Cue {
   t: number;
 }
 
-export type BeatId = 'smell' | 'arrive' | 'idle' | 'kerb' | 'inside' | 'mask' | 'closest' | 'health' | 'green' | 'electric' | 'money';
+export type BeatId = 'smell' | 'arrive' | 'idle' | 'kerb' | 'inside' | 'mask' | 'closest' | 'hour' | 'health' | 'green' | 'electric' | 'money';
 
 /**
- * The beat sheet of brief 8.1, with the mask beat of 12.2 after "what is in it".
- * Durations are the brief's, lengthened where the caption got longer (never shortened below
- * the reading floor): the health cues, and the running-cost cue, whose caption prints a range.
+ * The beat sheet of brief 8.1, with the mask beat of 12.2 after "what is in it", and (Update 5)
+ * the "light after light" beat of the people who stand at the curb all day before the health beat.
+ * Durations are SPEC-MEDIA B1's: each at or above its reading floor (with 1.0 s more where the
+ * cue has a foot line), never below it.
  */
 const SHEET = [
-  { id: 'smell', beat: 'smell', dur: 4.6 },
-  { id: 'arrive', beat: 'arrive', dur: 4.0 },
+  // the cold open's cue holds home's headline and its turn (Update 5, SPEC-HERO §2.2): 0.6 s more to read,
+  // taken from the arrival cue (its floor is 2.7 s); the street still opens at COLD and turns red at T.red
+  { id: 'smell', beat: 'smell', dur: 7.6 },
+  { id: 'arrive', beat: 'arrive', dur: 3.4 },
   { id: 'waiting', beat: 'arrive', dur: 3.8 },
   { id: 'knee', beat: 'idle', dur: 4.0 },
-  { id: 'keeps', beat: 'idle', dur: 3.9 },
-  { id: 'howMuch', beat: 'kerb', dur: 6.9 },
+  { id: 'keeps', beat: 'idle', dur: 4.4 },
+  // the smell cue holds how-often-wind with every carry on the frame (quiet line and foot line)
+  { id: 'howMuch', beat: 'kerb', dur: 10.4 },
   { id: 'nose', beat: 'inside', dur: 2.6 },
-  // the smell cue holds the strongest allowed line, with its condition, and its no-smell-not-clean note
-  // in one frame (statements-smell); 1.4 s taken from 'nose' and 0.6 s from 'howMuch' (both still above
-  // their reading floors) keep the film's length; 0.5 s more for 'howMuch', whose quiet line carries the
-  // peak-hour condition in full, comes from 'keeps' (still above its floor)
-  { id: 'fuel', beat: 'inside', dur: 7.2 },
+  // the benzene cue holds its condition, no-smell-not-clean and the older-engines foot line in one frame
+  { id: 'fuel', beat: 'inside', dur: 8.6 },
   { id: 'specks', beat: 'inside', dur: 3.2 },
-  { id: 'mask', beat: 'mask', dur: 4.2 },
+  { id: 'mask', beat: 'mask', dur: 6.0 },
   { id: 'under', beat: 'closest', dur: 5.0 },
   { id: 'child', beat: 'closest', dur: 3.6 },
   { id: 'rider', beat: 'closest', dur: 3.2 },
-  { id: 'daily', beat: 'health', dur: 6.4 },
-  { id: 'years', beat: 'health', dur: 6.2 },
+  { id: 'hour', beat: 'hour', dur: 4.2 },
+  { id: 'daily', beat: 'health', dur: 7.0 },
+  { id: 'years', beat: 'health', dur: 6.4 },
   { id: 'linked', beat: 'health', dur: 7.4 },
+  // 3.0 s: the last three counts in real time
   { id: 'nearly', beat: 'green', dur: 3.0 },
   { id: 'green', beat: 'green', dur: 2.4 },
   { id: 'thins', beat: 'green', dur: 4.0 },
   { id: 'again', beat: 'electric', dur: 2.8 },
   { id: 'electric', beat: 'electric', dur: 4.0 },
   { id: 'noLayer', beat: 'electric', dur: 6.4 },
-  { id: 'cost', beat: 'money', dur: 2.4 },
-  { id: 'tags', beat: 'money', dur: 6.6 },
-  { id: 'monthly', beat: 'money', dur: 9.6 },
+  { id: 'cost', beat: 'money', dur: 2.8 },
+  { id: 'tags', beat: 'money', dur: 12.0 },
+  { id: 'monthly', beat: 'money', dur: 6.4 },
   { id: 'end', beat: 'money', dur: 4.4 },
 ] as const;
 
@@ -80,17 +83,24 @@ export const DURATION: number = clockAt;
 
 const at = (id: CueId): number => CUES.find((c) => c.id === id)!.t;
 
+/**
+ * The cold open: the film opens on a moment from later in it (the schoolchild in the fume, a palm
+ * over nose and mouth), then dips to the street, which starts at COLD. The only typed second of
+ * the timeline besides the durations.
+ */
+export const COLD = 2.4;
+
 /** Start of each move of the film, in seconds. The scene reads these names, never a typed second. */
 export const T = {
   /** the lamp turns red and the count shows 90 */
-  red: 1.2,
+  red: r1(COLD + 1.2),
   arrive: at('arrive'),
   waiting: at('waiting'),
   /** push in low behind the front row */
   tail: at('knee'),
   /** pull back; then the close shot of the child covering their nose */
   keeps: at('keeps'),
-  /** the kerb: how long the smell is there (no number panel since 2026-11-28) */
+  /** the curb: how long the smell is there (no number panel since 2026-11-28) */
   kerb: at('howMuch'),
   /** the dive into the fume: the fume reaches the person, then the smell's wisps, then the particles */
   inside: at('nose'),
@@ -101,6 +111,8 @@ export const T = {
   closest: at('under'),
   child: at('child'),
   rider: at('rider'),
+  /** light after light: the crossing guard at the curb */
+  hour: at('hour'),
   /** the freeze: the calendar card, then the body card, then its pins */
   health: at('daily'),
   body: at('years'),
@@ -130,25 +142,26 @@ export interface Beat {
   /** the moments shown as stills when the film cannot play (no JavaScript, reduced motion, print) */
   stills: number[];
 }
-export const BEATS: readonly Beat[] = [
-  { id: 'smell', t: 0, stills: [3.9] },
+export const BEATS: readonly Beat[] = ([
+  { id: 'smell', t: 0, stills: [1.2] },
   { id: 'arrive', t: T.arrive, stills: [T.waiting + 3.2] },
   { id: 'idle', t: T.tail, stills: [T.tail + 3.2, T.keeps + 3.6] },
-  { id: 'kerb', t: T.kerb, stills: [T.kerb + 4.4] },
+  { id: 'kerb', t: T.kerb, stills: [T.kerb + 6.0] },
   { id: 'inside', t: T.inside, stills: [T.fuel + 4.2] },
   { id: 'mask', t: T.mask, stills: [T.mask + 3.4] },
   { id: 'closest', t: T.closest, stills: [T.closest + 4.2, T.rider + 2.6] },
+  { id: 'hour', t: T.hour, stills: [T.hour + 2.8] },
   { id: 'health', t: T.health, stills: [T.health + 5.2, T.pins + 5.6] },
-  { id: 'green', t: T.last, stills: [T.green + 1.9] },
-  { id: 'electric', t: T.rewind, stills: [T.compare + 2.9] },
-  { id: 'money', t: T.money, stills: [T.tags + 5, T.bars + 7] },
-];
+  { id: 'green', t: T.last, stills: [T.leave + 2.4] },
+  { id: 'electric', t: T.rewind, stills: [T.electric + 2.8, T.compare + 2.9] },
+  { id: 'money', t: T.money, stills: [T.tags + 9.0, T.bars + 4.4] },
+] as Beat[]).map((b) => ({ ...b, stills: b.stills.map(r1) }));
 
 /**
- * The frame behind the Play button, and the film's share image (brief 8.2, change 21): the
- * ruler shot of beat 10, with the wisps breathed in at every nose.
+ * The frame behind the Play button: the schoolchild with a palm over nose and mouth in the fume.
+ * The cold open shows the same moment.
  */
-export const POSTER_T: number = r1(T.closest + 4.2);
+export const POSTER_T: number = r1(T.keeps + 3.1);
 
 /* ------------------------------------------------------------------------ */
 /* The signal                                                                 */
@@ -172,6 +185,7 @@ export const COUNT: readonly (readonly [number, number])[] = [
   [T.closest, 24],
   [T.child, 17],
   [T.rider, 10],
+  [T.hour, 7],
   [T.health, 4],
   [T.last - 0.001, 4],
   [T.last, 3],
@@ -213,7 +227,9 @@ export interface Signal {
 
 /** What the signal shows at film time t. Pure. */
 export function signalAt(t: number): Signal {
-  if (t < 0.7) return { run: 'petrol', lamp: 'green', led: null, rate: 0, s: 0, g: 0 };
+  // the cold open: a later moment, so no count and no time-lapse mark
+  if (t < COLD) return { run: null, lamp: 'red', led: null, rate: 0, s: 0, g: 0 };
+  if (t < COLD + 0.7) return { run: 'petrol', lamp: 'green', led: null, rate: 0, s: 0, g: 0 };
   if (t < T.red) return { run: 'petrol', lamp: 'amber', led: null, rate: 0, s: 0, g: 0 };
   if (t < T.green) {
     const c = pl(COUNT, t);
@@ -241,30 +257,30 @@ export function cueAt(t: number): Cue {
   for (const q of CUES) if (t >= q.t) c = q;
   return c;
 }
-export const cueEnd = (c: Cue): number => r1(c.t + c.dur);
 export function beatAt(t: number): Beat {
   let b = BEATS[0];
   for (const q of BEATS) if (t >= q.t) b = q;
   return b;
 }
 
-/** The film's length in whole minutes, for "about N minutes". */
-export const DURATION_MINUTES: number = Math.round(DURATION / 60);
-
 /* ------------------------------------------------------------------------ */
 /* The guard (brief 8.2, change 25)                                           */
 /* ------------------------------------------------------------------------ */
 
-/** Limits of brief 8.1. */
+/** Limits of brief 8.1 (Update 5: English at 0.4 s a word, and the foot line). */
 export const LIMITS = {
   /** a caption: Chinese characters, or English words */
   main: { zh: 14, en: 8 },
   /** the quiet line under it */
   note: { zh: 20, en: 10 },
+  /** the small foot line under that (a signed condition carried on the frame) */
+  foot: { zh: 20, en: 14 },
   /** seconds on screen per Chinese character (caption plus quiet line), or per English word */
-  perUnit: 0.3,
+  perUnit: { zh: 0.3, en: 0.4 },
   /** and never less than this */
   floor: 2.2,
+  /** seconds more on screen when the cue has a foot line */
+  footExtra: 1.0,
 } as const;
 
 /**
@@ -281,7 +297,7 @@ export function readingUnits(text: string, locale: 'zh-TW' | 'en'): number {
  * on screen for its reading floor, times increasing, the LED falling from 90 to 0, and green
  * where green should be. Called at build time with the real captions of both languages.
  */
-export function checkTimeline(captions: Record<CueId, { main: string; note?: string }>, locale: 'zh-TW' | 'en'): void {
+export function checkTimeline(captions: Record<CueId, { main: string; note?: string; foot?: string }>, locale: 'zh-TW' | 'en'): void {
   const L = locale === 'en' ? 'en' : 'zh';
   const bad: string[] = [];
   let prev = -1;
@@ -291,14 +307,16 @@ export function checkTimeline(captions: Record<CueId, { main: string; note?: str
       bad.push(`cue ${c.id}: no caption`);
       continue;
     }
-    if (/\{\w+\}/.test(text.main + (text.note ?? ''))) bad.push(`cue ${c.id}: an unfilled {token} in "${text.main} ${text.note ?? ''}"`);
+    if (/\{\w+\}/.test(text.main + (text.note ?? '') + (text.foot ?? ''))) bad.push(`cue ${c.id}: an unfilled {token} in "${text.main} ${text.note ?? ''} ${text.foot ?? ''}"`);
     if (!(c.t > prev)) bad.push(`cue ${c.id}: starts at ${c.t}, not after the cue before it`);
     prev = c.t;
     const main = readingUnits(text.main, locale);
     const note = text.note ? readingUnits(text.note, locale) : 0;
     if (main > LIMITS.main[L]) bad.push(`cue ${c.id}: caption is ${main} ${L === 'zh' ? 'characters' : 'words'}, limit ${LIMITS.main[L]}: "${text.main}"`);
     if (note > LIMITS.note[L]) bad.push(`cue ${c.id}: quiet line is ${note} ${L === 'zh' ? 'characters' : 'words'}, limit ${LIMITS.note[L]}: "${text.note}"`);
-    const floor = Math.max(LIMITS.floor, LIMITS.perUnit * (main + note));
+    const foot = text.foot ? readingUnits(text.foot, locale) : 0;
+    if (foot > LIMITS.foot[L]) bad.push(`cue ${c.id}: foot line is ${foot} ${L === 'zh' ? 'characters' : 'words'}, limit ${LIMITS.foot[L]}: "${text.foot}"`);
+    const floor = Math.max(LIMITS.floor, LIMITS.perUnit[L] * (main + note)) + (text.foot ? LIMITS.footExtra : 0);
     if (c.dur + 1e-9 < floor) bad.push(`cue ${c.id}: on screen ${c.dur} s, needs ${floor.toFixed(1)} s to read "${text.main}${text.note ? ' / ' + text.note : ''}"`);
   }
   if (Math.abs(prev + CUES[CUES.length - 1].dur - DURATION) > 1e-6) bad.push('the cues do not add up to DURATION');
@@ -309,6 +327,7 @@ export function checkTimeline(captions: Record<CueId, { main: string; note?: str
     }
   }
   if (COUNT[0][1] !== 90 || COUNT[COUNT.length - 1][1] !== 0) bad.push('signal: the count must run from 90 to 0');
+  if (signalAt(COLD - 0.01).led !== null) bad.push('signal: the cold open shows no count');
   if (signalAt(T.red).led !== 90) bad.push('signal: the LED must show 90 when the lamp turns red');
   if (signalAt(T.green).lamp !== 'green' || signalAt(T.green - 0.01).lamp !== 'red') bad.push('signal: the lamp must turn green at T.green');
   for (const b of BEATS) for (const s of b.stills) if (!(s >= 0 && s <= DURATION)) bad.push(`beat ${b.id}: still at ${s} s is outside the film`);

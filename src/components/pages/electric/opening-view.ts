@@ -1,86 +1,14 @@
-// The opening of /electric/ as HTML strings (brief 7.7, in the form of home screens 12 and 13):
-// the price on the day you buy, then what it costs each month. One set of functions, used twice:
-// at build time (the page prints the default county, every scrapping answer, distance and
-// charging answer as variants that work without JavaScript) and in the browser (the county
-// select redraws the variants from the same table). Pure TypeScript: no imports, no DOM.
-//
-// Headline rules (brief 3.2, screens 12 and 13) are applied here, from the figures; the copy is
-// open.* in src/i18n/pages/electric.ts, passed in already localised.
+// The /electric/ opening, the calculator's answer cards, the sticky bar and the worked examples
+// as HTML strings, from the one money answer (src/lib/money-answer.ts, SPEC-MONEY §4). One set
+// of functions, used twice: at build time (the page prints the default county's variants, which
+// work without JavaScript) and in the browser (another county is redrawn from the same answer).
+// Home's two money screens reuse the shared sentences (src/components/pages/home/money-view.ts).
+// Pure TypeScript: no DOM. The copy is open.* in src/i18n/pages/electric.ts, passed in localised.
 
 export type Verdict = 'cheaper' | 'about-same' | 'dearer';
 export type Scrap = 'yes' | 'no';
 export type Charge = 'yes' | 'no';
-export type BeKind = 'cheaper-on-day' | 'pays-back' | 'not-in-ten-years' | 'petrol-catches-up';
-
-/** One county × scrapping answer: the cheapest green-plate electric against the cheapest 125 cc petrol, by price paid. */
-export interface OpenCase {
-  /** electric: price paid, list price; petrol: price paid, list price (元) */
-  e: number;
-  el: number;
-  g: number;
-  gl: number;
-  /** e − g (negative = electric cheaper) and the headline verdict (1,000 元 band) */
-  d: number;
-  v: Verdict;
-  /** word ids: electric model, petrol model, plate name */
-  en: number;
-  gn: number;
-  /** word ids: the same two scooters in short, maker first (「Gogoro EZZY」「山葉 Jog 125」), for the bars */
-  es: number;
-  gs: number;
-  p: number;
-  /** whether any subsidy or recycling line is counted */
-  sub: boolean;
-  /** 1 = the electric model can only swap batteries (it needs a monthly battery plan) */
-  sw: 0 | 1;
-  /** [label word id, amount, 1 = "up to"] for each line off the list price */
-  eLines: [number, number, 0 | 1][];
-  gLines: [number, number, 0 | 1][];
-  /** word id of the deadline strip for this case */
-  strip: number;
-  /** home screen 13: word ids of the strip's on-screen part and of the part moved into its sheet ('' when none) */
-  ss: number;
-  sf: number;
-  /**
-   * Which battery-swap plans the month card shows for this case: an index into OpenTable.swap
-   * (the plans THIS scooter can use), or -1 when the scooter charges at home (the card then shows
-   * the cheapest swap plans of any make, each named with its scooter).
-   */
-  sm: number;
-}
-export interface OpenBe {
-  k: BeKind;
-  m?: number;
-  gap: number;
-  save: number;
-  /** word id of the home-charging scooter compared */
-  n: number;
-}
-export interface OpenMonth {
-  petrol: number;
-  homeLo: number;
-  homeHi: number;
-  plan: number;
-  payg: number;
-  /** word ids: "scooter · plan" of the cheapest monthly plan and of the cheapest pay-as-you-go plan */
-  planN: number;
-  paygN: number;
-}
-/** One scooter's own cheapest swap plans at one distance: [元 a month, word id of "scooter · plan"]; null when its make has none of that kind. */
-export interface OpenSwap {
-  plan: [number, number] | null;
-  payg: [number, number] | null;
-}
-export interface OpenTable {
-  buy: Record<string, Record<Scrap, OpenCase>>;
-  /** Per swap-only scooter shown in `buy` (OpenCase.sm): its own cheapest plans at each distance. */
-  swap: { id: string; km: Record<number, OpenSwap> }[];
-  be: Record<string, Record<Scrap, Record<number, OpenBe>>>;
-  month: Record<number, OpenMonth>;
-  worst: { county: string; scrap: Scrap; plate: number; d: number };
-  /** the day prices were checked, formatted */
-  checked: string;
-}
+/** What the opening's views need of the page: the locale, the build day, the defaults, the four distances and the counties. */
 export interface OpenData {
   locale: 'zh-TW' | 'en';
   /** the build day (Taiwan) */
@@ -88,10 +16,6 @@ export interface OpenData {
   defaults: { county: string; scrap: Scrap; km: number; charge: Charge };
   km: number[];
   counties: { id: string; name: string }[];
-  /** each period's first day and the index of its table */
-  periods: { from: string; t: number }[];
-  tables: OpenTable[];
-  words: string[];
 }
 
 /** The open.* strings, localised (see src/i18n/pages/electric.ts). */
@@ -107,20 +31,13 @@ export interface OpenState {
 }
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (m, k: string) => (k in v ? String(v[k]) : m));
+const fill = (s: string, v: Record<string, string | number>) => singularOne(s.replace(/\{(\w+)\}/g, (m, k: string) => (k in v ? String(v[k]) : m)));
 
-const FMT = { 'zh-TW': new Intl.NumberFormat('zh-TW'), en: new Intl.NumberFormat('en-GB') } as const;
+const FMT = { 'zh-TW': new Intl.NumberFormat('zh-TW'), en: new Intl.NumberFormat('en-US') } as const;
 /** 2,120 (the number alone) */
 export const num = (loc: OpenData['locale'], n: number) => FMT[loc].format(Math.round(Math.abs(n)));
 /** 2,120 元 / NT$2,120 */
 export const yuan = (loc: OpenData['locale'], n: number) => (loc === 'en' ? `NT$${num(loc, n)}` : `${num(loc, n)} 元`);
-
-/** The table true on `date` (YYYY-MM-DD); before the first period, the first. */
-export function tableOn(d: OpenData, date: string): OpenTable {
-  let t = d.periods[0].t;
-  for (const p of d.periods) if (p.from <= date) t = p.t;
-  return d.tables[t];
-}
 
 /** The nearest of the four distances (a home link carries one of them; anything else snaps). */
 export const snapKm = (d: OpenData, km: number) => d.km.reduce((a, b) => (Math.abs(b - km) < Math.abs(a - km) ? b : a));
@@ -159,28 +76,13 @@ export function caseText(d: OpenData, T: OpenText, s: OpenState, withCharge = fa
   const name = d.counties.find((c) => c.id === s.county)?.name ?? s.county;
   const parts = [name, s.scrap === 'yes' ? T.caseScrapYes : T.caseScrapNo, fill(T.caseKm, { km: num(d.locale, s.km) })];
   if (withCharge) parts.push(s.charge === 'yes' ? T.caseChargeYes : T.caseChargeNo);
-  return parts.join(d.locale === 'en' ? ', ' : '・');
+  return parts.join(d.locale === 'en' ? ', ' : '‧');
 }
 
 // ---------------------------------------------------------------------------------------------
-// the day you buy (home screen 12)
+// the price bars and the working
 
-/** A headline whose '|' marks where it may break (each phrase stays whole in Chinese). */
-export const headHtml = (text: string) =>
-  text.includes('|')
-    ? // Chinese phrases stay whole (.phrase, as ui/Phrased marks them); English wraps at its spaces
-      `<h3 class="op-head op-head--phrased">${text.split('|').map((x) => `<span${/[\u4e00-\u9fff]/.test(text) ? ' class="phrase"' : ''}>${esc(x.trimEnd())}</span>${x.endsWith(' ') ? ' ' : ''}`).join('')}</h3>`
-    : `<h3 class="op-head">${esc(text)}</h3>`;
-
-/** Screen 12's headline rule, from the difference ('|' marks phrase breaks). */
-export function buyHeadline(T: OpenText, c: OpenCase, scrap: Scrap): string {
-  if (c.v === 'dearer') return T.headDearer;
-  if (c.v === 'about-same') return c.sub ? T.headSame : T.headSameNoSub;
-  if (!c.sub) return T.headCheaperNoSub;
-  return scrap === 'yes' ? T.headCheaperScrap : T.headCheaper;
-}
-
-/** 「燃油機車：山葉 Jog 125」 / 「Petrol scooter: Yamaha Jog 125」 */
+/** 「燃油機車：山葉 Jog 125」 / 「Gasoline scooter: Yamaha Jog 125」 */
 const barLabel = (loc: OpenData['locale'], kind: string, short: string) => `${kind}${loc === 'en' ? ': ' : '：'}${short}`;
 
 function bar(cls: string, label: string, paid: number, list: number, max: number, loc: OpenData['locale'], T: OpenText, showList: boolean) {
@@ -193,183 +95,24 @@ function bar(cls: string, label: string, paid: number, list: number, max: number
 </div>`;
 }
 
-/** The figure, the two bars, the body and the working, for one county and scrapping answer. */
-export function buyHtml(d: OpenData, T: OpenText, t: OpenTable, county: string, scrap: Scrap): string {
-  const loc = d.locale;
-  const c = t.buy[county][scrap];
-  const W = (i: number) => d.words[i];
-  const cheaper = c.d < 0;
-  const tone = c.v === 'cheaper' ? 'go' : c.v === 'dearer' ? 'dear' : 'even';
-  const n = loc === 'en' ? `<b class="op-fig__n">NT$${esc(num(loc, c.d))}</b> ${esc(cheaper ? T.figLess : T.figMore)}` : `${esc(cheaper ? T.figLess : T.figMore)} <b class="op-fig__n">${esc(num(loc, c.d))}</b> 元`;
-  const figure =
-    c.d === 0
-      ? `<p class="op-fig op-fig--even"><span class="op-fig__who">${esc(T.figWho)}</span><span class="op-fig__line">${esc(T.figSame)}</span></p>`
-      : `<p class="op-fig op-fig--${tone}"><span class="op-fig__who">${esc(T.figWho)}</span><span class="op-fig__line">${n}</span></p>`;
-  const max = Math.max(c.el, c.g);
-  const bars = `<div class="op-bars" role="img" aria-label="${esc(fill(T.barsAlt, { petrol: yuan(loc, c.g), ev: yuan(loc, c.e), list: yuan(loc, c.el) }))}">
-${bar('op-bar--petrol', barLabel(loc, T.barPetrolShort, W(c.gs)), c.g, c.gl, max, loc, T, false)}
-${bar('op-bar--ev', barLabel(loc, fill(T.barEvShort, { plate: W(c.p) }), W(c.es)), c.e, c.el, max, loc, T, true)}
-</div>`;
-  const other = t.buy[county][scrap === 'yes' ? 'no' : 'yes'];
-  const sideOf = (x: OpenCase): ScrapSide => ({ ev: { short: W(x.es), net: x.e }, gas: { short: W(x.gs), net: x.g } });
-  const notes = scrapNotesHtml(scrapNotes(T, scrap, sideOf(scrap === 'yes' ? c : other), sideOf(scrap === 'yes' ? other : c), loc), loc);
-  const line = (l: [number, number, 0 | 1]) => `<li><span>${esc(W(l[0]))}${l[2] ? `<span class="op-upto">${esc(T.upTo)}</span>` : ''}</span><span class="op-amt">−${esc(yuan(loc, l[1]))}</span></li>`;
-  const side = (title: string, model: string, list: number, lines: OpenCase['eLines'], paid: number) =>
-    `<div class="op-work__side"><p class="op-work__title">${esc(title)}<span>${esc(model)}</span></p><ul class="op-work__lines"><li><span>${esc(T.workList)}</span><span class="op-amt">${esc(yuan(loc, list))}</span></li>${lines.map(line).join('')}${lines.length ? '' : `<li><span>${esc(T.workNone)}</span><span class="op-amt">−${esc(yuan(loc, 0))}</span></li>`}<li class="op-work__paid"><span>${esc(T.workPaid)}</span><span class="op-amt">${esc(yuan(loc, paid))}</span></li></ul></div>`;
-  const working = `<details class="op-work"><summary>${esc(T.workSummary)}</summary><div class="op-work__body">${side(fill(T.barEv, { plate: W(c.p) }), W(c.en), c.el, c.eLines, c.e)}${side(T.barPetrol, W(c.gn), c.gl, c.gLines, c.g)}<p class="op-small">${esc(T.workNote)}</p></div></details>`;
-  // tells the month card which scooter's swap plans to show (CSS in ElectricOpening.astro)
-  return `<span class="op-sm" data-op-shows="${c.sm}" hidden></span>${headHtml(buyHeadline(T, c, scrap))}
-${figure}
-${bars}
-${notes}
-<p class="op-body">${esc(fill(T.bodyClass, { model: W(c.es) }))}${c.sw ? esc(T.swapOnly) : ''}</p>
-${working}
-${worstFoldHtml(worstText(d, T, t), T)}`;
-}
-
-/** One side of a buy answer, as the scrap note reads it: the scooter (short name) and its price paid. */
-export interface ScrapSide {
-  ev: { short: string; net: number };
-  gas: { short: string; net: number };
-}
-
 /**
- * What scrapping does, from the same county's two answers (the figures are the engine's prices
- * paid; nothing is added):
- *   1. the cheapest price on each side before and after scrapping (「從 49,812 元降到 44,580 元」).
- *      A drop from one price to another is true even when the cheapest model changes, which
- *      "N off this scooter" would not be; and it never reads as a second electric-versus-petrol
- *      gap beside the big figure. When petrol drops more, it says so and that the gap narrows;
- *   2. when the cheapest scooter is a different model in the two answers, which one it is in the
- *      other answer, and why (each model's scrapping deals differ).
- * On 「沒有」 it says what the cheapest prices and models would be with a scooter to scrap.
- * Empty when scrapping saves nothing on the electric side (the note would only confuse).
+ * One side of the price working (SPEC-MONEY §14): the title is the kind and the short name once
+ * (「電動機車：Gogoro EZZY」, never 「電動機車（綠牌）EZZY（綠牌）」), the official name on a small
+ * line without its plate bracket, and a side with nothing to take off says so with no amount cell
+ * (never 「−0 元」).
  */
-export function scrapNotes(T: OpenText, scrap: Scrap, yes: ScrapSide, no: ScrapSide, loc: OpenData['locale']): string[] {
-  const { save, change } = scrapNoteParts(T, scrap, yes, no, loc);
-  return [save, change].filter((x): x is string => !!x);
-}
-
-/** The scrap note's two sentences apart (home screen 13 shows the first and keeps the second in its sheet). */
-export function scrapNoteParts(T: OpenText, scrap: Scrap, yes: ScrapSide, no: ScrapSide, loc: OpenData['locale']): { save: string | null; change: string | null } {
-  const out: { save: string | null; change: string | null } = { save: null, change: null };
-  const ev = no.ev.net - yes.ev.net;
-  const gas = no.gas.net - yes.gas.net;
-  const y = (n: number) => glue(yuan(loc, n));
-  // each figure with its unit: the price with nothing to scrap is named as such (「沒有機車可報廢時…49,812 元」)
-  const v = { e0: y(no.ev.net), e1: y(yes.ev.net), g0: y(no.gas.net), g1: y(yes.gas.net) };
-  if (ev > 0) {
-    const tpl = scrap === 'yes' ? (gas > ev ? T.scrapSaveYesMore : gas > 0 ? T.scrapSaveYes : T.scrapSaveYesEv) : gas > 0 ? T.scrapSaveNo : T.scrapSaveNoEv;
-    out.save = fill(tpl, v);
-  }
-  const evChanged = yes.ev.short !== no.ev.short;
-  const gasChanged = yes.gas.short !== no.gas.short;
-  if (evChanged || gasChanged) {
-    // the other answer's scooters: the reader sees this answer's on the bars
-    const other = scrap === 'yes' ? no : yes;
-    const key = `change${scrap === 'yes' ? 'Yes' : 'No'}${evChanged && gasChanged ? 'Both' : evChanged ? 'Ev' : 'Gas'}`;
-    // a name keeps its maker on one line
-    out.change = fill(T[key], { ev: glue(other.ev.short), gas: glue(other.gas.short) });
-  }
-  // 「是 光陽新豪邁125」 → 「是光陽新豪邁125」: a space stays only beside Latin letters and digits
-  const tidy = (x: string | null) => (x === null || loc === 'en' ? x : x.replace(/([\u4e00-\u9fff]) (?=[\u4e00-\u9fff])/g, '$1'));
-  return { save: tidy(out.save), change: tidy(out.change) };
-}
-
-/** The scrap note as HTML (one paragraph; empty string when there is nothing to say). */
-export const scrapNotesHtml = (lines: string[], loc: OpenData['locale'], cls = 'op-scrap'): string => (lines.length ? `<p class="${cls}">${lines.map(esc).join(loc === 'en' ? ' ' : '')}</p>` : '');
-
-/**
- * The least favourable case of the table, folded behind one plain line (「有時候電動機車比較貴」):
- * it is another place's case, so it is never printed as if it were about the reader's answer.
- */
-export function worstFoldHtml(text: string, T: OpenText, cls = 'op-worst'): string {
-  // one inner span: the summary is a flex row, and the page's word-gluing spans must not each become a flex item
-  // when no case in the table is dearer, the line says so plainly: a summary 「有時候電動機車比較貴」 would be false
-  if (text === T.worstNone) return `<p class="${cls} ${cls}--none">${esc(text)}</p>`;
-  return `<details class="${cls}"><summary><span>${esc(T.worstSummary)}</span></summary><p>${esc(text)}</p></details>`;
+function workSide(loc: OpenData['locale'], T: OpenText, kind: string, short: string, official: string, list: number, lines: [string, number, 0 | 1][], paid: number, paidLabel: string): string {
+  const line = (l: [string, number, 0 | 1]) => `<li><span>${esc(l[0])}${l[2] ? `<span class="op-upto">${esc(T.upTo)}</span>` : ''}</span><span class="op-amt">−${esc(yuan(loc, l[1]))}</span></li>`;
+  const name = shortName(official);
+  // the official name only when it says more than the title's short name (never 「Gogoro EZZY」 + 「EZZY」)
+  const sub = name && !short.includes(name) ? `<span>${esc(name)}</span>` : '';
+  const long = ministryLong(lines.map((l) => l[0]), loc);
+  return `<div class="op-work__side"><p class="op-work__title">${esc(`${kind}${loc === 'en' ? ': ' : '：'}${short}`)}${sub}</p><ul class="op-work__lines"><li><span>${esc(T.workList)}</span><span class="op-amt">${esc(yuan(loc, list))}</span></li>${lines.map((l, i) => line([long[i], l[1], l[2]])).join('')}${lines.length ? '' : `<li class="op-work__none"><span>${esc(T.workNone)}</span></li>`}<li class="op-work__paid"><span>${esc(paidLabel)}</span><span class="op-amt">${esc(yuan(loc, paid))}</span></li></ul></div>`;
 }
 
 // ---------------------------------------------------------------------------------------------
-// each month (home screen 13)
-
-/** Screen 13's headline, assembled from the figures ('|' marks phrase boundaries; strip them for plain text). */
-export function monthHeadline(d: OpenData, T: OpenText, m: OpenMonth): string {
-  const home = m.homeLo === m.homeHi ? fill(T.homeOne, { n: yuan(d.locale, m.homeLo) }) : fill(T.homeRange, { lo: d.locale === 'en' ? `NT$${num(d.locale, m.homeLo)}` : num(d.locale, m.homeLo), hi: yuan(d.locale, m.homeHi) });
-  // Chinese keeps 「約 22 到 28 元」 whole; English breaks at its own spaces
-  const g = d.locale === 'en' ? (x: string) => x : glue;
-  return fill(T.monthHead, { home: g(home), petrol: g(yuan(d.locale, m.petrol)) });
-}
-
-/** The swap rows of a month card: the scooter's own plans (group ≥ 0) or the cheapest of any make (−1). */
-export function swapOf(t: OpenTable, group: number, km: number): OpenSwap {
-  if (group >= 0) return t.swap[group].km[km];
-  const m = t.month[km];
-  return { plan: [m.plan, m.planN], payg: [m.payg, m.paygN] };
-}
-
-/** The swap group of a county and scrapping answer (see OpenCase.sm). */
-export const swapGroup = (t: OpenTable, county: string, scrap: Scrap): number => t.buy[county]?.[scrap]?.sm ?? -1;
-
-/**
- * Each month: the headline, then one set of bars per swap group (−1 and every index of t.swap);
- * the page shows the set whose group matches the scooter of the buy card on show (CSS reads the
- * buy card's `data-op-shows`), so the battery-swap rows are always plans that scooter can use.
- */
-export function monthHtml(d: OpenData, T: OpenText, t: OpenTable, km: number): string {
-  const loc = d.locale;
-  const m = t.month[km];
-  const sep = loc === 'en' ? '; ' : '；';
-  const row = (cls: string, label: string, v: number, text: string, max: number, extra = '', sub = '') =>
-    `<div class="op-mbar ${cls}"><p class="op-mbar__label">${esc(label)}${sub ? `<span class="op-mbar__sub">${esc(sub)}</span>` : ''}</p><div class="op-mbar__track" aria-hidden="true"><span class="op-mbar__fill" style="inline-size:${Math.max(0.8, (100 * v) / max).toFixed(2)}%"></span>${extra}</div><p class="op-mbar__value"><b>${esc(text)}</b></p></div>`;
-  const homeText = m.homeLo === m.homeHi ? yuan(loc, m.homeLo) : fill(T.rangeShort, { lo: loc === 'en' ? `NT$${num(loc, m.homeLo)}` : num(loc, m.homeLo), hi: yuan(loc, m.homeHi) });
-  const groups = [-1, ...t.swap.map((_, i) => i)];
-  const sets = groups.map((g) => {
-    const sw = swapOf(t, g, km);
-    const max = Math.max(m.petrol, m.homeHi, sw.plan?.[0] ?? 0, sw.payg?.[0] ?? 0);
-    const homeExtra = m.homeHi > m.homeLo ? `<span class="op-mbar__more" style="inline-size:${((100 * (m.homeHi - m.homeLo)) / max).toFixed(2)}%"></span>` : '';
-    const swaps = [
-      sw.plan && { label: g >= 0 ? T.mPlan : T.mPlanAny, v: sw.plan[0], n: d.words[sw.plan[1]] },
-      sw.payg && { label: g >= 0 ? T.mPayg : T.mPaygAny, v: sw.payg[0], n: d.words[sw.payg[1]] },
-    ].filter((x): x is { label: string; v: number; n: string } => !!x);
-    // the alt names every bar with its own label, and each swap row with its scooter and plan
-    const alt =
-      `${fill(T.caseKm, { km: num(loc, km) })}${loc === 'en' ? ': ' : '：'}` +
-      [`${T.mPetrol} ${yuan(loc, m.petrol)}`, `${T.mHome} ${homeText}`, ...swaps.map((x) => `${x.label}${loc === 'en' ? ` (${x.n})` : `（${x.n}）`} ${yuan(loc, x.v)}`)].join(sep) +
-      (loc === 'en' ? '.' : '。');
-    return `<div class="op-mbars op-swap" data-op-sm="${g}" role="img" aria-label="${esc(alt)}">
-${row('op-mbar--petrol', T.mPetrol, m.petrol, yuan(loc, m.petrol), max)}
-${row('op-mbar--home', T.mHome, m.homeLo, homeText, max, homeExtra)}
-<p class="op-divider">${esc(T.mDivider)}</p>
-${swaps.map((x) => row('op-mbar--swap', x.label, x.v, yuan(loc, x.v), max, '', x.n)).join('\n')}
-</div>`;
-  });
-  return `${headHtml(monthHeadline(d, T, m))}
-${sets.join('\n')}
-<p class="op-small">${esc(fill(T.monthNote, { km: num(loc, km) }))}</p>`;
-}
-
-/** The line under the bars (screen 13's rule), for one county, scrapping answer, distance and charging answer. */
-export function monthLine(d: OpenData, T: OpenText, t: OpenTable, s: OpenState): string {
-  const loc = d.locale;
-  const m = t.month[s.km];
-  if (s.charge === 'no') {
-    // the scooter on show: its own cheapest way to swap (or, for a home-charging scooter, any make's)
-    const sw = swapOf(t, swapGroup(t, s.county, s.scrap), s.km);
-    const swap = Math.min(...[sw.plan?.[0], sw.payg?.[0]].filter((x): x is number => x !== undefined));
-    const diff = swap - m.petrol;
-    return fill(diff > 0 ? T.swapDearer : T.swapCheaper, { n: yuan(loc, swap), diff: yuan(loc, diff) });
-  }
-  const b = t.be[s.county][s.scrap][s.km];
-  const model = d.words[b.n];
-  const tpl = b.k === 'cheaper-on-day' ? T.beCheaper : b.k === 'pays-back' ? T.bePays : b.k === 'petrol-catches-up' ? T.beCatch : T.beNever;
-  return fill(tpl, { model, save: yuan(loc, b.save), gap: yuan(loc, b.gap), m: b.m ?? 0 });
-}
-
-// ---------------------------------------------------------------------------------------------
-// the three answers (買的那天差多少 / 每個月差多少 / 幾年打平), one generator for the opening and
-// the calculator's result, so the same answers print the same figures in both places. The figures
-// are the calculator's own (model.ts ansOf(): choose() + evaluate() + classify()).
+// The calculator's own answer for one case (model.ts ansOf(): choose() + evaluate() + classify()),
+// on which the money answer is built (src/lib/money-answer.ts).
 
 export type AnsKind = 'parity' | 'month' | 'b' | 'c' | 'c-slow' | 'c-briefly';
 export interface Ans {
@@ -409,7 +152,7 @@ export interface Ans {
 export const yuanNb = (loc: OpenData['locale'], n: number) => (loc === 'en' ? `NT$${num(loc, n)}` : `${num(loc, n)} 元`);
 
 /** 「燃油的 山葉」 → 「燃油的山葉」: a space stays only beside Latin letters and digits */
-const hanSpace = (x: string) => x.replace(/([一-鿿）」])[ ](?=[一-鿿（「])/g, '$1');
+export const hanSpace = (x: string) => x.replace(/([一-鿿）」])[ ](?=[一-鿿（「])/g, '$1');
 
 const yearsWords = (loc: OpenData['locale'], T: OpenText, months: number): string => {
   const y = Math.floor(months / 12);
@@ -418,166 +161,464 @@ const yearsWords = (loc: OpenData['locale'], T: OpenText, months: number): strin
   const t = m === 0 ? fill(T.ansYears, { y }) : fill(T.ansYearsMonths, { y, m });
   return loc === 'en' ? t.replace(/\b1 years\b/, '1 year').replace(/\b1 months\b/, '1 month') : t;
 };
-/** 五年 / five years */
-const horizonWords = (loc: OpenData['locale'], h: number): string => {
-  const zh = ['', '一', '兩', '三', '四', '五', '六', '七', '八', '九', '十'];
-  const en = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-  if (h % 12 === 0 && h / 12 <= 10) return loc === 'en' ? `${en[h / 12]} year${h === 12 ? '' : 's'}` : `${zh[h / 12]}年`;
-  return loc === 'en' ? `${h} months` : `${h} 個月`;
-};
-
 /** The headline figure of an answer: 「少付 <b>2,120</b> 元」 / 「<b>NT$2,120</b> less」. */
 function figHtml(loc: OpenData['locale'], tpl: string, n: number): string {
-  const b = loc === 'en' ? `<b class="ans-q__n">NT$${esc(num(loc, n))}</b>` : `<b class="ans-q__n">${esc(num(loc, n))}</b> 元`;
+  const b = loc === 'en' ? `<b class="ans-q__n">NT$${esc(num(loc, n))}</b>` : `<b class="ans-q__n">${esc(num(loc, n))}</b> 元`;
   const [a, z] = tpl.split('{n}');
   return `${esc(a)}${b}${esc(z ?? '')}`;
-}
-
-export interface AnsParts {
-  day: { head: string; tone: 'go' | 'dear' | 'even'; parts: string[] };
-  month: { head: string; tone: 'go' | 'dear' | 'even'; parts: string[] };
-  pay: { head: string; tone: 'go' | 'dear' | 'even'; parts: string[] };
-}
-
-/** The three answers as words: each a headline (with {n} where its figure goes) and its labelled parts. */
-export function ansParts(loc: OpenData['locale'], T: OpenText, a: Ans): AnsParts & { figs: { day: number; month: number } } {
-  const Y = (n: number) => yuanNb(loc, n);
-  const H = horizonWords(loc, a.h);
-  // 1. the day you buy
-  const dayHead = a.day < 0 ? T.ansDayLess : a.day > 0 ? T.ansDayMore : T.ansDaySame;
-  const dayParts = [fill(T.ansDayPaid, { ev: a.ev.short, evNet: Y(a.ev.net), gas: a.gas.short, gasNet: Y(a.gas.net) }), T.ansDayIncl];
-  if (a.fee > 0) dayParts.push(fill(a.car < 0 ? T.ansDayFeeLess : T.ansDayFeeMore, { fee: Y(a.fee), car: Y(a.car) }));
-  // 2. each month: the average is the answer; now and later are its parts
-  const avg = Math.round(a.avg);
-  const monthHead = avg > 0 ? T.ansMonthMore : avg < 0 ? T.ansMonthLess : T.ansMonthSame;
-  const monthParts = [fill(T.ansMonthAvg, { h: H })];
-  const dir = (v: number) => (v > 0 ? T.ansMore : T.ansLess);
-  if (a.later !== null && a.until > 0) monthParts.push(fill(T.ansMonthPhase, { n: a.until, dir1: dir(a.now), now: Y(a.now), dir2: dir(a.later), later: Y(a.later) }));
-  if (a.plan) monthParts.push(fill(T.ansMonthPlan, { plan: a.plan }));
-  monthParts.push(T.ansMonthIncl);
-  // the five-year average spreads the battery setup fee too: say so, so it is not added twice
-  if (a.fee > 0) monthParts.push(T.ansMonthFee);
-  // 3. when it evens out
-  let payHead = '';
-  const payParts: string[] = [];
-  let payTone: 'go' | 'dear' | 'even' = 'even';
-  const yrs = (m: number) => yearsWords(loc, T, m);
-  switch (a.kind) {
-    case 'parity':
-      payHead = T.ansPayParity;
-      payTone = 'go';
-      break;
-    case 'month':
-      payHead = fill(T.ansPayMonth, { n: a.month ?? 0, years: yrs(a.month ?? 0) ? fill(T.ansAbout, { t: yrs(a.month ?? 0) }) : '' });
-      payParts.push(T.ansPayMonthWhy);
-      payTone = 'go';
-      break;
-    case 'b':
-      if (a.catchUp) {
-        payHead = fill(T.ansPayCatch, { n: a.month ?? 0, years: yrs(a.month ?? 0) ? fill(T.ansAbout, { t: yrs(a.month ?? 0) }) : '' });
-        payParts.push(T.ansPayCatchWhy);
-        payTone = 'dear';
-      } else {
-        payHead = fill(T.ansPayAhead, { h: H });
-        payParts.push(T.ansPayAheadWhy);
-        payTone = 'go';
-      }
-      break;
-    case 'c':
-      payHead = fill(T.ansPayNever, { h: H });
-      payParts.push(T.ansPayNeverWhy);
-      payTone = 'dear';
-      break;
-    case 'c-slow':
-      payHead = fill(T.ansPayNever, { h: H });
-      payParts.push(a.evenKm ? fill(T.ansPaySlowKm, { km: num(loc, a.evenKm) }) : T.ansPaySlowNever);
-      payTone = 'dear';
-      break;
-    case 'c-briefly':
-      payHead = fill(T.ansPayNever, { h: H });
-      payParts.push(fill(T.ansPayBriefly, { n: a.month ?? 0, h: H, gap: Y(a.gapH ?? 0) }));
-      payTone = 'dear';
-      break;
-  }
-  payParts.push(T.ansPayWhat);
-  // a filled-in name may start with a Han character: no space between two Han characters
-  const tidy = (xs: string[]) => (loc === 'en' ? xs : xs.map(hanSpace));
-  dayParts.splice(0, dayParts.length, ...tidy(dayParts));
-  monthParts.splice(0, monthParts.length, ...tidy(monthParts));
-  payParts.splice(0, payParts.length, ...tidy(payParts));
-  return {
-    figs: { day: Math.abs(a.day), month: Math.abs(avg) },
-    day: { head: dayHead, tone: a.day < 0 ? 'go' : a.day > 0 ? 'dear' : 'even', parts: dayParts },
-    month: { head: monthHead, tone: avg < 0 ? 'go' : avg > 0 ? 'dear' : 'even', parts: monthParts },
-    pay: { head: payHead, tone: payTone, parts: payParts },
-  };
-}
-
-/** The three answers as plain text (a screen reader's summary, the calculator's `sentence`). */
-export function answersText(loc: OpenData['locale'], T: OpenText, a: Ans): string {
-  const p = ansParts(loc, T, a);
-  const n = (tpl: string, v: number) => fill(tpl, { n: yuanNb(loc, v) });
-  const sep = loc === 'en' ? ' ' : '';
-  const stop = loc === 'en' ? '. ' : '。';
-  return [
-    `${T.ansDayQ}${loc === 'en' ? ': ' : '：'}${n(p.day.head, p.figs.day)}${stop}${p.day.parts.join(sep)}`,
-    `${T.ansMonthQ}${loc === 'en' ? ': ' : '：'}${n(p.month.head, p.figs.month)}${stop}${p.month.parts.join(sep)}`,
-    `${T.ansPayQ}${loc === 'en' ? ': ' : '：'}${p.pay.head}${stop}${p.pay.parts.join(sep)}`,
-  ].join(sep);
-}
-
-/**
- * The three answers as HTML. `level`: heading level of each question. `bars`: draw the price bars
- * under the first answer (the opening's one chart). `working`: the line-by-line price working, folded.
- */
-export function answersHtml(loc: OpenData['locale'], T: OpenText, a: Ans, opts: { level?: 2 | 3 | 4; bars?: boolean; working?: boolean; notes?: string[] } = {}): string {
-  const p = ansParts(loc, T, a);
-  const L = opts.level ?? 3;
-  const plate = a.ev.plate === 'heavy' ? T.plateHeavy : a.ev.plate === 'small' ? T.plateSmall : T.plateLight;
-  const q = (cls: string, title: string, head: string, tone: string, parts: string[], fig: number | null, extra = '') =>
-    `<section class="ans-q ans-q--${cls} ans--${tone}"><h${L} class="ans-q__q">${esc(title)}</h${L}><p class="ans-q__a">${fig === null ? esc(head) : figHtml(loc, head, fig)}</p>${extra}${parts.map((x) => `<p class="ans-q__part">${esc(x)}</p>`).join('')}</section>`;
-  let bars = '';
-  if (opts.bars) {
-    const max = Math.max(a.ev.list, a.gas.net);
-
-    bars = `<div class="op-bars" role="img" aria-label="${esc(fill(T.barsAlt, { petrol: yuan(loc, a.gas.net), ev: yuan(loc, a.ev.net), list: yuan(loc, a.ev.list) }))}">
-${bar('op-bar--petrol', barLabel(loc, T.barPetrolShort, a.gas.short), a.gas.net, a.gas.list, max, loc, T, false)}
-${bar('op-bar--ev', barLabel(loc, fill(T.barEvShort, { plate }), a.ev.short), a.ev.net, a.ev.list, max, loc, T, true)}
-</div>`;
-  }
-  let working = '';
-  if (opts.working) {
-    const line = (l: [string, number, 0 | 1]) => `<li><span>${esc(l[0])}${l[2] ? `<span class="op-upto">${esc(T.upTo)}</span>` : ''}</span><span class="op-amt">−${esc(yuan(loc, l[1]))}</span></li>`;
-    const side = (title: string, model: string, list: number, lines: [string, number, 0 | 1][], paid: number) =>
-      `<div class="op-work__side"><p class="op-work__title">${esc(title)}<span>${esc(model)}</span></p><ul class="op-work__lines"><li><span>${esc(T.workList)}</span><span class="op-amt">${esc(yuan(loc, list))}</span></li>${lines.map(line).join('')}${lines.length ? '' : `<li><span>${esc(T.workNone)}</span><span class="op-amt">−${esc(yuan(loc, 0))}</span></li>`}<li class="op-work__paid"><span>${esc(T.workPaid)}</span><span class="op-amt">${esc(yuan(loc, paid))}</span></li></ul></div>`;
-    working = `<details class="op-work"><summary>${esc(T.workSummary)}</summary><div class="op-work__body">${side(fill(T.barEvShort, { plate }), a.ev.name, a.ev.list, a.eLines, a.ev.net)}${side(T.barPetrolShort, a.gas.name, a.gas.list, a.gLines, a.gas.net)}<p class="op-small">${esc(T.workNote)}</p></div></details>`;
-  }
-  const notes = opts.notes?.length ? scrapNotesHtml(opts.notes, loc) : '';
-  return `<div class="ans" data-ans>${q('day', T.ansDayQ, p.day.head, p.day.tone, p.day.parts, p.figs.day === 0 ? null : p.figs.day, bars + notes + working)}${q('month', T.ansMonthQ, p.month.head, p.month.tone, p.month.parts, p.figs.month === 0 ? null : p.figs.month)}${q('pay', T.ansPayQ, p.pay.head, p.pay.tone, p.pay.parts, null)}</div>`;
-}
-
-/** Which scooters the answers compare, in plain words (the plate explained), for under the answers. */
-export function ansWho(loc: OpenData['locale'], T: OpenText, a: Ans, auto = true): string {
-  const plate = a.ev.plate === 'heavy' ? T.plateHeavy : a.ev.plate === 'small' ? T.plateSmall : T.plateLight;
-  const parts = [fill(T.ansWho, { ev: a.ev.short, plate, gas: a.gas.short })];
-  if (auto) parts.push(T.ansWhoAuto);
-  parts.push(a.ev.plate === 'heavy' ? T.ansPlateHeavy : T.ansPlateLight);
-  if (a.ev.swap) parts.push(T.ansSwapOnly);
-  return loc === 'en' ? parts.join(' ') : hanSpace(parts.join(''));
 }
 
 /** HTML-escape a plain string (for callers that join these texts into HTML). */
 export const escHtml = esc;
 
-/** The scrap note of an answer, from the same case with the other scrapping answer (see scrapNotes). */
-export const ansScrapNotes = (loc: OpenData['locale'], T: OpenText, scrap: Scrap, a: Ans, other: Ans): string[] => {
-  const side = (x: Ans): ScrapSide => ({ ev: { short: x.ev.short, net: x.ev.net }, gas: { short: x.gas.short, net: x.gas.net } });
-  return scrapNotes(T, scrap, side(scrap === 'yes' ? a : other), side(scrap === 'yes' ? other : a), loc);
+// =============================================================================================
+// SPEC-MONEY §6–§17: the money answer as words and HTML, for the /electric/ opening, the
+// calculator's result, the sticky bar and the worked examples. Every figure is the money answer's
+// (src/lib/money-answer.ts moneyAnswer / moneyAnswerOf); every word comes from the caller's text
+// bag (moneyWords: open.*, money.ts home.dates.* and the result strings it needs), already
+// localised. Pure: the only imports are types, the date formatter and the headline rule, none of
+// which reads the dataset, so the page's light script can draw the same HTML.
+// =============================================================================================
+
+import type { DateShown, MoneyAnswer, MoneyBrief } from '../../../lib/money-answer.ts';
+import { horizonWords as hWords, ministryLong, moneyHeadline, scrapGap } from '../../../lib/money-text.ts';
+import { formatDate } from '../../../lib/site-state.ts';
+import { singularOne } from '../../../i18n/pages/_copy.ts';
+
+/** A money answer as the views read it: the full answer, or a page table's copy without ledger rows. */
+export type MoneyView = Omit<MoneyAnswer, 'eLines' | 'gLines'> & Partial<Pick<MoneyAnswer, 'eLines' | 'gLines'>>;
+
+/**
+ * The words the money views need, localised: open.* of electric.ts (as `T`), the dated list of
+ * money.ts (`dates`), the result lines under card 3 (`res`), the fuel price words (`fuel`), the
+ * "about the same" amount (`same`, already money()-formatted) and the county names (`counties`).
+ */
+export interface MoneyWords {
+  T: OpenText;
+  dates: Record<string, string>;
+  res: { bBuys: string; parityKm: string; parityKmOpen: string; parityKmNone: string; parityWho: string; parityWhoHome: string };
+  fuel: { price: string; week: string; end: string };
+  same: string;
+  counties: Record<string, string>;
+}
+
+const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const colonOf = (loc: OpenData['locale']) => (loc === 'en' ? ': ' : '：');
+const plateWord = (T: OpenText, p: string) => (p === 'heavy' ? T.plateHeavy : p === 'small' ? T.plateSmall : T.plateLight);
+
+/** 「（約 1 年 4 個月）」 / " (about 1 year 4 months)", empty under a year. */
+export const yearsOf = (loc: OpenData['locale'], T: OpenText, m: number) => {
+  const y = yearsWords(loc, T, m);
+  return y ? fill(T.ansAbout, { t: y }) : '';
 };
 
-/** The least favourable case, in words (the cheapest model each time; a dearer model widens the gap). */
-export function worstText(d: OpenData, T: OpenText, t: OpenTable): string {
-  const w = t.worst;
-  const name = d.counties.find((x) => x.id === w.county)?.name ?? w.county;
-  return w.d > 0 ? fill(T.worst, { scrap: w.scrap === 'yes' ? T.worstScrapYes : T.worstScrapNo, plate: d.words[w.plate], county: name, n: yuanNb(d.locale, w.d) }) : T.worstNone;
+/** The headline of an answer (moneyHeadline with this locale's words). */
+export const headlineOf = (loc: OpenData['locale'], W: MoneyWords, a: Pick<MoneyBrief, 'planKind' | 'plate' | 'dayVerdict' | 'fiveVerdict'> & { horizon?: number }) => moneyHeadline(W.T, a, loc);
+/** The same without its phrase marks. */
+export const headlinePlain = (loc: OpenData['locale'], W: MoneyWords, a: Parameters<typeof headlineOf>[2]) => headlineOf(loc, W, a).replaceAll('|', '');
+
+/** 「新北市‧有滿 10 年的機車可報廢‧每月騎 300 公里——換電池的綠牌車，車價比燃油機車便宜，騎五年反而貴」 (§9.2): one colon, the lead's (r3b finding 12) */
+export function summaryText(loc: OpenData['locale'], W: MoneyWords, a: MoneyView): string {
+  const headline = headlinePlain(loc, W, a);
+  return fill(W.T.summary, { county: W.counties[a.county] ?? a.county, scrapShort: a.scrap === 'yes' ? W.T.caseScrapYes : W.T.caseScrapNo, km: num(loc, a.km), headline: loc === 'en' ? headline : headline.replaceAll('：', '，') });
+}
+
+// ---- the dated list (§10)
+
+/** One date item in the words true on the reader's day. */
+export function dateText(loc: OpenData['locale'], W: MoneyWords, x: DateShown, a: Pick<MoneyView, 'car'>): string {
+  const D = W.dates;
+  const d = (iso: string) => formatDate(iso, loc);
+  switch (x.kind) {
+    case 'promo-unchecked':
+      return fill(a.car < 0 ? D.promoLess : D.promoMore, { month: x.month, monthName: MONTHS_EN[x.month - 1] });
+    case 'local-early':
+      return fill(D['local-early'], { date: d(x.date), county: W.counties[x.county] ?? x.county });
+    case 'local-ended':
+      return x.papers && x.apply ? fill(D['local-ended-papers'], { date: d(x.date), apply: d(x.apply), county: W.counties[x.county] ?? x.county }) : fill(D['local-ended'], { date: d(x.date), county: W.counties[x.county] ?? x.county });
+    case 'gogoro-filing':
+      return fill(x.after ? D['gogoro-filing-after'] : D['gogoro-filing'], { date: d(x.date) });
+    case 'foreign':
+      return fill(D.foreign, { date: d(x.date) });
+    case 'promo-end':
+      return fill(D['promo-end'], { date: d(x.date) });
+    case 'purchase':
+      return fill(x.others ? D['purchase-others'] : D.purchase, { date: d(x.date) });
+  }
+}
+
+/** The dated list as HTML (empty string when there is nothing dated). `kind` marks each item for check-site. */
+export function datesHtml(loc: OpenData['locale'], W: MoneyWords, items: DateShown[], a: Pick<MoneyView, 'car'>, cls = 'op-dates'): string {
+  if (!items.length) return '';
+  const zh = (t: string) => (loc === 'en' ? t : hanSpace(t));
+  return `<ul class="${cls}">${items.map((x) => `<li data-date-kind="${x.kind}"${'date' in x ? ` data-date="${x.date}"` : ''}>${esc(zh(dateText(loc, W, x, a)))}</li>`).join('')}</ul>`;
+}
+
+/** The full "offers not checked yet" sentence (§10.4), or '' when the offers are checked. */
+export const promoText = (loc: OpenData['locale'], W: MoneyWords, a: Pick<MoneyView, 'car' | 'promoUnchecked'>) =>
+  a.promoUnchecked.gas ? fill(a.car < 0 ? W.dates.promoLess : W.dates.promoMore, { month: a.promoUnchecked.month, monthName: MONTHS_EN[a.promoUnchecked.month - 1] }) : '';
+
+/** The not-on-the-MOEA-list line (§11), or ''. */
+export function moeaText(loc: OpenData['locale'], W: MoneyWords, a: Pick<MoneyView, 'moeaNote'>): string {
+  const n = a.moeaNote;
+  if (!n) return '';
+  const t = n.basis === 'not-in-file' ? fill(W.T.moeaNotInFile, { model: n.model, listDate: n.listDate ? formatDate(n.listDate, loc) : '' }) : fill(W.T.moeaNotChecked, { model: n.model });
+  return loc === 'en' ? t : hanSpace(t);
+}
+
+/** The foreign-national line of the quick questions (§10.5), by the reader's day. */
+export function foreignText(loc: OpenData['locale'], W: MoneyWords, foreignDate: string | null, today: string): string {
+  return foreignDate && today <= foreignDate ? fill(W.dates.foreignLine, { date: formatDate(foreignDate, loc) }) : W.dates.foreignLineAfter;
+}
+
+// ---- what scrapping does (§13)
+
+/** Two sentences from the four prices after subsidies (no wording says the gap narrows). `yes`/`no`: the same case with and without a scooter to scrap. */
+export function scrapText(loc: OpenData['locale'], W: MoneyWords, answered: Scrap, no: { ev: { net: number }; gas: { net: number } }, yes: { ev: { net: number }; gas: { net: number } }, young = false): string {
+  const T = W.T;
+  const y = (n: number) => glue(yuan(loc, n));
+  const g = scrapGap(no, yes);
+  if (no.ev.net === yes.ev.net && no.gas.net === yes.gas.net) return '';
+  const first = answered === 'yes' ? fill(young ? T.scrapPricesYesYoung : T.scrapPricesYes, { e0: y(no.ev.net), g0: y(no.gas.net), e1: y(yes.ev.net), g1: y(yes.gas.net) }) : fill(T.scrapPricesNo, { e1: y(yes.ev.net), g1: y(yes.gas.net) });
+  const second =
+    g.form === 'flip-less' ? fill(T.scrapFlipLess, { b: y(g.b) }) : g.form === 'flip-more' ? fill(T.scrapFlipMore, { b: y(g.b) }) : g.form === 'lead' ? fill(T.scrapLead, { a: y(g.a), b: y(g.b) }) : g.form === 'extra' ? fill(T.scrapExtra, { a: y(g.a), b: y(g.b) }) : '';
+  const t = [first, second].filter(Boolean).join(loc === 'en' ? ' ' : '');
+  return loc === 'en' ? t : hanSpace(t);
+}
+
+// ---- one "other scooter" line (§9.6)
+
+/** `{cond}：{model}（{plate}）{dayP}，{fiveP}。`, always against the gasoline scooter of the same case. */
+export function otherLineText(loc: OpenData['locale'], W: MoneyWords, cond: string, b: MoneyBrief, horizon: number): string {
+  const T = W.T;
+  const h = hWords(loc, horizon);
+  const car = yuanNb(loc, b.car);
+  const five = yuanNb(loc, b.five);
+  const dayP = b.dayVerdict === 'less' ? fill(T.dayPLess, { car }) : b.dayVerdict === 'more' ? fill(T.dayPMore, { car }) : T.dayPSame;
+  const f = b.fiveVerdict;
+  const fiveP =
+    f === 'same'
+      ? fill(T.fivePSame, { h })
+      : b.dayVerdict === 'same'
+        ? fill(f === 'less' ? T.fivePAfterLess : T.fivePAfterMore, { h, five })
+        : b.dayVerdict === f
+          ? fill(f === 'less' ? T.fivePAlsoLess : T.fivePAlsoMore, { h, five })
+          : fill(f === 'less' ? T.fivePOppLess : T.fivePOppMore, { h, five });
+  const t = fill(T.otherLine, { cond: fill(cond, { h }), model: b.short, plate: plateWord(T, b.plate), dayP, fiveP });
+  return loc === 'en' ? t : hanSpace(t);
+}
+
+// ---- the short forms (§9.7)
+
+/** The sticky bar: 「車價便宜 2,120 元・五年多花約 11,482 元」. */
+export function barText(loc: OpenData['locale'], B: Record<string, string>, a: Pick<MoneyView, 'car' | 'five' | 'dayVerdict' | 'fiveVerdict' | 'horizon'>): string {
+  const h = hWords(loc, a.horizon);
+  const d = a.dayVerdict === 'same' ? B.daySame : fill(a.dayVerdict === 'less' ? B.dayLess : B.dayMore, { d: yuanNb(loc, a.car) });
+  const f = a.fiveVerdict === 'same' ? fill(B.fiveSame, { h }) : fill(a.fiveVerdict === 'less' ? B.fiveLess : B.fiveMore, { f: yuanNb(loc, a.five), h });
+  return `${d}${B.join}${f}`;
+}
+
+/** What a screen reader hears after a change. */
+export function spokenText(loc: OpenData['locale'], S: Record<string, string>, a: Pick<MoneyView, 'car' | 'five' | 'dayVerdict' | 'fiveVerdict' | 'horizon'>): string {
+  const h = hWords(loc, a.horizon);
+  const day = a.dayVerdict === 'same' ? S.daySame : fill(a.dayVerdict === 'less' ? S.dayLess : S.dayMore, { d: yuanNb(loc, a.car) });
+  const five = a.fiveVerdict === 'same' ? S.fiveSame : fill(a.fiveVerdict === 'less' ? S.fiveLess : S.fiveMore, { f: yuanNb(loc, a.five) });
+  return fill(S.line, { day, five, h });
+}
+
+// ---- the cash at the dealer and the money that comes back (§9.3; card 1 and home's price sheet)
+
+/** 「到車行要先付：…。核准以後，…再領到 …。」: the same two sentences in card 1 and in home's price sheet. */
+export function dayShopText(loc: OpenData['locale'], W: Pick<MoneyWords, 'T'>, a: Pick<MoneyView, 'shop' | 'later'>): string {
+  const T = W.T;
+  const Y = (n: number) => yuanNb(loc, n);
+  const later = a.later.ev > 0 && a.later.gas > 0 ? fill(T.ansDayLater, { evLater: Y(a.later.ev), gasLater: Y(a.later.gas) }) : a.later.ev > 0 ? fill(T.ansDayLaterEv, { evLater: Y(a.later.ev) }) : a.later.gas > 0 ? fill(T.ansDayLaterGas, { gasLater: Y(a.later.gas) }) : '';
+  return fill(T.ansDayShop, { evShop: Y(a.shop.ev), gasShop: Y(a.shop.gas) }) + (loc === 'en' && later ? ' ' : '') + later;
+}
+
+// ---- the three cards (§9.3–§9.6)
+
+export interface CardParts {
+  day: { head: string; fig: number | null; tone: 'go' | 'dear' | 'even'; parts: string[] };
+  month: { head: string; fig: number | null; tone: 'go' | 'dear' | 'even'; parts: string[] };
+  five: { head: string; fig: number | null; tone: 'go' | 'dear' | 'even'; parts: string[] };
+}
+
+const toneOf = (b: string): 'go' | 'dear' | 'even' => (b === 'less' ? 'go' : b === 'more' ? 'dear' : 'even');
+
+/** The three cards as words: each a head (with {n} where its figure goes), its figure, tone and parts. */
+export function cardParts(loc: OpenData['locale'], W: MoneyWords, a: MoneyView, today?: string): CardParts {
+  const T = W.T;
+  const Y = (n: number) => yuanNb(loc, n);
+  const h = hWords(loc, a.horizon);
+  const tidy = (xs: string[]) => xs.filter(Boolean).map((x) => (loc === 'en' ? x : hanSpace(x)));
+  // 1. the price after subsidies
+  const dayHead = a.car === 0 ? T.ansDayTie : a.dayVerdict === 'less' ? T.ansDayLess : a.dayVerdict === 'more' ? T.ansDayMore : a.car < 0 ? T.ansDaySameLess : T.ansDaySameMore;
+  const dayParts = tidy([
+    fill(T.ansDayPaid, { ev: a.ev.short, evNet: Y(a.ev.net), gas: a.gas.short, gasNet: Y(a.gas.net) }),
+    dayShopText(loc, W, a),
+    a.fee > 0 ? fill(a.car < 0 ? T.ansDayFeeLess : T.ansDayFeeMore, { fee: Y(a.fee), car: Y(a.car) }) : '',
+    T.ansDayIncl,
+  ]);
+  // 2. each month after that: the sign of the five-year average (a monthly figure has no 1,000 元 band)
+  const m = a.month;
+  const date = a.date;
+  const fuelHeld = date <= W.fuel.end;
+  const monthParts = tidy([
+    fill(T.ansMonthAvg, { h, fuel: W.fuel.price }),
+    fuelHeld ? T.ansMonthFuelHeld : fill(T.ansMonthFuelAfter, { week: W.fuel.week }),
+    a.phase && a.phase.later !== null && a.phase.until > 0 ? fill(T.ansMonthPhase, { n: a.phase.until, dir1: a.phase.now > 0 ? T.ansMore : T.ansLess, now: Y(a.phase.now), dir2: a.phase.later > 0 ? T.ansMore : T.ansLess, later: Y(a.phase.later) }) : '',
+    a.phase && a.phase.later !== null && a.phase.until > 0 && a.fee > 0 ? T.ansMonthPhaseFee : '',
+    a.planKind !== 'home' && a.plan ? fill(T.ansMonthPlan, { plan: a.plan, h }) : '',
+    a.fee > 0 ? T.ansMonthFee : '',
+    fill(T.ansMonthResale, { h }),
+  ]);
+  // 3. five years in total: one verdict, the five-year one, leads the card
+  const f = a.fiveVerdict;
+  const fiveHead = f === 'more' ? fill(T.ansFiveMore, { h }) : f === 'less' ? fill(T.ansFiveLess, { h }) : fill(T.ansFiveSame, { h, same: W.same });
+  const cross = a.crossMonth ?? 0;
+  let line = '';
+  let why = '';
+  switch (a.kind) {
+    case 'parity':
+      line = T.ansPayParity;
+      break;
+    case 'month':
+      line = fill(T.ansPayMonth, { m: cross, years: yearsOf(loc, T, cross) });
+      why = T.ansPayMonthWhy;
+      break;
+    case 'catch':
+      line = fill(T.ansPayCatch, { m: cross, years: yearsOf(loc, T, cross) });
+      why = T.ansPayCatchWhy;
+      break;
+    case 'ahead':
+      line = fill(T.ansPayAhead, { h });
+      why = T.ansPayAheadWhy;
+      break;
+    case 'never':
+      line = fill(T.ansPayNever, { h });
+      why = T.ansPayNeverWhy;
+      break;
+    case 'slow':
+      line = fill(T.ansPayNever, { h });
+      why = a.evenKm ? fill(T.ansPaySlowKm, { km: num(loc, a.evenKm) }) : T.ansPaySlowNever;
+      break;
+    case 'briefly':
+      line = fill(T.ansPayNever, { h });
+      why = fill(T.ansPayBriefly, { m: cross, h, gap: Y(a.gapH ?? 0) });
+      break;
+  }
+  // the lead before the first colon follows the five-year verdict, so the headline and card 3 agree
+  const sep = colonOf(loc);
+  const at = line.indexOf(sep.trim());
+  const body = at >= 0 ? line.slice(at + sep.trim().length).trimStart() : line;
+  const lead = f === 'less' ? T.ansPayLeadEv : f === 'more' ? T.ansPayLeadGas : T.ansPaySame;
+  const sameBody = f !== 'same' ? '' : a.kind === 'ahead' ? fill(T.ansPaySameAhead, { h }) : a.kind === 'catch' ? fill(T.ansPaySameCatch, { m: cross, years: yearsOf(loc, T, cross) }) : '';
+  const fiveParts = tidy([sameBody || `${lead}${body}`, why, T.ansPayWhat]);
+  void today;
+  return {
+    day: { head: dayHead, fig: a.car === 0 ? null : Math.abs(a.car), tone: toneOf(a.dayVerdict), parts: dayParts },
+    month: { head: m > 0 ? T.ansMonthMore : m < 0 ? T.ansMonthLess : T.ansMonthSame, fig: m === 0 ? null : Math.abs(m), tone: m < 0 ? 'go' : m > 0 ? 'dear' : 'even', parts: monthParts },
+    five: { head: fiveHead, fig: f === 'same' ? null : Math.abs(a.five), tone: toneOf(f), parts: fiveParts },
+  };
+}
+
+/** The cards as plain text (the calculator's `sentence`). */
+export function cardsText(loc: OpenData['locale'], W: MoneyWords, a: MoneyView): string {
+  const p = cardParts(loc, W, a);
+  const sep = loc === 'en' ? ' ' : '';
+  const stop = loc === 'en' ? '. ' : '。';
+  const n = (x: CardParts['day']) => (x.fig === null ? x.head : fill(x.head, { n: yuanNb(loc, x.fig) }));
+  const h = hWords(loc, a.horizon);
+  return [
+    `${W.T.ansDayQ}${colonOf(loc)}${n(p.day)}${stop}${p.day.parts.join(sep)}`,
+    `${W.T.ansMonthQ}${colonOf(loc)}${n(p.month)}${stop}${p.month.parts.join(sep)}`,
+    `${fill(W.T.ansPayQ, { h })}${colonOf(loc)}${n(p.five)}${stop}${p.five.parts.join(sep)}`,
+  ].join(sep);
+}
+
+const btn = (act: string, value: string, label: string) => `<button type="button" class="ans-btn" data-money-act="${esc(act)}" data-value="${esc(value)}" data-js-only>${esc(label)}</button>`;
+
+/**
+ * What goes under card 3 (§9.6), in order: the distances at which it breaks even, what the extra
+ * money buys, "Ways to pay less" (only the lines that lower the reader's total), the side lines,
+ * and which scooters these are. `today`: the reader's day (the deadline lever).
+ */
+export function underFiveHtml(loc: OpenData['locale'], W: MoneyWords, a: MoneyView, opts: { today?: string; auto?: boolean; socketHref?: string } = {}): string {
+  const T = W.T;
+  const h = hWords(loc, a.horizon);
+  const P = (x: string, cls = 'ans-line') => (x ? `<p class="${cls}">${esc(loc === 'en' ? x : hanSpace(x))}</p>` : '');
+  const out: string[] = [];
+  const homeLever = a.charge === 'no' && a.otherCharge.five < a.five;
+  // 1. the distances at which the five-year totals favor electric, for this scooter and plan (the
+  // sweep keeps them fixed, so the line names them). Left out when card 3 already says the
+  // distance (ansPaySlow*), and the "at any distance" form is left out when another line on the
+  // page shows an electric scooter that costs less over five years.
+  const ints = a.parityKm ?? [];
+  const pWho = fill(a.planKind === 'home' || !a.plan ? W.res.parityWhoHome : W.res.parityWho, { model: a.short, plan: a.plan });
+  const lessElsewhere = (homeLever && a.otherCharge.fiveVerdict === 'less') || a.fivePick?.fiveVerdict === 'less';
+  const parity = ints.length
+    ? ints.map((i) => (i.toKm === null ? fill(W.res.parityKmOpen, { who: pWho, from: num(loc, i.fromKm) }) : fill(W.res.parityKm, { who: pWho, from: num(loc, i.fromKm), to: num(loc, i.toKm) }))).join(loc === 'en' ? ' ' : '')
+    : lessElsewhere ? '' : fill(W.res.parityKmNone, { who: pWho });
+  if (a.kind !== 'slow') out.push(P(parity, 'ans-line ans-line--small'));
+  // 2. what the extra money buys
+  if (a.fiveVerdict === 'more') out.push(P(W.res.bBuys, 'ans-line ans-line--voice'));
+  // 3. ways to pay less
+  const lev: string[] = [];
+  if (homeLever)
+    lev.push(`<li>${esc(otherLineText(loc, W, T.condHome, a.otherCharge, a.horizon))} ${btn('charge', 'yes', T.otherBtnCharge)} <a href="${esc(opts.socketHref ?? '#no-socket')}">${esc(T.socketLink)}</a></li>`);
+  if (a.scrap === 'no' && a.scrapFlip && a.scrapFlip.car < a.car) lev.push(`<li>${esc(fill(T.leverScrap, { e1: yuanNb(loc, a.scrapFlip.evNet), g1: yuanNb(loc, a.scrapFlip.gasNet) }))}</li>`);
+  if (a.fivePick) lev.push(`<li>${esc(otherLineText(loc, W, T.condFive, a.fivePick, a.horizon))} ${btn('ev', a.fivePick.model, T.fiveBtn)}</li>`);
+  const today = opts.today ?? a.date;
+  const purchase = a.dates.find((x) => x.kind === 'purchase') as { date: string } | undefined;
+  const sooner = a.dates.some((x) => (x.kind === 'local-early' || x.kind === 'gogoro-filing') && today <= x.date);
+  if (purchase && today <= purchase.date) lev.push(`<li>${esc(fill(sooner ? T.leverDeadlineOthers : T.leverDeadline, { date: formatDate(purchase.date, loc) }))}</li>`);
+  if (a.deliveryTopUp) lev.push(`<li>${esc(fill(T.leverDelivery, { county: W.counties[a.county] ?? a.county, cond: a.deliveryTopUp.orders !== undefined ? fill(T.deliveryOrders, { orders: num(loc, a.deliveryTopUp.orders) }) : T.deliveryProof }))}</li>`);
+  if (lev.length) out.push(`<section class="ans-levers"><h4 class="ans-levers__title">${esc(T.leversTitle)}</h4><ul>${lev.map((x) => (loc === 'en' ? x : hanSpace(x))).join('')}</ul></section>`);
+  // 4. side lines: the other charging answer (when it is not a lever) and a white plate
+  const side: string[] = [];
+  if (!homeLever) side.push(`${esc(otherLineText(loc, W, a.charge === 'no' ? T.condHome : T.condSwap, a.otherCharge, a.horizon))} ${btn('charge', a.charge === 'no' ? 'yes' : 'no', a.charge === 'no' ? T.otherBtnCharge : T.otherBtnSwap)}`);
+  if (a.white) side.push(esc(otherLineText(loc, W, T.condWhite, a.white, a.horizon)));
+  out.push(...side.map((x) => `<p class="ans-line">${x}</p>`));
+  // 5. which scooters these are
+  const who = [fill(T.ansWho, { ev: a.ev.short, plate: plateWord(T, a.plate), gas: a.gas.short })];
+  if (opts.auto !== false) who.push(T.ansWhoAuto);
+  who.push(a.plate === 'heavy' ? T.ansPlateHeavy : T.ansPlateLight);
+  if (a.swapOnly) who.push(T.ansSwapOnly);
+  out.push(P(who.join(loc === 'en' ? ' ' : ''), 'ans-line op-body'));
+  void h;
+  return out.filter(Boolean).join('');
+}
+
+/**
+ * The three cards as HTML, with the bars (the opening's one chart), the working (folded) and the
+ * scrap note in card 1 when asked. Card 1 also carries the not-on-the-list line (§11) and the full
+ * "offers not checked yet" sentence (§10.4).
+ */
+export function moneyCardsHtml(loc: OpenData['locale'], W: MoneyWords, a: MoneyView, opts: { level?: 2 | 3 | 4; bars?: boolean; working?: boolean; scrap?: string; today?: string } = {}): string {
+  const T = W.T;
+  const p = cardParts(loc, W, a, opts.today);
+  const L = opts.level ?? 3;
+  const h = hWords(loc, a.horizon);
+  const head = (x: CardParts['day']) => (x.fig === null ? esc(x.head) : figHtml(loc, x.head, x.fig));
+  const q = (cls: string, title: string, x: CardParts['day'], extra = '', after = '') =>
+    `<section class="ans-q ans-q--${cls} ans--${x.tone}"><h${L} class="ans-q__q">${esc(title)}</h${L}><p class="ans-q__a">${head(x)}</p>${extra}${x.parts.map((t) => `<p class="ans-q__part">${esc(t)}</p>`).join('')}${after}</section>`;
+  let bars = '';
+  if (opts.bars) {
+    const max = Math.max(a.ev.list, a.gas.net);
+    bars = `<div class="op-bars" role="img" aria-label="${esc(fill(a.ev.list > a.ev.net ? T.barsAltNew : T.barsAltNoOff, { gas: yuan(loc, a.gas.net), ev: yuan(loc, a.ev.net), list: yuan(loc, a.ev.list) }))}">
+${bar('op-bar--petrol', barLabel(loc, T.barGasShort, a.gas.short), a.gas.net, a.gas.list, max, loc, { ...T, barOff: T.barOffNew }, false)}
+${bar('op-bar--ev', barLabel(loc, fill(T.barEvShort, { plate: plateWord(T, a.plate) }), a.ev.short), a.ev.net, a.ev.list, max, loc, { ...T, barOff: T.barOffNew }, true)}
+</div>`;
+  }
+  const notes = [moeaText(loc, W, a), promoText(loc, W, a)].filter(Boolean).map((t) => `<p class="ans-q__part ans-q__part--note">${esc(t)}</p>`).join('');
+  const scrap = opts.scrap ? `<p class="op-scrap">${esc(opts.scrap)}</p>` : '';
+  let working = '';
+  if (opts.working && a.eLines && a.gLines)
+    working = `<details class="op-work"><summary>${esc(T.workSummary)}</summary><div class="op-work__body">${workSide(loc, T, T.workEvKind, a.ev.short, a.ev.name, a.ev.list, a.eLines, a.ev.net, T.workPaidNew)}${workSide(loc, T, T.barGasShort, a.gas.short, a.gas.name, a.gas.list, a.gLines, a.gas.net, T.workPaidNew)}<p class="op-small">${esc(T.workNoteNew)}</p></div></details>`;
+  // the figures check-site compares with home's price and monthly screens
+  const hooks = `data-op-car="${a.car}" data-op-five="${a.five}" data-op-month="${a.month}" data-op-kind="${a.kind}"${a.crossMonth !== undefined ? ` data-op-cross="${a.crossMonth}"` : ''}`;
+  return `<div class="ans" data-ans ${hooks}>${q('day', T.ansDayQ, p.day, bars + scrap, notes + working)}${q('month', T.ansMonthQ, p.month)}${q('pay', fill(T.ansPayQ, { h }), p.five)}</div>`;
+}
+
+// ---- the county's status and a way to ask (§12.1)
+
+/** One phone the data holds for a county (Jurisdiction.contact), localised. */
+export interface ContactView {
+  label: string;
+  phone: string;
+  ext?: string;
+  /** Contact.purpose: unset or 'spots' is a line to ask about spots (merge ruling M66). */
+  purpose?: 'spots' | 'application-status' | 'switchboard';
+  /** The number as phoneShown prints it (the agency's own form in Chinese). */
+  shown?: string;
+}
+
+/** 「02-24660327」 → "(02) 2466-0327" in English (seven digits 3-4, six digits 3-3); Chinese keeps the data's own form. */
+export function phoneText(loc: OpenData['locale'], phone: string): string {
+  if (loc !== 'en') return phone;
+  const [area, ...rest] = phone.split('-');
+  const local = rest.join('');
+  if (!area || !local) return phone;
+  const cut = local.length === 6 ? 3 : local.length > 4 ? local.length - 4 : local.length;
+  return `(${area}) ${local.slice(0, cut)}-${local.slice(cut)}`;
+}
+
+/**
+ * One phone as the page prints it (merge ruling M66; the facts lane's form). 0800 lines keep their
+ * own form in both languages (phoneText would read 0800 as an area code). In Chinese a phone is
+ * printed in the form the county's own status note prints it (the agency's form, e.g.
+ * （02）2965-1501), so one number has one form on the page; else phoneText.
+ */
+export function phoneShown(loc: OpenData['locale'], phone: string, noteZh = ''): string {
+  if (/^0800-/.test(phone)) return phone;
+  if (loc !== 'en') {
+    const digits = phone.replace(/\D/g, '');
+    const inNote = [...noteZh.matchAll(/[（(]0\d{1,3}[）)]\s?\d{3,4}-?\d{3,4}|0\d{1,3}-\d{3,4}-?\d{3,4}/g)].map((m) => m[0]).find((m) => m.replace(/\D/g, '') === digits);
+    if (inNote) return inNote;
+  }
+  return phoneText(loc, phone);
+}
+
+/** The status line of one county from site-state's state and money.ts's banner templates. */
+export function statusText(loc: OpenData['locale'], banner: Record<string, string>, st: { id: string; deadline: string; cityDeadline?: string; city?: { name: Record<string, string>; asOf: string } }): string {
+  const tpl = banner[st.id];
+  if (!tpl || !st.city) return '';
+  return fill(tpl, { city: st.city.name[loc], date: formatDate(st.city.asOf, loc), cityDeadline: formatDate(st.cityDeadline ?? st.deadline, loc) });
+}
+
+/** One phone as a tel: link, with its extension. */
+function telHtml(loc: OpenData['locale'], St: Record<string, string>, c: ContactView): string {
+  const shown = `${c.shown ?? phoneShown(loc, c.phone)}${c.ext ? ` ${fill(St.contactExt, { ext: c.ext })}` : ''}`;
+  const tel = `tel:${c.phone.replace(/\D/g, '')}${c.ext ? `,${c.ext}` : ''}`;
+  return `<a href="${esc(tel)}">${esc(shown)}</a>`;
+}
+
+/** A template with one {slot} filled by HTML; the rest of the template is escaped. */
+function around(tpl: string, vars: Record<string, string>, slot: string, html: string): string {
+  const [a, z] = fill(tpl, { ...vars, [slot]: '\u0000' }).split('\u0000');
+  return `${esc(a)}${html}${esc(z ?? '')}`;
+}
+
+/**
+ * The contact line: the phones the data holds (tel: links), else the county's first official page
+ * (the data names no bureau for a county without a phone, so the sentence names the county; the
+ * whole sentence is the link, its page title in the link's title).
+ */
+export function contactHtml(loc: OpenData['locale'], St: Record<string, string>, contacts: ContactView[], link: { label: string; url: string } | null, county: string, closed = false): string {
+  // a closed or used-up county programme has no spots to ask about: the neutral way to ask
+  const page = closed && St.closedPage ? St.closedPage : St.contactPage;
+  // merge ruling M66: the line says what the number is for (Contact.purpose); only a line for spots
+  // (or with no purpose) asks about spots, and never once the county's money is used up or closed
+  const callOf = (c: ContactView, i: number): string => {
+    if (c.purpose === 'application-status' && St.contactStatus) return St.contactStatus;
+    if (closed) return St.closedCall ?? St.contactCall;
+    // a second line asks nothing new: one sentence about spots per county (review finding 1)
+    if (i > 0 && St.contactBoard) return St.contactBoard;
+    if (c.purpose === 'switchboard') return St.closedCall ?? St.contactCall;
+    return St.contactCall;
+  };
+  if (contacts.length) return contacts.map((c, i) => `<p class="op-contact">${around(callOf(c, i), { bureau: c.label }, 'phone', telHtml(loc, St, c))}</p>`).join('');
+  if (!link) return '';
+  return `<p class="op-contact"><a href="${esc(link.url)}" title="${esc(link.label)}" rel="noopener" target="_blank">${esc(fill(page, { county }))}</a></p>`;
+}
+
+/** The county's own subsidy has closed or its money is used up (site-state moneyState). */
+export const closedState = (id: string): boolean => id === 'A-city-ended' || id === 'A-city-exhausted';
+
+/**
+ * The status line and the way to ask, as one block (§12.1, §12.2). For a county we could not
+ * verify, the status ends at 「…我們查不到；」 and the way to ask follows in the same sentence, so
+ * the reader gets one instruction, not two.
+ */
+export function statusHtml(loc: OpenData['locale'], banner: Record<string, string>, St: Record<string, string>, st: Parameters<typeof statusText>[2], contacts: ContactView[], link: { label: string; url: string } | null, county: string): string {
+  const line = statusText(loc, banner, st);
+  if (st.id === 'A-city-unknown' && st.city && (contacts.length || link)) {
+    const lead = esc(fill(St.unknownLead, { city: st.city.name[loc] }));
+    const ask = contacts.length
+      ? contacts.map((c) => around(St.unknownCall, { bureau: c.label }, 'phone', telHtml(loc, St, c))).join(loc === 'en' ? '; ' : '；')
+      : `<a href="${esc(link!.url)}" title="${esc(link!.label)}" rel="noopener" target="_blank">${esc(fill(St.unknownPage, { county }))}</a>`;
+    return `<p class="op-status__line" data-op-status-line>${lead}${loc === 'en' ? ' ' : ''}${ask}${loc === 'en' ? '.' : '。'}</p>`;
+  }
+  return `<p class="op-status__line" data-op-status-line>${esc(line)}</p>${contactHtml(loc, St, contacts, link, county, closedState(st.id))}`;
 }

@@ -10,27 +10,27 @@ import type { EvModel, GasModel, JurisdictionId } from './types.ts';
 const KYMCO = t('光陽', 'KYMCO');
 const SYM = t('三陽', 'SYM');
 const YAMAHA = t('山葉', 'Yamaha');
-const GOGORO = t('Gogoro睿能', 'Gogoro');
-const IONEX = t('光陽Ionex', 'KYMCO Ionex');
+const GOGORO = t('Gogoro 睿能', 'Gogoro');
+const IONEX = t('光陽 Ionex', 'KYMCO Ionex');
 
 const FUEL = ['tvbs-cars-2026-06-fuel-ranking'] as const;
 const fuelResearch = ['gas-prices#fuel-ranking-2026'];
 const KYMCO_SCRAP_PROMO_TEXT = t(
-  '須於 2026 年 11 月 30 日前完成要報廢機車的報廢，並在6個月內通過國稅局汰舊換新貨物稅核定，核定後才享有。',
-  'The scooter being replaced must be scrapped by 30 November 2026 and the goods-tax scrap-and-replace claim approved by the tax office within six months; paid only after approval.',
+  '須於 2026 年 11 月 30 日前完成要報廢機車的報廢，並在 6 個月內通過國稅局汰舊換新貨物稅核定，核定後才享有。',
+  'The scooter being replaced must be scrapped by November 30, 2026, and the goods-tax scrap-and-replace claim approved by the tax office within six months; paid only after approval.',
 );
 // What each November offer's window applies to (gas-prices / gas-baseline-r2 periods):
 // New Haomai 「領牌完成」, SYM DUKE 「領牌日期」, Yamaha Jog 「以領牌為主」 -> plate registration;
 // K1 and GP 125 state no basis -> unknown. KYMCO's scrap bonuses also need the old scooter
 // scrapped by 30 November (promo-condition-scrap).
-const NOV_PLATE = t('2026 年 11 月領牌即享，現場直接折抵；只開發票、12月才領牌不算。', 'For scooters plated in November 2026, deducted at the shop; an invoice in November with plating in December does not count.');
+const NOV_PLATE = t('2026 年 11 月領牌即享，現場直接折抵；只開發票、12 月才領牌不算。', 'For scooters plated in November 2026, deducted at the dealer; an invoice in November with plating in December does not count.');
 // r2-yamaha-jog-nov-official: "Authorised physical dealers on Taiwan main island only; online purchase not eligible."
 const YAMAHA_MAIN_ISLAND = {
   jurisdictions: ['kinmen', 'penghu', 'lienchiang'] as JurisdictionId[],
-  why: t('Yamaha這個月的優惠只限台灣本島的實體經銷商，離島買不到', "Yamaha's offers this month are only at physical dealers on Taiwan's main island, so not on the outlying islands"),
+  why: t('Yamaha 這個月的優惠只限台灣本島的實體經銷商，離島買不到', "Yamaha’s offers this month are only at physical dealers on Taiwan’s main island, so not on the outlying islands"),
 };
 const YAMAHA_TAX_TIMING = t('官網沒有寫這筆錢什麼時候給；它要等國稅局核定汰舊換新資格，所以可能要核定後才拿得到，請問車行。', 'The page does not say when this is paid; it depends on the tax office approving the scrap-and-replace claim, so it may come only after approval. Ask the dealer.');
-const NOV_UNKNOWN = t('2026 年 11 月的優惠，現場直接折抵；官方沒有寫以發票日還是領牌日為準，請問車行。', 'A November 2026 offer, deducted at the shop; the offer does not say whether the invoice or the plate date counts, so ask the dealer.');
+const NOV_UNKNOWN = t('2026 年 11 月的優惠，現場直接折抵；官方沒有寫以發票日還是領牌日為準，請問車行。', 'A November 2026 offer, deducted at the dealer; the offer does not say whether the invoice or the plate date counts, so ask the dealer.');
 
 export const gasModels: GasModel[] = [
   {
@@ -60,7 +60,7 @@ export const gasModels: GasModel[] = [
     ],
     fuelEconomy: null,
     calculator: {
-      excluded: t('全國最便宜的125cc燃油售價之一（汰舊45,600元），但我們沒有可引用的官方油耗數字，無法計算油錢，暫不列入計算。', 'One of the cheapest 125cc petrol prices (NT$45,600 with scrapping), but we have no citable official fuel-economy figure, so fuel costs cannot be computed; left out of the calculator for now.'),
+      excluded: t('全國最便宜的 125cc 燃油售價之一（汰舊 45,600 元），但我們沒有可引用的官方油耗數字，無法計算油錢，暫不列入計算。', 'One of the cheapest 125cc gasoline-scooter prices (NT$45,600 with scrapping), but we have no citable official fuel-economy figure, so fuel costs cannot be computed; left out of the calculator for now.'),
     },
   },
   {
@@ -88,7 +88,7 @@ export const gasModels: GasModel[] = [
       confidence: 'secondary',
       derived: true,
       research: ['gas-prices#sym-duke-includes-plate-insurance'],
-      note: t('三陽的原價看來含約2,000元牌險（兩筆報導的金額都要扣掉這2,000元才算得通）；為與其他品牌比較，計算先扣除。', 'SYM\'s price appears to include about NT$2,000 for plate and insurance (two reported breakdowns only add up once it is removed); we remove it to compare like with like.'),
+      note: t('三陽的原價看來含約 2,000 元牌險（兩筆報導的金額都要扣掉這 2,000 元才算得通）；為與其他品牌比較，計算先扣除。', 'SYM’s price appears to include about NT$2,000 for plate and insurance (two reported breakdowns only add up once it is removed); we remove it to compare like with like.'),
     },
     goodsTaxScrapCut: { value: 4000, sources: ['sym-2026-11-offers'], confidence: 'verified', research: ['gas-prices#sym-duke125-nov-promo'] },
     promos: [
@@ -102,7 +102,7 @@ export const gasModels: GasModel[] = [
         validFrom: '2026-11-02',
         validTo: '2026-11-30',
         windowBasis: 'plate',
-        conditionText: t('須汰舊並經國稅局核定後電匯；以11月領牌日為準。', 'Requires scrapping and tax-office approval; paid by bank transfer; the November plate date counts.'),
+        conditionText: t('須汰舊並經國稅局核定後電匯；以 11 月領牌日為準。', 'Requires scrapping and tax-office approval; paid by bank transfer; the November plate date counts.'),
         sources: ['sym-2026-11-offers'],
         confidence: 'verified',
         research: ['gas-prices#sym-duke125-nov-promo'],
@@ -110,7 +110,7 @@ export const gasModels: GasModel[] = [
     ],
     fuelEconomy: { value: 60.9, sources: [...FUEL], confidence: 'verified', research: ['gas-prices#fuel-duke125-2026', 'gas-prices#fuel-ranking-2026'] },
     calculator: true,
-    note: t('2026上半年掛牌數第一的機車。', 'The best-selling scooter in the first half of 2026.'),
+    note: t('2026 上半年掛牌數第一的機車。', 'The best-selling scooter in the first half of 2026.'),
   },
   {
     id: 'sym-new-duke-125-drum',
@@ -124,7 +124,7 @@ export const gasModels: GasModel[] = [
       confidence: 'secondary',
       derived: true,
       research: ['gas-prices#sym-duke-includes-plate-insurance', 'gas-prices#sym-newduke-nov-nonscrap'],
-      note: t('TVBS內文說不含牌險，但表格標示含牌險並扣掉2,000元；計算先扣除以便比較。', 'TVBS\'s text says the price excludes plate and insurance, but its table is headed as including them and subtracts NT$2,000; we remove it to compare.'),
+      note: t('TVBS 內文說不含牌險，但表格標示含牌險並扣掉 2,000 元；計算先扣除以便比較。', 'TVBS’s text says the price excludes plate and insurance, but its table is headed as including them and subtracts NT$2,000; we remove it to compare.'),
     },
     goodsTaxScrapCut: { value: 4000, sources: ['tvbs-cars-2026-06-new-duke', 'sym-2026-11-offers'], confidence: 'verified', research: ['gas-prices#sym-new-duke-ev-list'] },
     promos: [
@@ -142,10 +142,10 @@ export const gasModels: GasModel[] = [
     listPrice: { value: 66000, sources: ['yamaha-jog-2026-11-offer', 'tvbs-cars-2026-05-jog'], confidence: 'verified', research: ['gas-prices#yamaha-jog125-list'], note: t('建議售價，不含牌險。', 'Suggested price, excluding plate and insurance.') },
     goodsTaxScrapCut: { value: 4000, sources: ['yamaha-jog-2026-11-offer'], confidence: 'verified', research: ['gas-baseline-r2#r2-yamaha-jog-nov-official'] },
     promos: [
-      { id: 'yamaha-jog-credit-2026-11', name: t('YAMAHA購車金', 'Yamaha purchase credit'), amount: 7000, when: 'always', paid: 'at-purchase', validFrom: '2026-11-01', validTo: '2026-11-30', windowBasis: 'plate', notIn: YAMAHA_MAIN_ISLAND, conditionText: t('11 月在台灣本島的實體經銷商領牌就有；網購不適用。', 'Any buyer plating in November at a physical dealer on Taiwan\'s main island; not for online purchases.'), sources: ['yamaha-jog-2026-11-offer'], confidence: 'verified', research: ['gas-baseline-r2#r2-yamaha-jog-nov-official'] },
+      { id: 'yamaha-jog-credit-2026-11', name: t('山葉購車金', 'Yamaha purchase credit'), amount: 7000, when: 'always', paid: 'at-purchase', validFrom: '2026-11-01', validTo: '2026-11-30', windowBasis: 'plate', notIn: YAMAHA_MAIN_ISLAND, conditionText: t('11 月在台灣本島的實體經銷商領牌就有；網購不適用。', 'Any buyer plating in November at a physical dealer on Taiwan’s main island; not for online purchases.'), sources: ['yamaha-jog-2026-11-offer'], confidence: 'verified', research: ['gas-baseline-r2#r2-yamaha-jog-nov-official'] },
       {
         id: 'yamaha-jog-conditional-2026-11',
-        name: t('YAMAHA符合貨物稅減免資格加碼購車金', 'Yamaha extra credit for buyers qualifying for the goods-tax cut'),
+        name: t('山葉符合貨物稅減免資格加碼購車金', 'Yamaha extra credit for buyers qualifying for the goods-tax cut'),
         amount: 5000,
         when: 'goods-tax-scrap',
         ambiguousScrap: true,
@@ -154,17 +154,17 @@ export const gasModels: GasModel[] = [
         validTo: '2026-11-30',
         windowBasis: 'plate',
         notIn: YAMAHA_MAIN_ISLAND,
-        conditionText: t('官網只寫「符合政府貨物稅減免資格」，沒寫是否須汰舊；計算保守地當作須汰舊，沒有機車可報廢的人也可能拿到（價格會再低5,000元），請問車行。', 'The page says only "qualifying for the government goods-tax cut" without saying whether scrapping is needed; we treat it as scrap-only, but a buyer with nothing to scrap may also get it (NT$5,000 less), so ask the dealer.'),
+        conditionText: t('官網只寫「符合政府貨物稅減免資格」，沒寫是否須汰舊；計算保守地當作須汰舊，沒有機車可報廢的人也可能拿到（價格會再低 5,000 元），請問車行。', 'The page says only “qualifying for the government goods-tax cut” without saying whether scrapping is needed; we treat it as scrap-only, but a buyer with nothing to scrap may also get it (NT$5,000 less), so ask the dealer.'),
         note: YAMAHA_TAX_TIMING,
         sources: ['yamaha-jog-2026-11-offer'],
         confidence: 'verified',
         research: ['gas-baseline-r2#r2-yamaha-jog-nov-official'],
       },
-      { id: 'yamaha-jog-scrap-2026-11', name: t('YAMAHA 40週年汰舊加碼感謝金', 'Yamaha 40th-anniversary scrap bonus'), amount: 1000, when: 'goods-tax-scrap', paid: 'after-approval', validFrom: '2026-11-01', validTo: '2026-11-30', windowBasis: 'plate', notIn: YAMAHA_MAIN_ISLAND, note: YAMAHA_TAX_TIMING, conditionText: t('要報廢機車，並符合國稅局的汰舊換新資格。', 'Requires scrapping a scooter and qualifying for the tax office\'s scrap-and-replace cut.'), sources: ['yamaha-jog-2026-11-offer'], confidence: 'verified', research: ['gas-baseline-r2#r2-yamaha-jog-nov-official'] },
+      { id: 'yamaha-jog-scrap-2026-11', name: t('山葉 40 週年汰舊加碼感謝金', 'Yamaha 40th-anniversary scrap bonus'), amount: 1000, when: 'goods-tax-scrap', paid: 'after-approval', validFrom: '2026-11-01', validTo: '2026-11-30', windowBasis: 'plate', notIn: YAMAHA_MAIN_ISLAND, note: YAMAHA_TAX_TIMING, conditionText: t('要報廢機車，並符合國稅局的汰舊換新資格。', 'Requires scrapping a scooter and qualifying for the tax office’s scrap-and-replace cut.'), sources: ['yamaha-jog-2026-11-offer'], confidence: 'verified', research: ['gas-baseline-r2#r2-yamaha-jog-nov-official'] },
     ],
     fuelEconomy: { value: 57.6, sources: [...FUEL], confidence: 'verified', research: fuelResearch },
     calculator: true,
-    note: t('沒有機車可報廢時，Yamaha 11月優惠價約57,000元（若5,000元加碼不必汰舊則約52,000元）；46,700元的廣告價須汰舊。2025 年全年第二暢銷的機車。', 'With nothing to scrap, the November price is about NT$57,000 (about NT$52,000 if the NT$5,000 extra does not need scrapping); the advertised NT$46,700 needs scrapping. The second best-selling scooter of 2025.'),
+    note: t('沒有機車可報廢時，Yamaha 11 月優惠價約 57,000 元（若 5,000 元加碼不必汰舊則約 52,000 元）；46,700 元的廣告價須汰舊。2025 年全年第二暢銷的機車。', 'With nothing to scrap, the November price is about NT$57,000 (about NT$52,000 if the NT$5,000 extra does not need scrapping); the advertised NT$46,700 needs scrapping. The second best-selling scooter of 2025.'),
   },
 ];
 
@@ -175,7 +175,7 @@ const gogoroSingleEfficiency: EvModel['efficiency'] = {
   low: 1.0,
   typical: 1.3,
   high: 1.5,
-  typicalBasis: t('交通部調查的電動機車車主平均每安時1.3公里；範圍取半數車主所在的1至1.5公里。', 'MOTC survey owner average of 1.3 km per Ah; the range is the 1–1.5 km band where half of owners fall.'),
+  typicalBasis: t('交通部調查的電動機車車主平均每安時 1.3 公里；範圍取半數車主所在的 1 至 1.5 公里。', 'MOTC survey owner average of 1.3 km per Ah; the range is the 1–1.5 km band where half of owners fall.'),
   sources: ['motc-2024-scooter-survey', 'gogoro-2025-07-payg-press'],
   confidence: 'verified',
   research: ['running-costs#ev-consumption-gogoro'],
@@ -187,10 +187,10 @@ export const evModels: EvModel[] = [
     brand: GOGORO,
     name: t('EZZY（綠牌）', 'EZZY (green plate)'),
     plateClass: 'light',
-    plateClassBasis: { text: t('經濟部認可車款清單：GE3GS為普通輕型第1級；Gogoro官網以「綠牌」宣傳。', 'MOEA approved-model list: GE3GS is light class (普通輕型) level 1; Gogoro markets it as green plate.'), sources: ['meid-approved-models-csv', 'gogoro-ezzy-page'], confidence: 'verified', research: ['gogoro-official-r2#moea-gogoro-approved-models', 'gogoro-official-r2#gogoro-model-battery-plate'] },
+    plateClassBasis: { text: t('經濟部認可車款清單：GE3GS 為普通輕型第 1 級；Gogoro 官網以「綠牌」宣傳。', 'MOEA approved-model list: GE3GS is light class (普通輕型) level 1; Gogoro markets it as green plate.'), sources: ['meid-approved-models-csv', 'gogoro-ezzy-page'], confidence: 'verified', research: ['gogoro-official-r2#moea-gogoro-approved-models', 'gogoro-official-r2#gogoro-model-battery-plate'] },
     moeaClass: 'light-1',
     moeaClassBasis: {
-      text: t('經濟部認可車款清單列GE3GS為普通輕型第1級（7,000元級）；Gogoro自己的補助計算也套用7,000元。清單沒有直接寫出車名，GE3GS即EZZY是依官網圖檔與規格比對。', 'The MOEA approved list gives GE3GS as light class (普通輕型) level 1 (the NT$7,000 tier), and Gogoro\'s own calculator applies NT$7,000. The list does not print model names; GE3GS = EZZY is matched from portal images and specifications.'),
+      text: t('經濟部認可車款清單列 GE3GS 為普通輕型第 1 級（7,000 元級）；Gogoro 自己的補助計算也套用 7,000 元。清單沒有直接寫出車名，GE3GS 即 EZZY 是依官網圖檔與規格比對。', 'The MOEA approved list gives GE3GS as light class (普通輕型) level 1 (the NT$7,000 tier), and Gogoro’s own calculator applies NT$7,000. The list does not print model names; GE3GS = EZZY is matched from portal images and specifications.'),
       sources: ['meid-approved-models-csv', 'gogoro-subsidy-calculator-data'],
       confidence: 'verified',
       research: ['gogoro-official-r2#moea-gogoro-approved-models', 'gogoro-official-r2#gogoro-official-list-prices'],
@@ -201,21 +201,22 @@ export const evModels: EvModel[] = [
       sources: ['gogoro-subsidy-calculator-data', 'gogoro-2026-ezzy-promo'],
       confidence: 'verified',
       research: ['gogoro-official-r2#gogoro-official-list-prices', 'gogoro-official-r2#list-prices-roo-cash'],
-      note: t('基本色59,980元（Gogoro自己的價格資料）；四款新色原價61,980元，活動期間至 2026 年 12 月 31 日同樣折到59,980元。', 'Base colours NT$59,980 (Gogoro\'s own price data); the four new colours list at NT$61,980 and are discounted to NT$59,980 until 31 December 2026.'),
+      note: t('基本色59,980元（Gogoro自己的價格資料）；四款新色原價61,980元，活動期間至 2026 年 12 月 31 日同樣折到59,980元。', 'Base colors NT$59,980 (Gogoro’s own price data); the four new colors list at NT$61,980 and are discounted to NT$59,980 until December 31, 2026.'),
     },
     promos: [],
     domesticCells: 'unknown',
-    battery: { system: 'gogoro', count: 1, basis: { text: t('Gogoro活動頁：「購買單顆電池之全新智慧電動機車EZZY」。', 'Gogoro offer page: EZZY is a single-battery scooter.'), sources: ['gogoro-2026-ezzy-promo'], confidence: 'verified', research: ['gogoro-official-r2#gogoro-model-battery-plate'] } },
+    battery: { system: 'gogoro', count: 1, basis: { text: t('Gogoro 活動頁：「購買單顆電池之全新智慧電動機車EZZY」。', 'Gogoro offer page: EZZY is a single-battery scooter.'), sources: ['gogoro-2026-ezzy-promo'], confidence: 'verified', research: ['gogoro-official-r2#gogoro-model-battery-plate'] } },
     efficiency: gogoroSingleEfficiency,
     plans: ['gogoro-319-single', 'gogoro-529-single', 'gogoro-488', 'gogoro-payg-single'],
     maintenance: 'ev-gogoro-hub',
     comparableTo125: 'no',
     performance: {
-      text: t('綠牌普通輕型機車，最快 68 km/h（官網實驗室的儀表數字）。和 125cc 燃油機車不是同一級。', 'Green-plate light class with a 68 km/h top speed (Gogoro lab, instrument reading); not a like-for-like replacement for a 125cc petrol scooter.'),
+      text: t('綠牌普通輕型機車，最快 68 km/h（官網實驗室的儀表數字）。和 125cc 燃油機車不是同一級。', 'Green-plate light class with a 68 km/h top speed (Gogoro lab, instrument reading); not a like-for-like replacement for a 125cc gasoline scooter.'),
       sources: ['gogoro-ezzy-page'],
       confidence: 'verified',
       research: ['gas-baseline-r2#r2-gogoro-ezzy-spec'],
     },
+    topSpeedKmh: 68,
     calculator: true,
   },
   {
@@ -223,18 +224,18 @@ export const evModels: EvModel[] = [
     brand: GOGORO,
     name: t('EZZY 500（白牌）', 'EZZY 500 (white plate)'),
     plateClass: 'heavy',
-    plateClassBasis: { text: t('Gogoro官網：「白牌動力新選擇」；Gogoro價格資料列為125cc級。', 'Gogoro\'s page: "a new white-plate choice"; Gogoro\'s price data lists it in the 125cc class.'), sources: ['gogoro-ezzy-500-page', 'gogoro-subsidy-calculator-data'], confidence: 'verified', research: ['gogoro-official-r2#gogoro-model-battery-plate'] },
+    plateClassBasis: { text: t('Gogoro 官網：「白牌動力新選擇」；Gogoro 價格資料列為 125cc 級。', 'Gogoro’s page: “a new white-plate choice”; Gogoro’s price data lists it in the 125cc class.'), sources: ['gogoro-ezzy-500-page', 'gogoro-subsidy-calculator-data'], confidence: 'verified', research: ['gogoro-official-r2#gogoro-model-battery-plate'] },
     moeaClass: 'heavy-1-2',
-    moeaClassBasis: { text: t('經濟部清單上的Gogoro白牌車款都是普通重型第1級（7,000元級）；Gogoro自己的計算也套用7,000元。', 'Every Gogoro white-plate code on the MOEA list is heavy class (普通重型) level 1 (NT$7,000 tier); Gogoro\'s own calculator applies NT$7,000.'), sources: ['meid-approved-models-csv', 'gogoro-subsidy-calculator-data'], confidence: 'verified', research: ['gogoro-official-r2#moea-gogoro-approved-models'] },
+    moeaClassBasis: { text: t('經濟部清單上的 Gogoro 白牌車款都是普通重型第 1 級（7,000 元級）；Gogoro 自己的計算也套用 7,000 元。', 'Every Gogoro white-plate code on the MOEA list is heavy class (普通重型) level 1 (NT$7,000 tier); Gogoro’s own calculator applies NT$7,000.'), sources: ['meid-approved-models-csv', 'gogoro-subsidy-calculator-data'], confidence: 'verified', research: ['gogoro-official-r2#moea-gogoro-approved-models'] },
     moeaListed: 'yes',
-    listPrice: { value: 74980, sources: ['gogoro-subsidy-calculator-data'], confidence: 'verified', research: ['gogoro-official-r2#gogoro-official-list-prices'], note: t('Gogoro自己的補助計算價格資料（2026 年 11 月 23 日）。', 'Gogoro\'s own subsidy-calculator price data (23 November 2026).') },
+    listPrice: { value: 74980, sources: ['gogoro-subsidy-calculator-data'], confidence: 'verified', research: ['gogoro-official-r2#gogoro-official-list-prices'], note: t('Gogoro自己的補助計算價格資料（2026 年 11 月 23 日）。', 'Gogoro’s own subsidy-calculator price data (November 23, 2026).') },
     promos: [],
     domesticCells: 'unknown',
-    battery: { system: 'gogoro', count: 2, basis: { text: t('Gogoro官網：「雙電池配置」。', 'Gogoro\'s page: "dual-battery configuration".'), sources: ['gogoro-ezzy-500-page'], confidence: 'verified', research: ['gogoro-official-r2#gogoro-model-battery-plate'] } },
+    battery: { system: 'gogoro', count: 2, basis: { text: t('Gogoro 官網：「雙電池配置」。', 'Gogoro’s page: “dual-battery configuration.”'), sources: ['gogoro-ezzy-500-page'], confidence: 'verified', research: ['gogoro-official-r2#gogoro-model-battery-plate'] } },
     efficiency: {
       ...gogoroSingleEfficiency,
       typical: 1.1,
-      typicalBasis: t('Gogoro公布的雙電池車隊平均每安時1.1公里；範圍取交通部調查半數車主所在的1至1.5公里。', 'Gogoro\'s published two-battery fleet average of 1.1 km per Ah; the range is the MOTC survey\'s 1–1.5 km band.'),
+      typicalBasis: t('Gogoro 公布的雙電池車隊平均每安時 1.1 公里；範圍取交通部調查半數車主所在的 1 至 1.5 公里。', 'Gogoro’s published two-battery fleet average of 1.1 km per Ah; the range is the MOTC survey’s 1–1.5 km band.'),
       sources: ['motc-2024-scooter-survey', 'gogoro-network-plan-pages'],
       research: ['running-costs#ev-consumption-gogoro', 'gogoro-official-r2#plan-table-2025-07'],
     },
@@ -254,23 +255,25 @@ export const evModels: EvModel[] = [
     // Not in the MEID approved-model file of 6 November 2026 (meid-approved-models-csv: 46 rows; it
     // lists Ionex's EB10DA, EB15CG, EB15F and EB15GA, but not EE15AA). Only Ionex's own calculator
     // applies MOEA money to it, so neither MOEA nor local money is counted until that is confirmed.
-    moeaClassBasis: { text: t('經濟部 2026 年 11 月 6 日的認可車款檔案裡找不到這款車（EE15AA）；只有 Ionex 自己的補助計算把經濟部補助套用在這款車上。在確認它在認可清單上以前，經濟部和縣市的補助都不算進去。', 'This model (EE15AA) is not in the MOEA approved-model file of 6 November 2026; only Ionex\'s own subsidy calculator applies MOEA money to it. Until it is confirmed on the approved list, neither MOEA nor local money is counted.'), sources: ['meid-approved-models-csv', 'ionex-gov-calculator'], confidence: 'secondary', research: ['gogoro-official-r2#moea-gogoro-approved-models', 'other-ev-brands#ionex-coolone-price'] },
+    moeaClassBasis: { text: t('經濟部 2026 年 11 月 6 日的認可車款檔案裡找不到這款車（EE15AA）；只有 Ionex 自己的補助計算把經濟部補助套用在這款車上。在確認它在認可清單上以前，經濟部和縣市的補助都不算進去。', 'This model (EE15AA) is not in the MOEA approved-model file of November 6, 2026; only Ionex’s own subsidy calculator applies MOEA money to it. Until it is confirmed on the approved list, neither MOEA nor local money is counted.'), sources: ['meid-approved-models-csv', 'ionex-gov-calculator'], confidence: 'secondary', research: ['gogoro-official-r2#moea-gogoro-approved-models', 'other-ev-brands#ionex-coolone-price'] },
     listPrice: {
       value: 49812,
       sources: ['ionex-gov-calculator'],
       confidence: 'verified',
       research: ['other-ev-brands#ionex-coolone-price'],
-      note: t('取自Ionex補助計算⟪頁的程式內價格欄位，不是印出的建議售價，請向門市確認。', 'Taken from the price field in Ionex\'s subsidy calculator, not a printed list price; confirm the shop price.'),
+      note: t('取自 Ionex 補助計算頁上的價格，不是印出來的建議售價，請向門市確認。', 'Taken from the price field in Ionex’s subsidy calculator, not a printed list price; confirm the shop price.'),
     },
     promos: [],
     moeaListed: 'unknown',
+    moeaListBasis: 'not-in-file',
     domesticCells: 'unknown',
-    battery: { system: 'ionex', count: 1, basis: { text: t('產品頁：單顆1,743 Wh換電電池。', 'Product page: one 1,743 Wh swappable battery.'), sources: ['ionex-coolone-product'], confidence: 'verified', research: ['other-ev-brands#ionex-coolone-spec'] } },
-    efficiency: { unit: 'km-per-kWh', low: 31.3, typical: 31.3, high: 31.3, typicalBasis: t('產品頁的能源效率31.3公里／度。', 'Product page energy efficiency of 31.3 km per kWh.'), sources: ['ionex-coolone-product'], confidence: 'verified', research: ['other-ev-brands#ionex-coolone-spec'] },
+    battery: { system: 'ionex', count: 1, basis: { text: t('產品頁：單顆 1,743 Wh 換電電池。', 'Product page: one 1,743 Wh swappable battery.'), sources: ['ionex-coolone-product'], confidence: 'verified', research: ['other-ev-brands#ionex-coolone-spec'] } },
+    efficiency: { unit: 'km-per-kWh', low: 31.3, typical: 31.3, high: 31.3, typicalBasis: t('產品頁的能源效率 31.3 公里／度。', 'Product page energy efficiency of 31.3 km per kWh.'), sources: ['ionex-coolone-product'], confidence: 'verified', research: ['other-ev-brands#ionex-coolone-spec'] },
     plans: ['ionex-318-single', 'ionex-518-single'],
     maintenance: 'ev-generic',
     comparableTo125: 'no',
-    performance: { text: t('輕型，2,000 W，儀表上最快 52 km/h。和 125cc 燃油機車不是同一級。', 'Light class, 2,000 W, 52 km/h meter top speed; not a like-for-like replacement for a 125cc petrol scooter.'), sources: ['ionex-coolone-product'], confidence: 'verified', research: ['other-ev-brands#ionex-coolone-spec'] },
+    performance: { text: t('輕型，2,000 W，儀表上最快 52 km/h。和 125cc 燃油機車不是同一級。', 'Light class, 2,000 W, 52 km/h meter top speed; not a like-for-like replacement for a 125cc gasoline scooter.'), sources: ['ionex-coolone-product'], confidence: 'verified', research: ['other-ev-brands#ionex-coolone-spec'] },
+    topSpeedKmh: 52,
     calculator: true,
   },
   {
@@ -282,24 +285,24 @@ export const evModels: EvModel[] = [
     moeaClass: 'light-unknown',
     // In the MEID approved-model file of 6 November 2026 (meid-approved-models-csv row 40: 光陽 EB10DA,
     // 普通輕型第1級). The level is not yet in the research, so MOEA money stays at the lower NT$5,100.
-    moeaClassBasis: { text: t('Ionex 的補助計算把經濟部補助套用在這款車上；經濟部 2026 年 11 月 6 日的認可車款檔案也列了這款車（EB10DA）。它是普通輕型第 1 級還是第 2 級我們還沒有查證，所以經濟部補助先以 5,100 元計（第 1 級是 7,000 元）。', 'Ionex\'s subsidy calculator applies MOEA money to this model, and the MOEA approved-model file of 6 November 2026 lists it (EB10DA). We have not yet confirmed whether it is light-class level 1 or 2, so MOEA money is counted at NT$5,100 (level 1 would be NT$7,000).'), sources: ['meid-approved-models-csv', 'meid-lev-2026-subsidy-table', 'ionex-gov-calculator'], confidence: 'secondary', research: ['central#moea-new-purchase-small-light', 'gogoro-official-r2#moea-gogoro-approved-models'] },
+    moeaClassBasis: { text: t('Ionex 的補助計算把經濟部補助套用在這款車上；經濟部 2026 年 11 月 6 日的認可車款檔案也列了這款車（EB10DA）。它是普通輕型第 1 級還是第 2 級我們還沒有查證，所以經濟部補助先以 5,100 元計（第 1 級是 7,000 元）。', 'Ionex’s subsidy calculator applies MOEA money to this model, and the MOEA approved-model file of November 6, 2026, lists it (EB10DA). We have not yet confirmed whether it is light-class level 1 or 2, so MOEA money is counted at NT$5,100 (level 1 would be NT$7,000).'), sources: ['meid-approved-models-csv', 'meid-lev-2026-subsidy-table', 'ionex-gov-calculator'], confidence: 'secondary', research: ['central#moea-new-purchase-small-light', 'gogoro-official-r2#moea-gogoro-approved-models'] },
     listPrice: {
       value: 59808,
       sources: ['ionex-gov-calculator'],
       confidence: 'verified',
       research: ['other-ev-brands#ionex-air-spec'],
-      note: t('取自Ionex補助計算⟪頁的程式內價格欄位，不是印出的建議售價，請向門市確認。', 'Taken from the price field in Ionex\'s subsidy calculator, not a printed list price; confirm the shop price.'),
+      note: t('取自 Ionex 補助計算頁上的價格，不是印出來的建議售價，請向門市確認。', 'Taken from the price field in Ionex’s subsidy calculator, not a printed list price; confirm the shop price.'),
     },
     promos: [],
     moeaListed: 'yes',
     domesticCells: 'unknown',
-    battery: { system: 'ionex', count: 1, basis: { text: t('產品頁：單顆1,743 Wh換電電池。', 'Product page: one 1,743 Wh swappable battery.'), sources: ['ionex-ione-air-product'], confidence: 'verified', research: ['other-ev-brands#ionex-air-battery'] } },
+    battery: { system: 'ionex', count: 1, basis: { text: t('產品頁：單顆 1,743 Wh 換電電池。', 'Product page: one 1,743 Wh swappable battery.'), sources: ['ionex-ione-air-product'], confidence: 'verified', research: ['other-ev-brands#ionex-air-battery'] } },
     efficiency: {
       unit: 'km-per-kWh',
       low: 27,
       typical: 27,
       high: 31.4,
-      typicalBasis: t('產品頁的能源效率27公里／度（能源署方法）；較佳值取Ionex單電池車隊平均31.4公里／度。', 'Product page energy efficiency of 27 km per kWh (Energy Administration method); the better end is Ionex\'s single-battery fleet average of 31.4.'),
+      typicalBasis: t('產品頁的能源效率 27 公里／度（能源署方法）；較佳值取 Ionex 單電池車隊平均 31.4 公里／度。', 'Product page energy efficiency of 27 km per kWh (Energy Administration method); the better end is Ionex’s single-battery fleet average of 31.4.'),
       sources: ['ionex-ione-air-product', 'ionex-plans'],
       confidence: 'verified',
       research: ['other-ev-brands#ionex-air-battery', 'running-costs#ev-consumption-ionex'],
@@ -307,7 +310,8 @@ export const evModels: EvModel[] = [
     plans: ['ionex-318-single', 'ionex-518-single'],
     maintenance: 'ev-generic',
     comparableTo125: 'no',
-    performance: { text: t('綠牌，最快 47 km/h。和 125cc 燃油機車不是同一級。', 'Green plate, 47 km/h top speed; not a like-for-like replacement for a 125cc petrol scooter.'), sources: ['ionex-ione-air-product'], confidence: 'verified', research: ['other-ev-brands#ionex-air-battery'] },
+    performance: { text: t('綠牌，最快 47 km/h。和 125cc 燃油機車不是同一級。', 'Green plate, 47 km/h top speed; not a like-for-like replacement for a 125cc gasoline scooter.'), sources: ['ionex-ione-air-product'], confidence: 'verified', research: ['other-ev-brands#ionex-air-battery'] },
+    topSpeedKmh: 47,
     calculator: true,
   },
   {
@@ -315,7 +319,7 @@ export const evModels: EvModel[] = [
     brand: GOGORO,
     name: t('Luna（白牌）', 'Luna'),
     plateClass: 'heavy',
-    plateClassBasis: { text: t('報導未寫車種等級；「最低入手價」套用台北市重型最高補助，推定為普通重型。', 'Reports do not state the class; the "lowest price" applies Taipei\'s heavy-class maximum, so we infer heavy.'), sources: ['tvbs-cars-2026-06-ev-sales'], confidence: 'secondary', research: ['other-ev-brands#gogoro-luna-lowest'] },
+    plateClassBasis: { text: t('報導未寫車種等級；「最低入手價」套用台北市重型最高補助，推定為普通重型。', 'Reports do not state the class; the “lowest price” applies Taipei’s heavy-class maximum, so we infer heavy.'), sources: ['tvbs-cars-2026-06-ev-sales'], confidence: 'secondary', research: ['other-ev-brands#gogoro-luna-lowest'] },
     moeaClass: 'heavy-1-2',
     moeaClassBasis: { text: t('推定為普通重型。', 'Inferred heavy class.'), sources: ['tvbs-cars-2026-06-ev-sales'], confidence: 'secondary', research: ['other-ev-brands#gogoro-luna-lowest'] },
     listPrice: { value: 83980, sources: ['gogoro-subsidy-calculator-data', 'tvbs-cars-2026-06-ev-sales'], confidence: 'verified', research: ['gogoro-official-r2#gogoro-official-list-prices'] },
@@ -328,7 +332,7 @@ export const evModels: EvModel[] = [
     maintenance: 'ev-generic',
     comparableTo125: 'unverified',
     performance: { text: t('規格表讀不到（轉述的資料說約 6.1 到 9 kW）。', 'Spec sheet unreadable (secondary data: about 6.1–9 kW).'), sources: ['tvbs-cars-2026-06-ev-sales'], confidence: 'secondary', research: ['gogoro#specs-other'] },
-    calculator: { excluded: t('售價已由Gogoro自己的資料查證，但官方頁面沒有寫明電池數量，無法決定適用的單電池或雙電池方案。', 'The price is verified from Gogoro\'s own data, but no official page states the battery count, so the single- or dual-battery plan cannot be chosen.') },
+    calculator: { excluded: t('售價已由 Gogoro 自己的資料查證，但官方頁面沒有寫明電池數量，無法決定適用的單電池或雙電池方案。', 'The price is verified from Gogoro’s own data, but no official page states the battery count, so the single- or dual-battery plan cannot be chosen.') },
   },
   {
     id: 'ionex-ione',
@@ -343,7 +347,7 @@ export const evModels: EvModel[] = [
     moeaListed: 'yes',
     domesticCells: 'unknown',
     battery: { system: 'ionex', count: null, basis: { text: t('單顆或雙顆電池沒有查證到。', 'Single or dual battery could not be checked.'), sources: ['ionex-gov-calculator'], confidence: 'secondary', research: ['other-ev-brands#ionex-ione-price'] } },
-    efficiency: { unit: 'km-per-kWh', low: 25.6, typical: 31.4, high: 31.4, typicalBasis: t('Ionex車隊平均。', 'Ionex fleet average.'), sources: ['ionex-plans'], confidence: 'verified', research: ['running-costs#ev-consumption-ionex'] },
+    efficiency: { unit: 'km-per-kWh', low: 25.6, typical: 31.4, high: 31.4, typicalBasis: t('Ionex 車隊平均。', 'Ionex fleet average.'), sources: ['ionex-plans'], confidence: 'verified', research: ['running-costs#ev-consumption-ionex'] },
     plans: [],
     maintenance: 'ev-generic',
     comparableTo125: 'unverified',
@@ -352,13 +356,14 @@ export const evModels: EvModel[] = [
   },
   {
     id: 'zau-es1000',
-    brand: t('泓創ZAU', 'ZAU'),
+    brand: t('泓創 ZAU', 'ZAU'),
     name: t('ES-1000', 'ES-1000'),
     plateClass: 'light',
-    plateClassBasis: { text: t('零售頁標題寫普通輕型，但商品名稱只寫輕型；請向車行確認車種。', 'The retail listing title says light class (普通輕型, green plate) but the product name says only "light" (輕型); confirm the class with a dealer.'), sources: ['pchome-zau-es1000'], confidence: 'secondary', research: ['home-charge-evs-r2#zau-es1000-price'] },
+    plateClassBasis: { text: t('零售頁標題寫普通輕型，但商品名稱只寫輕型；請向車行確認車種。', 'The retail listing title says light class (普通輕型, green plate) but the product name says only “light” (輕型); confirm the class with a dealer.'), sources: ['pchome-zau-es1000'], confidence: 'secondary', research: ['home-charge-evs-r2#zau-es1000-price'] },
     moeaClass: 'light-unknown',
     moeaClassBasis: { text: t('是否在經濟部認可車款清單、屬哪一級都沒有查證到。', 'Whether it is on the MOEA approved list, and in which class, could not be checked.'), sources: ['meid-approved-models-csv'], confidence: 'secondary', research: ['home-charge-evs-r2#substitute-verdict'] },
     moeaListed: 'unknown',
+    moeaListBasis: 'not-checked',
     listPrice: {
       value: 58000,
       sources: ['pchome-zau-es1000'],
@@ -368,13 +373,13 @@ export const evModels: EvModel[] = [
     },
     promos: [],
     domesticCells: 'unknown',
-    battery: { system: 'home', count: 1, basis: { text: t('官方規格：抽取式鋰電池1顆，60V/21.5Ah（1,290 Wh），一般插座充電4.5至5.5小時。', 'Official spec: one removable lithium battery, 60V/21.5Ah (1,290 Wh), 4.5–5.5 h on a normal socket.'), sources: ['zau-es1000-spec'], confidence: 'verified', research: ['home-charge-evs-r2#zau-es1000-spec'] } },
+    battery: { system: 'home', count: 1, basis: { text: t('官方規格：抽取式鋰電池 1 顆，60V/21.5Ah（1,290 Wh），一般插座充電 4.5 至 5.5 小時。', 'Official spec: one removable lithium battery, 60V/21.5Ah (1,290 Wh), 4.5–5.5 h on a normal socket.'), sources: ['zau-es1000-spec'], confidence: 'verified', research: ['home-charge-evs-r2#zau-es1000-spec'] } },
     efficiency: {
       unit: 'km-per-kWh',
       low: 25,
       typical: 35.8,
       high: 46.5,
-      typicalBasis: t('沒有官方每度里程數；高值為官方定速30 km/h續航60公里除以1.29度，低值為研究推算中的保守值，中間值取兩者中點。', 'No official km/kWh; high is the official 60 km at a constant 30 km/h divided by 1.29 kWh, low the conservative end of the research estimate, middle the midpoint.'),
+      typicalBasis: t('沒有官方每度里程數；高值為官方定速 30 km/h 續航 60 公里除以 1.29 度，低值為研究推算中的保守值，中間值取兩者中點。', 'No official km/kWh; high is the official 60 km at a constant 30 km/h divided by 1.29 kWh, low the conservative end of the research estimate, middle the midpoint.'),
       sources: ['zau-es1000-spec'],
       confidence: 'secondary',
       research: ['home-charge-evs-r2#zau-es1000-cost-per-km'],
@@ -383,14 +388,15 @@ export const evModels: EvModel[] = [
     maintenance: 'ev-generic',
     comparableTo125: 'no',
     performance: {
-      text: t('最快 53 km/h。用 30 km/h 一直騎，可以騎 60 公里（在市區會比較短）。電池 9 公斤，可以提上樓充電。和 125cc 燃油機車不是同一級。服務據點約 42 處。', 'Top speed 53 km/h, 60 km range at a constant 30 km/h (less in traffic); the 9 kg battery can be carried upstairs to charge. Not a like-for-like replacement for a 125cc petrol scooter. About 42 service outlets.'),
+      text: t('最快 53 km/h。用 30 km/h 一直騎，可以騎 60 公里（在市區會比較短）。電池 9 公斤，可以提上樓充電。和 125cc 燃油機車不是同一級。服務據點約 42 處。', 'Top speed 53 km/h, 60 km range at a constant 30 km/h (less in traffic); the 9 kg battery can be carried upstairs to charge. Not a like-for-like replacement for a 125cc gasoline scooter. About 42 service outlets.'),
       sources: ['zau-es1000-spec'],
       confidence: 'verified',
       research: ['home-charge-evs-r2#zau-es1000-spec', 'home-charge-evs-r2#zau-dealers'],
     },
     range: { km: 60, text: t('官方規格：定速 30 km/h 充飽可騎 60 公里；在市區走走停停會比較短。', 'Official spec: 60 km on a full charge at a steady 30 km/h; less in stop-and-go traffic.'), sources: ['zau-es1000-spec'], confidence: 'verified', research: ['home-charge-evs-r2#zau-es1000-spec'] },
+    topSpeedKmh: 53,
     calculator: true,
-    note: t('查證到可在家充電、不必付電池月租的機車中，唯一的輕型、也是最便宜的一款（白牌的ES-2000見下）；補助資格未確認，計算不計入需要經濟部認可的補助。', 'Of the verified scooters you can charge at home without a battery plan, the only light-class one and the cheapest (see the white-plate ES-2000 below); its subsidy eligibility is unconfirmed, so subsidies that require MOEA approval are not counted.'),
+    note: t('查證到可在家充電、不必付換電費的機車中，唯一的輕型、也是最便宜的一款（白牌的 ES-2000 見下）；補助資格未確認，計算不計入需要經濟部認可的補助。', 'Of the verified scooters you can charge at home without paying swap fees, the only light-class one and the cheapest (see the white-plate ES-2000 below); its subsidy eligibility is unconfirmed, so subsidies that require MOEA approval are not counted.'),
   },
   {
     id: 'ionex-ione-fly-techno',
@@ -405,45 +411,48 @@ export const evModels: EvModel[] = [
     },
     moeaClass: 'heavy-1-2',
     // Not in the MEID approved-model file of 6 November 2026 (no EB15DB2 row), like the CoolOne.
-    moeaClassBasis: { text: t('推定為普通重型（白牌）；但經濟部 2026 年 11 月 6 日的認可車款檔案裡找不到這款車（EB15DB2），在確認它在認可清單上以前，經濟部和縣市的補助都不算進去。', 'Inferred heavy class (white plate); but this model (EB15DB2) is not in the MOEA approved-model file of 6 November 2026, so until it is confirmed on the approved list neither MOEA nor local money is counted.'), sources: ['meid-approved-models-csv', 'ionex-gov-calculator', 'ctee-2025-09-ionex-fly-techno'], confidence: 'secondary', research: ['other-ev-brands#ionex-ione-price', 'other-ev-brands#ionex-flyt-news-price', 'gogoro-official-r2#moea-gogoro-approved-models'] },
+    moeaClassBasis: { text: t('推定為普通重型（白牌）；但經濟部 2026 年 11 月 6 日的認可車款檔案裡找不到這款車（EB15DB2），在確認它在認可清單上以前，經濟部和縣市的補助都不算進去。', 'Inferred heavy class (white plate); but this model (EB15DB2) is not in the MOEA approved-model file of November 6, 2026, so until it is confirmed on the approved list neither MOEA nor local money is counted.'), sources: ['meid-approved-models-csv', 'ionex-gov-calculator', 'ctee-2025-09-ionex-fly-techno'], confidence: 'secondary', research: ['other-ev-brands#ionex-ione-price', 'other-ev-brands#ionex-flyt-news-price', 'gogoro-official-r2#moea-gogoro-approved-models'] },
     listPrice: {
       value: 75810,
       sources: ['ionex-gov-calculator', 'ctee-2025-09-ionex-fly-techno'],
       confidence: 'verified',
       research: ['other-ev-brands#ionex-ione-price', 'other-ev-brands#ionex-flyt-news-price'],
-      note: t('取自Ionex補助計算⟪頁的程式內價格欄位（2026 年 11 月 25 日）；2025 年 9 月上市時的建議售價為75,800元。請向門市確認。', 'From the price field in Ionex\'s subsidy calculator (25 November 2026); the launch list price in September 2025 was NT$75,800. Confirm the shop price.'),
+      note: t('取自 Ionex 補助計算頁上的價格（2026 年 11 月 25 日）；2025 年 9 月上市時的建議售價為75,800元。請向門市確認。', 'From the price field in Ionex’s subsidy calculator (November 25, 2026); the launch list price in September 2025 was NT$75,800. Confirm the dealer’s price.'),
     },
     promos: [],
     moeaListed: 'unknown',
+    moeaListBasis: 'not-in-file',
     domesticCells: 'unknown',
     battery: {
       system: 'ionex',
       count: 2,
-      basis: { text: t('Ionex雙電池方案清單列有i-One Fly Techno；官方續航140公里為雙電池數字。', 'Ionex\'s dual-battery plan list includes the i-One Fly Techno; the official 140 km range is a dual-battery figure.'), sources: ['ionex-home-page', 'wantrich-2025-09-ionex-fly-techno'], confidence: 'verified', research: ['home-charge-evs-r2#ionex-which-models-charge', 'other-ev-brands#ionex-flyt-perf'] },
+      basis: { text: t('Ionex 雙電池方案清單列有 i-One Fly Techno；官方續航 140 公里為雙電池數字。', 'Ionex’s dual-battery plan list includes the i-One Fly Techno; the official 140 km range is a dual-battery figure.'), sources: ['ionex-home-page', 'wantrich-2025-09-ionex-fly-techno'], confidence: 'verified', research: ['home-charge-evs-r2#ionex-which-models-charge', 'other-ev-brands#ionex-flyt-perf'] },
     },
-    efficiency: { unit: 'km-per-kWh', low: 25.6, typical: 25.6, high: 25.6, typicalBasis: t('Ionex公布的雙電池車隊平均每度25.6公里。', 'Ionex\'s published dual-battery fleet average of 25.6 km per kWh.'), sources: ['ionex-plans'], confidence: 'verified', research: ['running-costs#ev-consumption-ionex'] },
+    efficiency: { unit: 'km-per-kWh', low: 25.6, typical: 25.6, high: 25.6, typicalBasis: t('Ionex 公布的雙電池車隊平均每度 25.6 公里。', 'Ionex’s published dual-battery fleet average of 25.6 km per kWh.'), sources: ['ionex-plans'], confidence: 'verified', research: ['running-costs#ev-consumption-ionex'] },
     plans: ['ionex-518-dual', 'ionex-818-dual', 'ionex-1218-dual', 'ionex-2018-dual'],
     maintenance: 'ev-generic',
     comparableTo125: 'unverified',
     performance: {
-      text: t('白牌，4.2 kW 側掛馬達，最快 74 km/h，從 0 加速到 50 km/h 要 5.9 秒（廠商的數字）。可以插電，也可以換電，但計算照換電算錢。沒有可以查證的資料和 125cc 比，所以不能確定和 125cc 燃油機車一樣。', 'White plate, 4.2 kW side-mounted motor, 74 km/h top speed, 0–50 km/h in 5.9 s (maker\'s figures); it can charge or swap, but costs here assume swapping. No verified comparison with a 125cc exists, so equivalence with a 125cc petrol scooter cannot be confirmed.'),
+      text: t('白牌，4.2 kW 側掛馬達，最快 74 km/h，從 0 加速到 50 km/h 要 5.9 秒（廠商的數字）。可以插電，也可以換電，但計算照換電算錢。沒有可以查證的資料和 125cc 比，所以不能確定和 125cc 燃油機車一樣。', 'White plate, 4.2 kW side-mounted motor, 74 km/h top speed, 0–50 km/h in 5.9 s (maker’s figures); it can charge or swap, but costs here assume swapping. No verified comparison with a 125cc exists, so equivalence with a 125cc gasoline scooter cannot be confirmed.'),
       sources: ['wantrich-2025-09-ionex-fly-techno', 'ctee-2025-09-ionex-fly-techno'],
       confidence: 'verified',
       research: ['other-ev-brands#ionex-flyt-perf'],
     },
-    range: { km: 140, text: t('廠商數字：兩顆電池充飽可騎 140 公里。', 'Maker\'s figure: 140 km with both batteries full.'), sources: ['ionex-home-page', 'wantrich-2025-09-ionex-fly-techno'], confidence: 'verified', research: ['other-ev-brands#ionex-flyt-perf'] },
+    range: { km: 140, text: t('廠商數字：兩顆電池充飽可騎 140 公里。', 'Maker’s figure: 140 km with both batteries full.'), sources: ['ionex-home-page', 'wantrich-2025-09-ionex-fly-techno'], confidence: 'verified', research: ['other-ev-brands#ionex-flyt-perf'] },
+    topSpeedKmh: 74,
     calculator: true,
-    note: t('充換合一車款：在家充電可用的度數較多（每度回饋15元），但另要付家中電費，計算未計這種用法。', 'A plug-and-swap model: charging at home gets more kWh from the plan (NT$15 per kWh back) but you pay household electricity on top; that use is not modelled here.'),
+    note: t('充換合一車款：在家充電可用的度數較多（每度回饋 15 元），但另要付家中電費，計算未計這種用法。', 'A plug-and-swap model: charging at home gets more kWh from the plan (NT$15 per kWh back) but you pay household electricity on top; that use is not modeled here.'),
   },
   {
     id: 'zau-es2000',
-    brand: t('泓創ZAU', 'ZAU'),
+    brand: t('泓創 ZAU', 'ZAU'),
     name: t('ES-2000', 'ES-2000'),
     plateClass: 'heavy',
     plateClassBasis: { text: t('只有零售頁標題寫「普通重型」，未在官方文件查證；請向車行確認車種。', 'Only the retail listing title says heavy class (普通重型, white plate); not checked in an official document, so confirm the class with a dealer.'), sources: ['pchome-zau-es2000'], confidence: 'secondary', research: ['home-charge-evs-r2#zau-es2000-price'] },
     moeaClass: 'heavy-1-2',
     moeaClassBasis: { text: t('是否在經濟部認可車款清單、屬哪一級都沒有查證到；計算不計入任何需要經濟部認可的補助。', 'Whether it is on the MOEA approved list, and in which class, could not be checked; no subsidy that needs MOEA approval is counted.'), sources: ['meid-approved-models-csv'], confidence: 'secondary', research: ['home-charge-evs-r2#substitute-verdict'] },
     moeaListed: 'unknown',
+    moeaListBasis: 'not-checked',
     listPrice: {
       value: 79000,
       sources: ['pchome-zau-es2000'],
@@ -453,14 +462,14 @@ export const evModels: EvModel[] = [
     },
     promos: [],
     domesticCells: 'unknown',
-    battery: { system: 'home', count: 2, basis: { text: t('官方規格：抽取式鋰電池2顆串聯，36V×2×30Ah＝2,200 Wh，充電7.5至8.5小時。', 'Official spec: two removable lithium batteries in series, 36V × 2 × 30Ah = 2,200 Wh, 7.5–8.5 h to charge.'), sources: ['zau-es2000-spec'], confidence: 'verified', research: ['home-charge-evs-r2#zau-es2000-spec'] } },
+    battery: { system: 'home', count: 2, basis: { text: t('官方規格：抽取式鋰電池 2 顆串聯，36V×2×30Ah＝2,200 Wh，充電 7.5 至 8.5 小時。', 'Official spec: two removable lithium batteries in series, 36V × 2 × 30Ah = 2,200 Wh, 7.5–8.5 h to charge.'), sources: ['zau-es2000-spec'], confidence: 'verified', research: ['home-charge-evs-r2#zau-es2000-spec'] } },
     efficiency: {
       unit: 'km-per-kWh',
       low: 19.6,
       typical: 28,
       high: 36.4,
       typicalBasis: t(
-        '沒有官方每度里程數；高值為官方定速30 km/h續航80公里除以2.2度，低值依ES-1000研究推算的同一比例下修（本站推算），中間值取兩者中點。',
+        '沒有官方每度里程數；高值為官方定速 30 km/h 續航 80 公里除以 2.2 度，低值依 ES-1000 研究推算的同一比例下修（本站推算），中間值取兩者中點。',
         'No official km/kWh; high is the official 80 km at a constant 30 km/h divided by 2.2 kWh, low scales that down by the same ratio as the research estimate for the ES-1000 (our arithmetic), middle the midpoint.',
       ),
       sources: ['zau-es2000-spec', 'zau-es1000-spec'],
@@ -477,7 +486,8 @@ export const evModels: EvModel[] = [
       research: ['home-charge-evs-r2#zau-es2000-spec'],
     },
     range: { km: 80, text: t('官方規格：定速 30 km/h 充飽可騎 80 公里；在市區走走停停會比較短。', 'Official spec: 80 km on a full charge at a steady 30 km/h; less in stop-and-go traffic.'), sources: ['zau-es2000-spec'], confidence: 'verified', research: ['home-charge-evs-r2#zau-es2000-spec'] },
+    topSpeedKmh: 80,
     calculator: true,
-    note: t('可在家充電、不必付電池月租的白牌車款；補助資格未確認，計算不計入需要經濟部認可的補助。', 'A white-plate model you can charge at home with no battery plan; its subsidy eligibility is unconfirmed, so subsidies that require MOEA approval are not counted.'),
+    note: t('可在家充電、不必付換電費的白牌車款；補助資格未確認，計算不計入需要經濟部認可的補助。', 'A white-plate model you can charge at home with no swap fees; its subsidy eligibility is unconfirmed, so subsidies that require MOEA approval are not counted.'),
   },
 ];

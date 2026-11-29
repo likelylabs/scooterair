@@ -1,0 +1,33 @@
+---
+/**
+ * QNext — a question page's 下一題 button (or, after the last question, the calculator), in the
+ * page's column after the "What you can do now" box (SPEC-PAGES §Q0.3: page content → QAct →
+ * 下一題 → ShareBlock). Class q-next: site check 34 reads that order.
+ *
+ * Props
+ *   next  { label, href, primary? } from nextQuestion() in ./q.ts
+ */
+import NextButton from '@/components/ui/NextButton.astro';
+
+interface Props {
+  next: { label: string; href: string; primary?: boolean };
+}
+const { next } = Astro.props;
+---
+
+<div class="q-next">
+  <NextButton href={next.href} variant={next.primary ? 'primary' : 'next'}>{next.label}</NextButton>
+</div>
+
+<style>
+  .q-next {
+    box-sizing: border-box;
+    inline-size: min(100% - 2 * var(--gutter), var(--screen-max));
+    margin: var(--sp-4) auto 0;
+  }
+  @media print {
+    .q-next {
+      display: none;
+    }
+  }
+</style>

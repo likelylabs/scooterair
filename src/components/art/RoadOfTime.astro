@@ -1,27 +1,30 @@
 ---
 /**
- * RoadOfTime — G7: the road of time and the year strip (brief 3.2 screen 7,
- * 5.2). Replaces ui/TimeLadder.astro.
+ * RoadOfTime — G7: the road of time and the year strip (brief 3.2, home screen 8, 5.2).
+ * Replaces ui/TimeLadder.astro.
  *
- * A road with three signposts, nearest first: minutes, hours, many years.
- * Each signpost is a small drawing (a heartbeat trace with one shallow dip; a
- * pair of lungs; a calendar), a few words and a label chip. The words and the
- * chips are the host's (they carry study facts); the drawings are fixed.
+ * A road with one to three signposts, nearest first, the last always "many years": with three,
+ * minutes, hours, many years; with one (the home page and /questions/one-red-light/ since
+ * Update 5, D4), a single post at the far end of the road, over the year bar. Each signpost is a
+ * small drawing (a heartbeat trace with one shallow dip; a pair of lungs; a calendar: the last
+ * posts take the last drawings), a few words and a label chip. The words and the chips are the
+ * host's (they carry study facts); the drawings are fixed.
  *
- * Under the road, the year strip: one bar measured in hours (no dots: the owner
- * rejected marks that need a key, 2026-11-27). It is drawn for 2, 4 and 6 red lights
- * a day from time.hoursPerYear (src/data/estimate.ts), never typed, and is
- * never empty. Which one shows follows lane B's <Segmented name="reds"> in the
- * same Screen (values "2", "4", "6"); with no switch it shows `reds`.
+ * Under the road, the year strip: one bar measured in hours (no dots: the owner rejected marks
+ * that need a key, 2026-11-27). Its two ends are written on it: 「{lo} 小時」 where the dark part
+ * ends and 「{hi} 小時」 where the lighter part ends (x-elder-11), so the lighter part needs no
+ * legend. It is drawn for 2, 4 and 6 red lights a day from time.hoursPerYear
+ * (src/data/estimate.ts), never typed, and is never empty. Which one shows follows lane B's
+ * <Segmented name="reds"> in the same Screen (values "2", "4", "6"); with no switch it shows `reds`.
  *
  * Props
  *   locale  Locale
- *   posts   three signposts, nearest first:
+ *   posts   one to three signposts, nearest first, the last one "many years":
  *           { when: string; text: string; kind: ChipKind | evidence id; where?: string }
  *   reds    red lights a day shown first: 2 | 4 | 6 (default: defaultRedsPerDay)
  *   id, class
  *
- *   <RoadOfTime slot="picture" locale={locale} posts={t.s7.posts} />
+ *   <RoadOfTime slot="picture" locale={locale} posts={[years]} />
  *   <Segmented slot="controls" name="reds" legend={t.s7.stepper} value="4" options={[2, 4, 6].map((n) => ({ value: String(n), label: String(n) }))} />
  */
 import '@/styles/art.css';
@@ -29,6 +32,7 @@ import type { Locale } from '@/i18n';
 import { art, fill } from '@/i18n/art';
 import { defaultRedsPerDay, hoursPerYear, redsPerDayOptions, time } from '@/data/estimate';
 import KindChip from '@/components/ui/KindChip.astro';
+import { person, scooter } from './parts';
 
 interface Post {
   when: string;
@@ -38,17 +42,45 @@ interface Post {
 }
 interface Props {
   locale: Locale;
-  posts: [Post, Post, Post];
+  posts: Post[];
   reds?: 2 | 4 | 6;
   id?: string;
   class?: string;
 }
 const { locale, posts, reds = defaultRedsPerDay as 2 | 4 | 6, id, class: cls } = Astro.props;
-if (posts.length !== 3) throw new Error('RoadOfTime: exactly three signposts (minutes, hours, years)');
+if (posts.length > 3) throw new Error(`RoadOfTime: at most three signposts, the last one many years (got ${posts.length})`);
+/*
+ * No signposts (the home page since r3b, finding 83): no road and no dashed line standing for the
+ * years. Instead four tear-off calendar pages, and on each the same grandmother waiting at the curb
+ * beside a scooter whose tailpipe gives off the orange exhaust: the same red light, day after day.
+ * Literal drawing only (LEAD-RULINGS 14); the year strip under it keeps its hours.
+ */
+const DAYS = 4;
+// two rows of two pages, so the people and the scooters are drawn big enough to read on a phone
+const PAGE = { w: 190, h: 128, gap: 10 };
+const dayPage = (i: number) => {
+  const x = 6 + (i % 2) * (PAGE.w + PAGE.gap);
+  const y = 8 + Math.floor(i / 2) * (PAGE.h + PAGE.gap + 6);
+  const ground = PAGE.h - 12;
+  return (
+    `<g class="road-day" transform="translate(${x} ${y})">` +
+    `<rect class="road-board" x="0" y="0" width="${PAGE.w}" height="${PAGE.h}" rx="7"/>` +
+    `<rect class="road-ink" x="0" y="0" width="${PAGE.w}" height="18" rx="7"/><rect class="road-ink" x="0" y="9" width="${PAGE.w}" height="9"/>` +
+    `<path class="road-ink-s" stroke-width="3.5" d="M34,-5v11M${PAGE.w - 34},-5v11"/>` +
+    `<path class="road-kerb-line" d="M8,${ground}H${PAGE.w - 8}"/>` +
+    `<g transform="translate(30 ${ground}) scale(0.58)">${person('elder-woman')}</g>` +
+    `<path class="road-fume" d="M52,${ground - 22}c5,-12 19,-14 25,-5c7,-5 16,-2 16,7c4,3 2,11 -4,11H56c-7,0 -9,-9 -4,-13Z"/>` +
+    `<g transform="translate(86 ${ground}) scale(0.52)">${scooter({ kind: 'gas', rider: true })}</g>` +
+    `</g>`
+  );
+};
+const daysSvg = Array.from({ length: DAYS }, (_, i) => dayPage(i)).join('');
+const daysW = 12 + 2 * PAGE.w + PAGE.gap;
+const daysH = 16 + 2 * PAGE.h + PAGE.gap + 6;
 
 /* ---- the three small drawings, each on a 72 × 60 signboard --------------------- */
 const board = (inner: string) => `<path class="road-post" d="M36,58V78"/><rect class="road-board" x="2" y="2" width="68" height="56" rx="8"/>${inner}`;
-const icons = [
+const allIcons = [
   // a heartbeat trace: even beats, and one shallow dip in the rhythm
   board('<path class="road-trace" d="M8,32H17l3,-13l4,22l3,-9H33c2,0 3,3 5,3s3,-3 5,-3H47l3,-13l4,22l3,-9H64"/>'),
   // a pair of lungs
@@ -56,6 +88,8 @@ const icons = [
   // a calendar
   board('<rect class="road-ink" x="14" y="14" width="44" height="38" rx="5"/><rect class="road-paper" x="18" y="24" width="36" height="24" rx="2"/><path class="road-ink-s" d="M24,10v8M48,10v8"/>' + [0, 1, 2].map((r) => [0, 1, 2, 3].map((c) => `<circle class="road-ink" cx="${23 + c * 8.7}" cy="${30 + r * 6.5}" r="1.9"/>`).join('')).join('')),
 ];
+// the last posts take the last drawings: one post is the calendar (many years)
+const icons = allIcons.slice(allIcons.length - posts.length);
 
 /* ---- the year strip: a bar in hours --------------------------------------------- */
 const W = 360;
@@ -64,21 +98,28 @@ const bar = { x: 12, y: 4, w: W - 24, h: 18 };
 const xOf = (h: number) => bar.x + (h / AXIS) * bar.w;
 const strips = redsPerDayOptions.map((n) => {
   const h = hoursPerYear(n);
-  const ticks = Array.from({ length: AXIS / 12 + 1 }, (_, i) => i * 12);
   const svg =
     `<rect class="road-bar-track" x="${bar.x}" y="${bar.y}" width="${bar.w}" height="${bar.h}" rx="4"/>` +
-    // solid to the low end, lighter on to the high end: the answer is a range
+    // solid to the low end, lighter on to the high end: the answer is a range, its two ends written under it
     `<rect class="road-bar" x="${bar.x}" y="${bar.y}" width="${(xOf(h.lo) - bar.x).toFixed(1)}" height="${bar.h}" rx="4"/>` +
     `<rect class="road-bar road-bar--range" x="${xOf(h.lo).toFixed(1)}" y="${bar.y}" width="${(xOf(h.hi) - xOf(h.lo)).toFixed(1)}" height="${bar.h}"/>` +
-    `<path class="road-tick" d="${ticks.map((t) => `M${xOf(t).toFixed(1)},${bar.y + bar.h}v6`).join('')}"/>`;
-  return { n, h, svg, ticks, alt: fill(art.road.stripAlt, locale, { n, lo: h.lo, hi: h.hi }) };
+    `<path class="road-tick" d="M${xOf(h.lo).toFixed(1)},${bar.y + bar.h}v6M${xOf(h.hi).toFixed(1)},${bar.y + bar.h}v6"/>`;
+  // the low end's words end at the dark part's end; the high end's start at the lighter part's end
+  // (or end there, near the bar's right edge), so the two never run into each other
+  const ends = [
+    { x: xOf(h.lo), text: fill(art.road.end, locale, { h: h.lo }), side: 'end' },
+    { x: xOf(h.hi), text: fill(art.road.end, locale, { h: h.hi }), side: xOf(h.hi) / W > 0.7 ? 'end' : 'start' },
+  ];
+  return { n, h, svg, ends, alt: fill(art.road.stripAlt, locale, { n, lo: h.lo, hi: h.hi }) };
 });
-const alt = fill(art.road.alt, locale, { a: posts[0].when, b: posts[1].when, c: posts[2].when }) + (locale === 'en' ? ' ' : '') + art.alt2.plain[locale];
+const whens = posts.map((p) => p.when);
+const alt = (posts.length === 0 ? art.road.altDays[locale] : fill(posts.length === 1 ? art.road.alt : posts.length === 2 ? art.road.altTwo : art.road.altThree, locale, { a: whens[0], b: whens[1] ?? '', c: whens[2] ?? '' })) + (locale === 'en' ? ' ' : '') + art.alt2.plain[locale];
 const pct = (x: number) => `${((x / W) * 100).toFixed(2)}%`;
 ---
 
-<figure class:list={['road', cls]} id={id} role="group" aria-label={alt}>
-  <ol class="road__posts">
+<figure class:list={['road', posts.length === 1 && 'road--one', posts.length === 0 && 'road--days', cls]} id={id} role="group" aria-label={alt}>
+  {posts.length === 0 && <svg class="road__days" viewBox={`0 0 ${daysW} ${daysH}`} aria-hidden="true" focusable="false" set:html={daysSvg} />}
+  {posts.length > 0 && <ol class="road__posts">
     {
       posts.map((p, i) => (
         <li class="road__post" style={`--i:${i}`}>
@@ -92,7 +133,7 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(2)}%`;
         </li>
       ))
     }
-  </ol>
+  </ol>}
   <div class="road__year">
     {
       strips.map((s) => (
@@ -104,7 +145,7 @@ const pct = (x: number) => `${((x / W) * 100).toFixed(2)}%`;
           <div class="road__strip">
             <svg viewBox={`0 0 ${W} 30`} role="img" aria-label={s.alt} focusable="false" set:html={s.svg} />
             <div class="road__ticks" aria-hidden="true">
-              {s.ticks.filter((t) => t % 24 === 0).map((t) => <span style={`left:${pct(xOf(t))}`}>{t === 0 ? '0' : `${t} ${art.road.hourUnit[locale]}`}</span>)}
+              {s.ends.map((e) => <span data-side={e.side} style={`left:${pct(e.x)}`}>{e.text}</span>)}
             </div>
           </div>
         </div>

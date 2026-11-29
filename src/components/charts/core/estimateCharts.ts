@@ -99,7 +99,7 @@ export function mveModel(locale: Loc, scenario: ScenarioKey = 'dozen'): MveModel
 
   const rows: MveRow[] = [
     { id: 'roadside', kind: bg.kind, label: T.roadside.label[locale], sub: roadSub, value: num(bg.shown, locale), unit: ppm, dots: [bg.value], factId: bg.factId },
-    { id: 'waiting', kind: 'measured', label: T.waiting.label[locale], sub: waitSub, value: peakText.join(' · '), unit: ppm, dots: [...peaks], factId: est.meas.iot.co.peaksFact },
+    { id: 'waiting', kind: 'measured', label: T.waiting.label[locale], sub: waitSub, value: peakText.join((locale === 'en' ? ' · ' : '‧')), unit: ppm, dots: [...peaks], factId: est.meas.iot.co.peaksFact },
     { id: 'estimate', kind: total.kind, label: T.estimate[scenario][locale], sub: estSub, value: f.textNoUnit, unit: f.unit, band: { lo: total.lo, hi: total.hi }, slot: `co.${scenario}.total` },
   ];
 
@@ -312,13 +312,13 @@ export interface EstimateTableGroup {
 }
 
 /** Three scenarios × carbon monoxide, benzene, PM2.5: each 約 A 到 B with its unit, beside what the street holds. */
-export function estimateTable(locale: Loc, opts: { zhuyin?: boolean } = {}): EstimateTableGroup[] {
-  return (['co', 'benzene', 'pm25'] as Pollutant[]).map((p) => {
+export function estimateTable(locale: Loc, opts: { zhuyin?: boolean; order?: Pollutant[]; names?: Partial<Record<Pollutant, string>> } = {}): EstimateTableGroup[] {
+  return (opts.order ?? (['co', 'benzene', 'pm25'] as Pollutant[])).map((p) => {
     const m = bandsModel(p, locale, opts);
     const street = m.rows.find((r) => r.id === 'street')!;
     return {
       pollutant: p,
-      name: m.name,
+      name: opts.names?.[p] ?? m.name,
       unit: m.unit,
       street: { text: street.value, kind: street.kind, sub: street.sub ?? '' },
       confidence: { word: m.confidence.word, why: m.confidence.why },

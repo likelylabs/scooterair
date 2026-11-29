@@ -1,14 +1,20 @@
 ---
 /**
- * /questions/smell/ — 那個味道是什麼？ (brief 7.5), from the signed smell-chemicals step
- * (research/simulation/smell-chemicals/statements-smell.json):
- *   1  #answer  smell-comes-with-benzene, what-is-in-it, no-smell-not-clean (same view); the
- *               hazard labels as their own paragraph in the sheet, apart from the smell lines
- *               (no smell word, no number)
- *   2  #what    not-unburnt-petrol; picture: the SmellBenzene chart (seconds-long benzene only)
- *   3  #more    no-smell-not-clean with how-often-wind; one-red in its sheet, away from the labels
+ * /questions/smell/ — 那個味道是什麼？ (brief 7.5; SPEC-PAGES §Q1), from the signed smell-chemicals
+ * step (research/simulation/smell-chemicals/statements-smell.json):
+ *   1  #answer  what the smell is (not-unburnt-petrol) and what comes with it (smell-comes-with-
+ *               benzene, with its condition), no-smell-not-clean in the same view, then what-is-in-it
+ *   2  #what    the benzene you cannot smell (odour thresholds); picture: the SmellBenzene chart
+ *               (seconds-long benzene only), its data in the chart's own fold. The chart's caption
+ *               stays under it: it carries the share of seconds and the number of runs that a
+ *               smellable-seconds level is never shown without (statements-smell must-not 7)
+ *   3  #more    no-smell-not-clean with how-often-wind; one-red in its sheet
  *   +  #how-much  seconds-long benzene (how-much-just-smellable, level-in-smellable-seconds) with
  *               the share of seconds, the runs and the condition. No 30-minute or 1-hour value here.
+ *   +  #labels  why the page names benzene, 1,3-butadiene and formaldehyde: the IARC hazard
+ *               sentence (hazard-labels) and its foot line, in a section of its own (D6: no element
+ *               outside it names a cancer label, nothing in it or its sheet names a smell; site
+ *               check 35)
  * Carbon monoxide is not on this page (decision 2026-11-28): it stays on /estimate/#simulation.
  */
 import type { Locale } from '@/i18n';
@@ -20,16 +26,16 @@ import KindChip from '@/components/ui/KindChip.astro';
 import TailpipeMarks from '@/components/art/TailpipeMarks.astro';
 import SmellStrip from '@/components/art/SmellStrip.astro';
 import SmellBenzene from '@/components/charts/SmellBenzene.astro';
-import ChartTable from '@/components/charts/ChartTable.astro';
-import { smellBenzeneModel } from '@/components/charts/core/simCharts';
 import WorkingSum from '@/components/charts/WorkingSum.astro';
 import HowButton from '@/components/ui/HowButton.astro';
-import NextButton from '@/components/ui/NextButton.astro';
 import Phrased from '@/components/ui/Phrased.astro';
 import SimText from '@/components/pages/estimate/SimText.astro';
 import { simSmellShares, simStamp, smellFiles } from '@/data/simulation';
+import { fact } from '@/data/facts';
+import { readerText } from '@/i18n/ui';
 import questions from '@/i18n/pages/questions';
 import { filler } from './q';
+import QNext from './QNext.astro';
 
 interface Props {
   locale: Locale;
@@ -44,7 +50,10 @@ const s3 = t.s3;
 const hm = t.howMuch;
 const fillVars = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
 const hmVars = simSmellShares(locale);
-const chart = smellBenzeneModel(locale);
+const lb = t.labels;
+/** A registry fact's own caveat, placed by hand where it reads (HowSheet then does not print it twice). */
+const caveat = (id: Parameters<typeof fact>[0]) => readerText(fact(id).caveat![locale]);
+const sp = locale === 'en' ? ' ' : '';
 const method = asset(smellFiles.method);
 ---
 
@@ -53,11 +62,8 @@ const method = asset(smellFiles.method);
   <div class="q-smell__more">
     <p class="q-smell__names">{s1.names[locale]}</p>
   </div>
-  <Fragment slot="chips">
-    <KindChip locale={locale} kind="estimate" fact="smell-comes-with-benzene" />
-    <KindChip locale={locale} kind="official" where={chipWhere.international[locale]} fact="iarc-group1-three" />
-  </Fragment>
-  <HowSheet slot="sheet" id="how-1" locale={locale} kind="estimate" computed anchor="smell" stamp={simStamp[locale]} title={s1.sheet.title[locale]} facts={['smell-comes-with-benzene', 'smell-no-smell-not-clean', 'smell-what-is-in-it', 'smell-older-engines', 'iarc-group1-three']} primary={{ href: href('/evidence/#smell-chemicals', locale) }} secondary={{ href: href('/estimate/#smell', locale), label: s1.sheet.estimateLink[locale] }}>
+  <KindChip slot="chips" locale={locale} kind="estimate" fact="smell-comes-with-benzene" />
+  <HowSheet slot="sheet" id="how-1" locale={locale} kind="estimate" computed anchor="smell" stamp={simStamp[locale]} title={s1.sheet.title[locale]} facts={['smell-comes-with-benzene', 'smell-what-is-in-it', 'smell-older-engines']} secondary={{ href: href('/evidence/#smell-comes-with-benzene', locale) }}>
     <p slot="block1">{s1.sheet.b1[locale]}</p>
     <Fragment slot="block2">
       <WorkingSum
@@ -70,31 +76,30 @@ const method = asset(smellFiles.method);
     </Fragment>
     <Fragment slot="block3">
       <p>{s1.sheet.b3[locale]}</p>
-      <p class="q-smell__hazard">{s1.hazard[locale]}</p>
       <p><a href={method}>{s1.sheet.method[locale]}</a></p>
     </Fragment>
   </HowSheet>
 </Screen>
 
+<slot name="words" />
+
 <Screen locale={locale} n={2} total={1} id="what" how="how-2" chapter={s2.chapter[locale]} headline={s2.headline[locale]} body={f(s2.body[locale])} quiet={f(s2.quiet[locale])}>
-  <div slot="picture" class="q-plate q-smell__chart"><SmellBenzene locale={locale} compact table={false} /></div>
+  <div slot="picture" class="q-plate q-smell__chart"><SmellBenzene locale={locale} compact /></div>
   <KindChip slot="chips" locale={locale} kind="estimate" fact="smell-not-unburnt-petrol" />
-  <HowSheet slot="sheet" id="how-2" locale={locale} kind="estimate" anchor="smell" stamp={simStamp[locale]} title={s2.sheet.title[locale]} facts={['smell-not-unburnt-petrol', 'odour-thresholds', 'scooter-exhaust-carbonyls']} primary={{ href: href('/evidence/#smell-chemicals', locale) }} secondary={{ href: href('/estimate/#smell', locale), label: s1.sheet.estimateLink[locale] }}>
+  <HowSheet slot="sheet" id="how-2" locale={locale} kind="estimate" anchor="smell" stamp={simStamp[locale]} title={s2.sheet.title[locale]} facts={['smell-not-unburnt-petrol', 'odour-thresholds', 'scooter-exhaust-carbonyls']} secondary={{ href: href('/evidence/#smell-not-unburnt-petrol', locale) }}>
     <p slot="block1">{s2.sheet.b1[locale]}</p>
-    <p slot="block2">{f(s2.sheet.b2[locale])}</p>
-    <Fragment slot="block3">
-      <p>{s2.sheet.b3[locale]}</p>
+    <Fragment slot="block2">
+      <p>{f(s2.sheet.b2[locale])}</p>
       <p><a href={method}>{s1.sheet.method[locale]}</a></p>
     </Fragment>
-    <ChartTable table={chart.table} caption={chart.title} />
   </HowSheet>
 </Screen>
 
 <Screen locale={locale} n={3} total={1} id="more" how="how-3" chapter={s3.chapter[locale]} headline={s3.headline[locale]} body={f(s3.body[locale])} quiet={f(s3.quiet[locale])}>
-  <SmellStrip slot="picture" locale={locale} class="q-plate" />
+  <SmellStrip slot="picture" locale={locale} class="q-plate"><Fragment slot="cannot">{s3.cannot[locale]}</Fragment></SmellStrip>
   <KindChip slot="chips" locale={locale} kind="estimate" fact="smell-no-smell-not-clean" />
-  <HowSheet slot="sheet" id="how-3" locale={locale} kind="estimate" computed anchor="smell" stamp={simStamp[locale]} facts={['smell-no-smell-not-clean', 'smell-one-red']} primary={{ href: href('/evidence/#smell-chemicals', locale) }} secondary={{ href: href('/estimate/#smell-hour', locale), label: hm.hourLink[locale] }}>
-    <p slot="block1">{fillVars(s3.sheet.b1[locale], hmVars)}</p>
+  <HowSheet slot="sheet" id="how-3" locale={locale} kind="estimate" computed anchor="smell" stamp={simStamp[locale]} facts={['smell-no-smell-not-clean', 'smell-one-red']} secondary={{ href: href('/evidence/#smell-no-smell-not-clean', locale) }}>
+    <p slot="block1">{s3.sheet.b1[locale]}{sp}{caveat('smell-no-smell-not-clean')}{sp}{s3.sheet.b1After[locale]}</p>
     <p slot="block3">{s3.sheet.b3[locale]}</p>
   </HowSheet>
 </Screen>
@@ -113,19 +118,33 @@ const method = asset(smellFiles.method);
     <KindChip locale={locale} kind="estimate" />
     <HowButton locale={locale} sheet="how-4" />
   </div>
-  <HowSheet id="how-4" locale={locale} kind="estimate" computed anchor="smell" stamp={simStamp[locale]} facts={['smell-benzene-just-smellable', 'smell-benzene-seconds', 'sim-smell-seconds']}>
+  <HowSheet id="how-4" locale={locale} kind="estimate" computed anchor="smell" stamp={simStamp[locale]} facts={['smell-benzene-just-smellable', 'smell-benzene-seconds', 'sim-smell-seconds']} secondary={{ href: href('/evidence/#smell-benzene-just-smellable', locale) }}>
     <p slot="block1">{fillVars(hm.sheet.b1[locale], hmVars)}</p>
-    <p slot="block2">{fillVars(hm.sheet.b2[locale], hmVars)}</p>
-    <Fragment slot="block3">
-      <p>{fillVars(hm.sheet.b3[locale], hmVars)}</p>
+    <Fragment slot="block2">
+      <p>{fillVars(hm.sheet.b2[locale], hmVars)}</p>
       <p><a href={method}>{s1.sheet.method[locale]}</a></p>
     </Fragment>
+    <p slot="block3">{fillVars(hm.sheet.b3[locale], hmVars)}</p>
   </HowSheet>
-  <div class="q-also__go">
-    <NextButton href={next.href} variant={next.primary ? 'primary' : 'next'}>{next.label}</NextButton>
-  </div>
 </section>
 
+<section class="q-also" id="labels" aria-labelledby="labels-h">
+  <h2 class="q-also__q" id="labels-h"><Phrased text={lb.q[locale]} locale={locale} /></h2>
+  <div class="q-also__lines">
+    <p class="q-also__a">{lb.body[locale]}</p>
+    <p class="q-also__a q-also__gloss">{lb.foot[locale]}</p>
+  </div>
+  <div class="q-also__foot">
+    <KindChip locale={locale} of={fact('iarc-group1-three')} />
+    <HowButton locale={locale} sheet="how-5" />
+  </div>
+  <HowSheet id="how-5" locale={locale} kind="official" where={chipWhere.international[locale]} facts={['iarc-group1-three', 'iarc-gasoline-exhaust-2b']} primary={{ href: href('/evidence/#iarc-group1-three', locale) }}>
+    <p slot="block1">{readerText(fact('iarc-gasoline-exhaust-2b').statement[locale])}</p>
+  </HowSheet>
+</section>
+
+<slot name="act" />
+<QNext next={next} />
 
 <style>
   /* screen 1: the names, after the quiet line, in body type (visible, not folded) */
@@ -198,9 +217,5 @@ const method = asset(smellFiles.method);
     justify-content: space-between;
     gap: var(--tap-gap) var(--sp-3);
     max-inline-size: 40rem;
-  }
-  .q-also__go {
-    max-inline-size: 40rem;
-    margin-block-start: var(--sp-2);
   }
 </style>

@@ -169,5 +169,17 @@ const words = { red: screenText.red[locale], green: screenText.green[locale], po
       { rootMargin: '-34% 0px -65% 0px' },
     );
     screens.forEach((s) => io.observe(s));
+    // Landing between two screens (a deep link to a band such as #s-9-band) crosses nothing: the rail
+    // takes the nearest screen whose top is above that line (r3b finding 76).
+    const settle = () => {
+      const line = innerHeight * 0.34;
+      let k = -1;
+      screens.forEach((s, i) => {
+        if (s.getBoundingClientRect().top <= line) k = i;
+      });
+      if (k >= 0) show(k);
+    };
+    addEventListener('load', () => requestAnimationFrame(settle));
+    addEventListener('hashchange', () => requestAnimationFrame(settle));
   });
 </script>

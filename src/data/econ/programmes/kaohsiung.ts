@@ -7,22 +7,22 @@ import { age, fixed, flag, heavy, lightOrSmall, lowIncome, notPreviouslySubsidis
 
 const PAYER = t('高雄市政府環境保護局', 'Kaohsiung City Environmental Protection Bureau');
 const SRC = ['kaohsiung-epb-2026-programme', 'kaohsiung-epb-2026-budget-status'] as const;
-const STATUS_2027 = t('截至 2026 年 11 月 25 日未見 2027 年方案。', 'No 2027 programme found as of 25 November 2026.');
-const APPLY = t('補助期間至 2026 年 12 月 31 日，申請至 2027 年 1 月 10 日；超過預算的申請以公開抽籤決定，未中籤者不予補助。', 'Purchases to 31 December 2026, applications to 10 January 2027; applications beyond the budget are drawn by public lottery and those not drawn get nothing.');
-const exhausted = quota('exhausted', '2026-08-11', t('環保局網頁顯示補助金額已於 2026 年 8 月 11 日用罄，剩餘0元（申請總額約8,139萬元，預算8,000萬元）。', 'The bureau\'s page shows the money ran out on 11 August 2026 with NT$0 left (about NT$81.4 million applied for against NT$80 million).'), {
+const STATUS_2027 = t('截至 2026 年 11 月 25 日未見 2027 年方案。', 'No 2027 program found as of November 25, 2026.');
+const APPLY = t('補助期間至 2026 年 12 月 31 日，申請至 2027 年 1 月 10 日；超過預算的申請以公開抽籤決定，未中籤者不予補助。', 'Purchases to December 31, 2026, applications to January 10, 2027; applications beyond the budget are drawn by public lottery and those not drawn get nothing.');
+const exhausted = quota('exhausted', '2026-08-11', t('環保局網頁顯示補助金額已於 2026 年 8 月 11 日用罄，剩餘 0 元（申請總額約 8,139 萬元，預算 8,000 萬元）。', 'The bureau’s page shows the money ran out on August 11, 2026, with NT$0 left (about NT$81.4 million applied for against NT$80 million).'), {
   total: 80000000,
   remaining: 0,
   sources: ['kaohsiung-epb-2026-budget-status'],
 });
 
 const general: Condition[] = [residency(), age(18), notPreviouslySubsidised];
-const GENERAL = '年滿18歲、申請時設籍高雄市；新車 2026 年 1 月 1 日後在高雄市領牌，1年內（領加碼者3年）不得過戶或遷出；2026 年 1 月 1 日前申請過環保局相關補助者不適用。';
-const GENERAL_EN = 'Aged 18+ and registered in Kaohsiung when applying; the new scooter is plated in Kaohsiung after 1 January 2026 and may not be transferred or moved out for 1 year (3 years with a top-up); anyone who applied for a bureau scooter subsidy before 2026 is excluded.';
-const OLD = '要報廢的機車須是出廠滿10年以上的燃油機車，設籍高雄市連續1年以上，2026 年內報廢回收。';
+const GENERAL = '年滿 18 歲、申請時設籍高雄市；新車 2026 年 1 月 1 日後在高雄市領牌，1 年內（領加碼者 3 年）不得過戶或遷出；2026 年 1 月 1 日前申請過環保局相關補助者不適用。';
+const GENERAL_EN = 'Aged 18+ and registered in Kaohsiung when applying; the new scooter is plated in Kaohsiung after January 1, 2026, and may not be transferred or moved out for 1 year (3 years with a top-up); anyone who applied for a bureau scooter subsidy before 2026 is excluded.';
+const OLD = '要報廢的機車須是出廠滿 10 年以上的燃油機車，設籍高雄市連續 1 年以上，2026 年內報廢回收。';
 const OLD_EN = 'The scooter you scrap must be a gasoline scooter at least 10 years old, registered in Kaohsiung for at least a year, scrapped and recycled in 2026.';
 const oldScooter: Condition[] = [scrap, scrapAge(10), { kind: 'scrap-registered-locally', minYears: 1 }];
 const PROJECT = '青年、醫護、家長專案僅可擇一，須同時符合汰舊換購或新購資格。';
-const PROJECT_EN = 'Only one of the youth, medical-staff and parent schemes; you must also qualify for a replacement or new-purchase subsidy.';
+const PROJECT_EN = 'Only one of the youth, medical-staff and parent programs; you must also qualify for a replacement or new-purchase subsidy.';
 
 const p = (x: Partial<Programme> & Pick<Programme, 'id' | 'name' | 'amount' | 'conditions' | 'conditionText' | 'research'>): Programme => ({
   jurisdiction: 'kaohsiung',
@@ -78,19 +78,19 @@ export const kaohsiungProgrammes: Programme[] = [
   base('khh-new-light', false, false, 'light', 2000, 'khh-newbuy-light-general'),
   base('khh-new-heavy-low', false, true, 'heavy', 10000, 'khh-newbuy-heavy-lowincome'),
   base('khh-new-light-low', false, true, 'light', 4000, 'khh-newbuy-light-lowincome'),
-  project('khh-youth-heavy', 'heavy', ['高雄市青年專案，18至30歲', 'Kaohsiung youth scheme, ages 18–30'], [age(18, 30)], ['申請人18至30歲。', 'Applicant aged 18–30.'], 'khh-topup-youth-heavy'),
-  project('khh-youth-light', 'light', ['高雄市青年專案，18至30歲', 'Kaohsiung youth scheme, ages 18–30'], [age(18, 30)], ['申請人18至30歲。', 'Applicant aged 18–30.'], 'khh-topup-youth-light'),
-  project('khh-medical-heavy', 'heavy', ['高雄市醫護專案', 'Kaohsiung medical-staff scheme'], [flag('medicalWorker')], ['任職於高雄市立案醫療或護理機構，檢附在職證明。', 'Works at a registered medical or nursing institution in Kaohsiung, with an employment certificate.'], 'khh-topup-medical-heavy'),
-  project('khh-medical-light', 'light', ['高雄市醫護專案', 'Kaohsiung medical-staff scheme'], [flag('medicalWorker')], ['任職於高雄市立案醫療或護理機構，檢附在職證明。', 'Works at a registered medical or nursing institution in Kaohsiung, with an employment certificate.'], 'khh-topup-medical-light'),
-  project('khh-parent-heavy', 'heavy', ['高雄市家長專案', 'Kaohsiung parent scheme'], [flag('schoolChild')], ['子女就讀高雄市國小、國中、高中職（含五專前三年），檢附在學證明。', 'A child enrolled in a Kaohsiung elementary, junior or senior high school (including the first three years of a five-year college), with proof.'], 'khh-topup-parent-heavy'),
-  project('khh-parent-light', 'light', ['高雄市家長專案', 'Kaohsiung parent scheme'], [flag('schoolChild')], ['子女就讀高雄市國小、國中、高中職（含五專前三年），檢附在學證明。', 'A child enrolled in a Kaohsiung elementary, junior or senior high school (including the first three years of a five-year college), with proof.'], 'khh-topup-parent-light'),
+  project('khh-youth-heavy', 'heavy', ['高雄市青年專案，18 至 30 歲', 'Kaohsiung youth program, ages 18–30'], [age(18, 30)], ['申請人 18 至 30 歲。', 'Applicant aged 18–30.'], 'khh-topup-youth-heavy'),
+  project('khh-youth-light', 'light', ['高雄市青年專案，18 至 30 歲', 'Kaohsiung youth program, ages 18–30'], [age(18, 30)], ['申請人 18 至 30 歲。', 'Applicant aged 18–30.'], 'khh-topup-youth-light'),
+  project('khh-medical-heavy', 'heavy', ['高雄市醫護專案', 'Kaohsiung medical-staff program'], [flag('medicalWorker')], ['任職於高雄市立案醫療或護理機構，檢附在職證明。', 'Works at a registered medical or nursing institution in Kaohsiung, with an employment certificate.'], 'khh-topup-medical-heavy'),
+  project('khh-medical-light', 'light', ['高雄市醫護專案', 'Kaohsiung medical-staff program'], [flag('medicalWorker')], ['任職於高雄市立案醫療或護理機構，檢附在職證明。', 'Works at a registered medical or nursing institution in Kaohsiung, with an employment certificate.'], 'khh-topup-medical-light'),
+  project('khh-parent-heavy', 'heavy', ['高雄市家長專案', 'Kaohsiung parent program'], [flag('schoolChild')], ['子女就讀高雄市國小、國中、高中職（含五專前三年），檢附在學證明。', 'A child enrolled in a Kaohsiung elementary, junior or senior high school (including the first three years of a five-year college), with proof.'], 'khh-topup-parent-heavy'),
+  project('khh-parent-light', 'light', ['高雄市家長專案', 'Kaohsiung parent program'], [flag('schoolChild')], ['子女就讀高雄市國小、國中、高中職（含五專前三年），檢附在學證明。', 'A child enrolled in a Kaohsiung elementary, junior or senior high school (including the first three years of a five-year college), with proof.'], 'khh-topup-parent-light'),
   p({
     id: 'khh-battery-rental',
-    name: t('高雄市月租費補助專案', 'Kaohsiung battery-rental top-up'),
+    name: t('高雄市月租費補助專案', 'Kaohsiung monthly swap plan top-up'),
     kind: 'battery-credit',
     amount: { kind: 'per-battery', single: 3600, double: 7200 },
     conditions: [...general, { kind: 'battery-swap' }],
-    conditionText: t('使用租賃電池的車款，單顆電池3,600元、雙顆7,200元，一次給付；可與青年、醫護、家長專案併領。', 'Swap-battery models: NT$3,600 for one battery, NT$7,200 for two, paid once; stacks with the youth, medical and parent schemes.'),
+    conditionText: t('使用租賃電池的車款，單顆電池 3,600 元、雙顆 7,200 元，一次給付；可與青年、醫護、家長專案併領。', 'Swap-battery models: NT$3,600 for one battery, NT$7,200 for two, paid once; stacks with the youth, medical and parent programs.'),
     research: ['kaohsiung#khh-topup-rental-single', 'kaohsiung#khh-topup-rental-double'],
   }),
   {

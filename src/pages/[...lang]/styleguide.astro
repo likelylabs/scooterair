@@ -48,12 +48,12 @@ const kinds = ['measured', 'estimate', 'official', 'study', 'derived'] as const;
     </div>
 
     <h2>{L('拉桿（一定有值）', 'Range (always has a value)')}</h2>
-    <Range id="sg-range" name="sg-range" label={L('每月騎幾公里', 'Kilometres a month')} min={50} max={1500} step={50} value={300} />
+    <Range id="sg-range" name="sg-range" label={L('每月騎幾公里', 'Kilometers a month')} min={50} max={1500} step={50} value={300} />
 
     <h2>{L('K 句', 'K sentences')}</h2>
     <ul>{Object.entries(kSentences).map(([id, s]) => <li><b>{id}</b> {s[locale]}</li>)}</ul>
 
-    <h2>{L('算法圖', 'The working, drawn')}</h2>
+    <h2>{L('算法圖', 'The calculation, drawn')}</h2>
     <WorkingSum {...workingPerRed(locale)} />
     <WorkingSum {...workingKerbFlow(locale)} />
 
@@ -61,7 +61,7 @@ const kinds = ['measured', 'estimate', 'official', 'study', 'derived'] as const;
     <MeasuredVsEstimate locale={locale} sheet="how-1" />
   </div>
 
-  <Screen locale={locale} n={1} total={2} chapter={L('吸進多少', 'How much')} headline={L('一排機車停在旁邊，|路邊多一層廢氣', 'A row of scooters beside you |adds a layer of exhaust at the kerb')} illustration next={{ label: L('有人實際量過嗎？', 'Has anyone actually measured it?') }}>
+  <Screen locale={locale} n={1} total={2} chapter={L('吸進多少', 'How much')} headline={L('一排機車停在旁邊，|路邊多一層廢氣', 'A row of scooters beside you |adds a layer of exhaust at the curb')} illustration next={{ label: L('有人實際量過嗎？', 'Has anyone actually measured it?') }}>
     <KerbScene slot="picture" locale={locale} />
     <ScenarioSwitch slot="controls" locale={locale} />
     <p slot="body">{est.meta.gloss[locale]}{locale === 'en' ? ' ' : ''}{scenarioKeys.map((s) => <span data-when-scenario={s}>{kerbSentence(s, locale)}</span>)}</p>
@@ -74,7 +74,7 @@ const kinds = ['measured', 'estimate', 'official', 'study', 'derived'] as const;
   </Screen>
 
   <Screen locale={locale} n={2} total={2} chapter={L('每個月', 'Each month')} headline={L('分段按鈕', 'A segmented switch')} next={{ label: L('回到上面', 'Back to the top'), href: '#top' }}>
-    <Segmented slot="controls" name="km" legend={L('每月騎幾公里', 'Kilometres a month')} value="300" options={[150, 300, 500, 800].map((n) => ({ value: String(n), label: String(n) }))} />
+    <Segmented slot="controls" name="km" legend={L('每月騎幾公里', 'Kilometers a month')} value="300" options={[150, 300, 500, 800].map((n) => ({ value: String(n), label: String(n) }))} />
   </Screen>
 </Base>
 

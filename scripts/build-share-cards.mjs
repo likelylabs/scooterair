@@ -85,9 +85,22 @@ const jobs = [];
 for (const [locale, dir] of locales) for (const id of shareCardIds) jobs.push({ locale, dir, id, content: shareCardContent(id, locale) });
 const hashOf = (job) => createHash('sha256').update(JSON.stringify([TEMPLATE, job.content, site.name[job.locale], pictures])).digest('hex').slice(0, 16);
 const key = (job) => `${job.dir}/${job.id}`;
-/** PNGs in public/share/{zh,en} that are no card's (the square cards of template 6 and older). */
+/**
+ * Retired cards (SPEC-MEDIA C5): their pages now show their target's card, but the PNGs stay on the server,
+ * outside the manifest, so a link preview cached before the change still finds its picture. Never rendered
+ * again, never reported, never removed.
+ */
+const RETIRED = ['zh/how-much.png', 'en/how-much.png', 'zh/electric.png', 'en/electric.png'];
+/** PNGs in public/share/{zh,en} that are no card's (the square cards of template 6 and older), retired ones apart. */
 const strays = () =>
-  locales.flatMap(([, d]) => (existsSync(join(OUT, d)) ? readdirSync(join(OUT, d)).filter((f) => f.endsWith('.png') && !jobs.some((j) => j.dir === d && `${j.id}.png` === f)).map((f) => `${d}/${f}`) : []));
+  locales.flatMap(([, d]) =>
+    existsSync(join(OUT, d))
+      ? readdirSync(join(OUT, d))
+          .filter((f) => f.endsWith('.png') && !jobs.some((j) => j.dir === d && `${j.id}.png` === f))
+          .map((f) => `${d}/${f}`)
+          .filter((f) => !RETIRED.includes(f))
+      : [],
+  );
 
 // ---- check mode: no browser ---------------------------------------------------
 if (CHECK) {
@@ -196,13 +209,17 @@ try {
         const h = head.getBoundingClientRect();
         const t = title.getBoundingClientRect();
         const phrases = [...title.querySelectorAll('.phrase')].map((s) => s.getBoundingClientRect());
-        return t.bottom > h.bottom + 1 || phrases.some((s) => s.left < h.left - 1 || s.right > h.right + 1) || title.scrollWidth > title.clientWidth + 1;
+        // a second line under the headline (the home card) must end inside the box too
+        const line = head.querySelector('.card__line')?.getBoundingClientRect();
+        return t.bottom > h.bottom + 1 || (line && (line.bottom > h.bottom + 1 || line.left < h.left - 1 || line.right > h.right + 1)) || phrases.some((s) => s.left < h.left - 1 || s.right > h.right + 1) || title.scrollWidth > title.clientWidth + 1;
       };
       while (over() && k > 0.5) card.style.setProperty('--k', String((k -= 0.02)));
       await document.fonts.ready;
       return k;
     });
-    if (k <= 0.6) console.warn(`  ! ${key(job)}: the headline is long for its box, set at ${Math.round(k * 100)}%`);
+    // an English headline set below 70% is too small at thumbnail size (SPEC-MEDIA C2); Chinese below 60%
+    if (k < (job.locale === 'en' ? 0.7 : 0.6)) console.warn(`  ! ${key(job)}: the headline is long for its box, set at ${Math.round(k * 100)}%`);
+    console.log(`    ${key(job)} headline at ${Math.round(k * 100)}%`);
     const shot = await page.screenshot({ type: 'png' });
     writeFileSync(join(OUT, job.dir, `${job.id}.png`), await pack(shot));
     await page.close();

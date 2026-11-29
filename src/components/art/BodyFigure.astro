@@ -1,53 +1,52 @@
 ---
 /**
- * BodyFigure — G6: where exhaust goes once it is breathed in (brief 3.2 screen 6, 5.2).
+ * BodyFigure — G6: where exhaust goes once it is breathed in (brief 3.2 screen 9, 5.2).
  *
  * A neutral adult, head and chest, in the signal-figure style, large and dark.
  * The airway, the lungs and the heart are cut out. The fume of screen 2 arrives from
  * the right as a soft cloud and goes in once, drawn as fume only (no symbols): its
- * orange wisps in at the nose and down the throat (1), a sooty haze settled in both
- * lungs (2: the particles), and a faint haze of it carried on into the heart and
- * the blood (3: the finer particles, into the blood). The words are the pins' sentences. Not a child,
- * no street behind it, no disease named on the body, and nothing in it fills up or
- * changes after it has arrived.
+ * orange wisps in at the nose and down the throat, a sooty haze settled in both
+ * lungs (the particles), and a faint haze of it carried on into the heart and
+ * the blood (PM2.5). Not a child, no street behind it, no disease named on the body, and
+ * nothing in it fills up or changes after it has arrived.
  *
- * Pins are 48 px tap targets over the drawing. Without scripting each is a
- * link to its sentence (print the sentences with <BodyPins> under the
- * picture); with scripting a tap lights that part of the fume, marks the sentence
- * and dispatches `sa:pin` ({ pin }) on the figure. Tap again for all three.
+ * Each place has its name drawn beside it, outside the body on the right, with a short pointer
+ * line from the name's edge into the place: 鼻子、喉嚨 / Nose and throat, 肺 / Lungs,
+ * 血液 / Blood. The names are always visible; there is nothing to tap and no number (Update 5,
+ * D6: the owner's rule of no abstract marks). The sentences behind them are printed under the
+ * picture with <BodyPins>. No word in or around the picture names a smell (the IARC card sits
+ * on the same home screen).
  *
  * Props
  *   locale   Locale
- *   pins     which pins ship, in order: 'nose' | 'lungs' | 'blood' (default all
- *            three). A pin without its verified fact is left out by the host;
- *            its part of the fume is still drawn, unnumbered.
- *   pinHref  where each pin links: default `#body-pin-<pin>` (the ids <BodyPins> prints)
+ *   pins     which places are named, in order: 'nose' | 'lungs' | 'blood' (default all
+ *            three). A place without its verified fact is left out by the host; its part of
+ *            the fume is still drawn, unnamed. [] draws the fume with no names (a card).
  *   tag      false (default; use <Screen illustration="body">) | 'body'
  *   id, class
  *
  *   <BodyFigure slot="picture" locale={locale} pins={['nose', 'lungs', 'blood']} />
- *   <BodyPins locale={locale} items={[{ pin: 'nose', text: t.s6.pin1 }, …]} />
+ *   <BodyPins locale={locale} items={[{ pin: 'nose', text: t.s6.pins.nose }, …]} />
  */
 import '@/styles/art.css';
 import type { Locale } from '@/i18n';
 import { art } from '@/i18n/art';
 import SceneFrame from './SceneFrame.astro';
 import SceneLabel from './SceneLabel.astro';
-import { airPuff, airPuffDefs, airRibbon, airWisp, type Box } from './air';
-import { BODY, artId, bodyFigure, type BodyPin } from './parts';
-import { labelStyle, sceneAlt } from './scene';
+import { airPuff, airPuffDefs, airRibbon, airWisp, unitsPerPx, type Box } from './air';
+import { artId, bodyFigure, type BodyPin } from './parts';
+import { leader, sceneAlt } from './scene';
 
 interface Props {
   locale: Locale;
   pins?: BodyPin[];
-  pinHref?: Partial<Record<BodyPin, string>>;
   tag?: false | 'body';
   id?: string;
   class?: string;
 }
-const { locale, pins = ['nose', 'lungs', 'blood'], pinHref = {}, tag = false, id, class: cls } = Astro.props;
+const { locale, pins = ['nose', 'lungs', 'blood'], tag = false, id, class: cls } = Astro.props;
 
-const VB: Box = { x: -150, y: -302, w: 360, h: 358 };
+const VB: Box = { x: -150, y: -302, w: 360, h: 344 };
 const BELOW = VB.y + VB.h; // the chest runs on to the bottom edge, so the tag does not sit on the pins
 const upp = 1;
 const pid = artId('body');
@@ -81,84 +80,35 @@ const lungs = airPuff(pid, [{ cx: -50, cy: -66, rx: 40, ry: 58 }, { cx: 52, cy: 
 // 3 · the finer particles, into the blood: a faint haze of the fume carried on into the heart and the blood
 const blood = airPuff(pid, [{ cx: 17, cy: -50, rx: 26, ry: 26 }, { cx: 17, cy: -12, rx: 8, ry: 30 }, { cx: 17, cy: 30, rx: 8, ry: 40 }], { strength: 0.55, cls: 'sa-fade', attrs: ` style="--i:12" mask="url(#${pid}-bl)"` });
 
+// Where each name stands (outside the body, on the right, its left edge at x) and the point inside
+// the body its pointer line ends at. The line starts at the name's left edge.
+const NAME_X = 124;
+// a name wraps rather than run past the picture's right edge (320 px, 特大)
+const NAME_MAX = Math.floor(((VB.x + VB.w - NAME_X) / VB.w) * 100) - 1;
+const PLACE: Record<BodyPin, { y: number; to: { x: number; y: number } }> = {
+  nose: { y: -196, to: { x: 6, y: -206 } },
+  lungs: { y: -112, to: { x: 58, y: -86 } },
+  blood: { y: -6, to: { x: 19, y: -6 } },
+};
+const leaders = pins.map((pin) => leader(NAME_X - 2, PLACE[pin].y, PLACE[pin].to.x, PLACE[pin].to.y, unitsPerPx(VB.w))).join('');
+
 const scene = [
   airPuffDefs(pid) + masks,
   `<g class="a-figure"><rect class="a-ink" x="-114" y="-2" width="228" height="${BELOW + 6}"/>${bodyFigure()}<path class="a-heart-s" stroke-width="6" d="M17,-2V${BELOW + 4}"/></g>`,
   `<g class="tm-lane tm-lane--nose">${cloud}${ribbons}${windpipe}</g>`,
   `<g class="tm-lane tm-lane--lungs">${lungs}</g>`,
   `<g class="tm-lane tm-lane--blood">${blood}</g>`,
+  leaders,
 ].join('');
 const alt = sceneAlt(locale, art.body.alt[locale], { kind: 'plain' });
-// where each pin's word sits, from its pin: beside it, or under it at the left edge
-// Each name starts at its pin's centre; the gap past the pin is set in rem in art.css (.body-word),
-// so it grows with the reader's text size exactly as the pin does and the two never touch.
-const WORD: Record<BodyPin, { dx: number; dy: number; anchor: string }> = {
-  nose: { dx: 0, dy: 0, anchor: 'start middle' },
-  lungs: { dx: 0, dy: 0, anchor: 'center top' },
-  blood: { dx: 0, dy: 0, anchor: 'start middle' },
-};
 ---
 
 <SceneFrame locale={locale} box={VB} alt={alt} tag={tag} arrive id={id} class={['scene--body', cls].filter(Boolean).join(' ')}>
   <Fragment set:html={scene} />
   <Fragment slot="labels">
-    {pins.map((pin, i) => (
-      <a class="body-pin" href={pinHref[pin] ?? `#body-pin-${pin}`} data-body-pin={pin} data-mark={pin} aria-label={`${i + 1}　${art.body.pins[pin][locale]}`} style={labelStyle(VB, BODY.pins[pin].x, BODY.pins[pin].y)}>
-        <span aria-hidden="true">{i + 1}</span>
-      </a>
-    ))}
-    {/* the short name of each place, printed beside its number, so the picture reads without a tap */}
+    {/* the name of each place, always shown, beside the end of its pointer line */}
     {pins.map((pin) => (
-      <SceneLabel box={VB} x={BODY.pins[pin].x + WORD[pin].dx} y={BODY.pins[pin].y + WORD[pin].dy} anchor={WORD[pin].anchor} max={40} plate class="body-word" aria-hidden="true">{art.body.pins[pin][locale]}</SceneLabel>
+      <SceneLabel box={VB} x={NAME_X} y={PLACE[pin].y} anchor="start middle" max={NAME_MAX} plate class="body-word" aria-hidden="true">{art.body.pins[pin][locale]}</SceneLabel>
     ))}
   </Fragment>
 </SceneFrame>
-
-<script>
-  // With scripting a pin is a toggle button (its href stays for no-JavaScript readers), so
-  // assistive technology hears its pressed state; Space presses it like any button.
-  document.querySelectorAll<HTMLAnchorElement>('a[data-body-pin]').forEach((a) => {
-    a.setAttribute('role', 'button');
-    if (!a.hasAttribute('aria-pressed')) a.setAttribute('aria-pressed', 'false');
-  });
-  document.addEventListener('keydown', (e) => {
-    const pin = (e.target as Element).closest?.('a[data-body-pin]') as HTMLAnchorElement | null;
-    if (pin && e.key === ' ') {
-      e.preventDefault();
-      pin.click();
-    }
-  });
-  // A pin lights its part of the fume and marks its sentence; the same pin again shows all three.
-  document.addEventListener('click', (e) => {
-    const pin = (e.target as Element).closest<HTMLAnchorElement>('a[data-body-pin]');
-    if (!pin) return;
-    e.preventDefault();
-    const fig = pin.closest<HTMLElement>('.scene')!;
-    const scope = pin.closest<HTMLElement>('[data-pick-scope]') ?? fig.parentElement!;
-    const on = fig.dataset.pin !== pin.dataset.bodyPin;
-    fig.querySelectorAll('a[data-body-pin]').forEach((a) => a.setAttribute('aria-pressed', String(on && a === pin)));
-    if (on) {
-      fig.dataset.pin = pin.dataset.bodyPin;
-      scope.setAttribute('data-pick-mark', pin.dataset.mark!);
-      scope.setAttribute('data-pick-pin', pin.dataset.bodyPin!);
-    } else {
-      delete fig.dataset.pin;
-      scope.removeAttribute('data-pick-mark');
-      scope.removeAttribute('data-pick-pin');
-    }
-    fig.dispatchEvent(new CustomEvent('sa:pin', { bubbles: true, detail: { pin: on ? pin.dataset.bodyPin : '' } }));
-  });
-  // A link to one pin's sentence (/#body-pin-lungs) picks that pin, so its sentence shows and the
-  // page goes to it, as a tap on the pin would.
-  const pickFromHash = () => {
-    const item = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
-    const which = item?.closest<HTMLElement>('[data-pin-item]')?.dataset.pinItem;
-    if (!item || !which) return;
-    const scope = item.closest<HTMLElement>('[data-pick-scope]') ?? item.parentElement?.parentElement;
-    const pin = scope?.querySelector<HTMLAnchorElement>(`a[data-body-pin="${which}"]`);
-    if (pin && pin.closest<HTMLElement>('.scene')?.dataset.pin !== which) pin.click();
-    requestAnimationFrame(() => item.scrollIntoView({ block: 'center' }));
-  };
-  pickFromHash();
-  addEventListener('hashchange', pickFromHash);
-</script>

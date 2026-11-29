@@ -119,7 +119,7 @@ test('a scooter built after the evaluation date is refused', () => {
 
 test('a scooter that turns 10 in 2027 hears about the options listed into 2027, with the day and the most it could get', () => {
   const e = evaluate(situation({ jurisdiction: 'kaohsiung', scrap: { engine: 'four-stroke', builtOn: '2017-02' }, date: '2026-11-26' }));
-  const m = e.messages.find((x) => x.code === 'unconfirmed' && /turns 10 on 28 February 2027/.test(x.text.en));
+  const m = e.messages.find((x) => x.code === 'unconfirmed' && /turns 10 on February 28, 2027/.test(x.text.en));
   assert.ok(m, 'near-miss message');
   // one carbon reward and one air subsidy at most: TSMC 2,100 + Civil Aeronautics Administration 2,000
   assert.equal(m!.amount, 4100);
@@ -141,7 +141,7 @@ test('Chinese dates are in the page form and years are Western; the fee riders c
   const zh = texts(e).map((x) => x['zh-TW']).join('\n');
   assert.doesNotMatch(zh, /\d{4}年\d/, 'unspaced date');
   assert.doesNotMatch(zh, /(?<![\d,（民國 ])(9\d|1[01]\d)\s?年(?!（)/, 'bare ROC year');
-  assert.ok(e.gasoline.running.items.some((i) => i.id === 'road-fee' && i.label['zh-TW'] === '燃料費（公路養管費）'));
+  assert.ok(e.gasoline.running.items.some((i) => i.id === 'road-fee' && i.label['zh-TW'] === '燃料使用費（公路養管費）'));
   assert.doesNotMatch(all(e), /requires scrapping an old|須符合：|上位辦法|middle-low income|需要淘汰一輛舊/);
 });
 

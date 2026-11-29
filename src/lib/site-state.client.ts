@@ -71,7 +71,7 @@ export function applyMoneyState(): MoneyState | null {
   };
   const flags: Record<string, boolean> = {
     dayCount: state.mayShowDayCount,
-    stale: !!state.city?.stale && state.phase === 'A' && ['available', 'restricted', 'unpublished'].includes(state.city.status),
+    stale: !!state.city?.stale && state.phase === 'A' && ['available', 'restricted', 'unpublished', 'notchecked'].includes(state.city.status),
     nothingConfirmed: state.nothingConfirmed,
     filingOpen: state.filingOpen,
   };

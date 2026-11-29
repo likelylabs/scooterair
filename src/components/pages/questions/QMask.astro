@@ -2,19 +2,21 @@
 /**
  * /questions/mask/ — 口罩擋得住廢氣嗎？ (new; brief 7.5 and amendment 12.2)
  * Built only from research/masks/VERIFIED.json and the nine registry facts made from it.
- *   1  G17, the face with a mask and the four-way switch. Rings (carbon monoxide) pass through
- *      all four.
- *   2  The four-row table, with the two Taiwanese tests and the other studies in its sheet.
+ *   1  G17, the face with a mask and the four-way switch. Under the words, which mask helps with
+ *      particles (a headband N95 that seals, for adults; owner item O-P4, built as its default),
+ *      with its two chips, and that no everyday mask stops the gases.
+ *   2  The four-row table, with the two Taiwanese tests and the other studies in its sheet; the
+ *      stand-back line as its quiet line; after the table, a hand over the mouth.
  * Never: "masks are useless", a filter percentage as protection as worn, that a carbon mask
  * stops exhaust or carbon monoxide, advice to put an N95 on a child (the file's must-not-say list).
  */
 import type { Locale } from '@/i18n';
 import { href } from '@/i18n';
 import { art } from '@/i18n/art';
+import { chipWhere } from '@/i18n/ui';
 import Screen from '@/components/ui/Screen.astro';
 import HowSheet from '@/components/ui/HowSheet.astro';
 import KindChip from '@/components/ui/KindChip.astro';
-import NextButton from '@/components/ui/NextButton.astro';
 import Segmented from '@/components/ui/Segmented.astro';
 import MaskScene from '@/components/art/MaskScene.astro';
 import { MASK_CHOICES } from '@/components/art/parts';
@@ -22,6 +24,7 @@ import MaskTable from './MaskTable.astro';
 import { fact } from '@/data/facts';
 import questions from '@/i18n/pages/questions';
 import { filler } from './q';
+import QNext from './QNext.astro';
 
 interface Props {
   locale: Locale;
@@ -38,21 +41,28 @@ const testChips = [fact('mask-asworn-vandersande'), fact('mask-carbon-mol-2005')
 <Screen locale={locale} n={1} total={1} id="answer" how="how-1" chapter={s1.chapter[locale]} headline={s1.headline[locale]} body={f(s1.body[locale])} quiet={f(s1.quiet[locale])} illustration>
   <MaskScene slot="picture" locale={locale} />
   <Segmented slot="controls" name="mask" legend={s1.switch[locale]} value="surgical" options={MASK_CHOICES.map((m) => ({ value: m, label: art.mask.names[m][locale] }))} />
-  <Fragment slot="chips">
-    <KindChip locale={locale} of={fact('mask-niosh-no-gas')} />
-    <KindChip locale={locale} of={fact('mask-asworn-vandersande')} />
-  </Fragment>
-  <HowSheet slot="sheet" id="how-1" locale={locale} kind="official" facts={['mask-niosh-no-gas']} primary={{ href: href('/evidence/#link-3', locale) }}>
+  <div slot="afterBody" class="q-which">
+    <p>{f(s1.which[locale])}</p>
+    <div class="q-which__chips">
+      <KindChip locale={locale} of={fact('mask-ilosh-taiwan')} where={chipWhere.taiwan[locale]} size="sm" />
+      <KindChip locale={locale} of={fact('mask-asworn-vandersande')} size="sm" />
+    </div>
+  </div>
+  <KindChip slot="chips" locale={locale} of={fact('mask-niosh-no-gas')} />
+  <HowSheet slot="sheet" id="how-1" locale={locale} kind="official" facts={['mask-niosh-no-gas']} primary={{ href: href('/evidence/#mask-niosh-no-gas', locale) }}>
     <p slot="block1">{f(s1.sheet.b1[locale])}</p>
     <p slot="block2">{f(s1.sheet.b2[locale])}</p>
     <p slot="block3">{f(s1.sheet.b3[locale])}</p>
   </HowSheet>
 </Screen>
 
-<Screen locale={locale} n={2} total={1} id="more" how="how-2" chapter={s2.chapter[locale]} headline={s2.headline[locale]} body={f(s2.body[locale])} quiet={f(s2.quiet[locale])} next={next}>
+<slot name="words" />
+
+<Screen locale={locale} n={2} total={1} id="more" how="how-2" chapter={s2.chapter[locale]} headline={s2.headline[locale]} body={f(s2.body[locale])} quiet={f(s2.quiet[locale])}>
   <MaskTable slot="picture" locale={locale} class="q-plate" />
+  <p class="q-hand">{s2.hand[locale]}</p>
   <KindChip slot="chips" locale={locale} kind="study" />
-  <HowSheet slot="sheet" id="how-2" locale={locale} kind="study" title={s2.sheet.title[locale]} facts={[...tableFacts]} primary={{ href: href('/evidence/#link-3', locale) }}>
+  <HowSheet slot="sheet" id="how-2" locale={locale} kind="study" title={s2.sheet.title[locale]} facts={[...tableFacts]} primary={{ href: href('/evidence/#mask-ilosh-taiwan', locale) }}>
     <p slot="block1">{f(s2.sheet.b1[locale])}</p>
     <ul slot="block2" class="q-tests">
       {s2.sheet.tests.map((x, i) => (
@@ -64,10 +74,35 @@ const testChips = [fact('mask-asworn-vandersande'), fact('mask-carbon-mol-2005')
     </ul>
     <p slot="block3">{f(s2.sheet.b3[locale])}</p>
   </HowSheet>
-  <NextButton slot="actions" href={href('/act/#walk', locale)} arrow="right">{s2.act[locale]}</NextButton>
 </Screen>
 
+<slot name="act" />
+<QNext next={next} />
+
 <style>
+  /* screen 1: which mask, for particles, under the words in body type, with its two chips */
+  .q-which {
+    display: grid;
+    gap: var(--sp-2);
+    margin-block-start: var(--sp-3);
+    max-inline-size: 40rem;
+  }
+  .q-which p,
+  .q-hand {
+    margin: 0;
+    font-size: var(--fs-base);
+    line-height: var(--lh-read);
+    color: var(--ink);
+  }
+  .q-hand {
+    margin-block-start: var(--sp-3);
+    max-inline-size: 40rem;
+  }
+  .q-which__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+  }
   .q-tests {
     display: grid;
     gap: var(--sp-3);
@@ -79,5 +114,19 @@ const testChips = [fact('mask-asworn-vandersande'), fact('mask-carbon-mol-2005')
     display: grid;
     gap: 0.3rem;
     justify-items: start;
+  }
+  /* screen 1 with the text enlarged: the mask's caption and the four-way switch grow with the
+     text, so the drawing is held lower, and the answer's headline still starts in the first
+     window at 大 and 特大 (SPEC-PAGES HOW TO CHECK; site check 34). The drawing's box narrows with
+     it, keeps its proportions, is centred, and shows nothing outside its frame. */
+  :global(html[data-text='lg'] #answer .scene--mask .scene__canvas),
+  :global(html[data-text='xl'] #answer .scene--mask .scene__canvas) {
+    --mk-h: 28svh;
+    max-inline-size: calc(var(--mk-h) * var(--pic-ar, 1.3917));
+    margin-inline: auto;
+    overflow: hidden;
+  }
+  :global(html[data-text='xl'] #answer .scene--mask .scene__canvas) {
+    --mk-h: 24svh;
   }
 </style>

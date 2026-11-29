@@ -24,7 +24,7 @@ interface Props {
   class?: string;
 }
 const { locale, title = evidence.heading[locale], kinds = [...evidenceKinds], lines = false, compact = false, class: cls } = Astro.props;
-const lineKeys: EvidenceLine[] = ['solid-filled', 'solid-outline', 'dashed', 'open'];
+const lineKeys: EvidenceLine[] = ['solid-filled', 'solid-outline', 'pale', 'open'];
 ---
 
 <div class:list={['evl', compact && 'evl--compact', cls]}>
@@ -137,7 +137,8 @@ const lineKeys: EvidenceLine[] = ['solid-filled', 'solid-outline', 'dashed', 'op
   .evl__line--solid-filled circle {
     fill: var(--ink);
   }
-  .evl__line--dashed path {
-    stroke-dasharray: 5 4;
+  /* our estimate: the same solid line in a paler tone, its meaning in the words beside it (M97) */
+  .evl__line--pale {
+    stroke: color-mix(in oklab, var(--ink) 42%, var(--here));
   }
 </style>

@@ -4,11 +4,11 @@
  * short blocks and at most two buttons, with its own address (`#how-4`).
  *
  *   kind         block 1          block 2         block 3            buttons
- *   estimate     量到的            我們算的          要小心的地方         完整算法 · 把推估換成實測
- *   measured     誰量的            量到什麼          要小心的地方         看完整的證據
- *   official     誰說的            說了什麼          要小心的地方         看完整的證據
- *   study        誰研究的          發現什麼          要小心的地方         看完整的證據
- *   derived      用了哪些數字       怎麼算            要小心的地方         看完整的證據 or 用我的條件算
+ *   estimate     怎麼推估的         我們算的          要注意的地方         完整算法 · 爭取實際量測
+ *   measured     誰量的            量到什麼          要注意的地方         看完整的證據
+ *   official     誰說的            說了什麼          要注意的地方         看完整的證據
+ *   study        誰研究的          發現什麼          要注意的地方         看完整的證據
+ *   derived      用了哪些數字       怎麼算            要注意的地方         看完整的證據 or 用我的條件算
  *
  * How it behaves
  *   - Without JavaScript it is an open <details id="how-4"> in the page, right where it is
@@ -31,6 +31,10 @@
  *               and for every one marked `requiresCaveat` the registry's caveat is printed in
  *               block 3 by itself unless your block already holds it word for word: a number
  *               that needs its caveat can never ship without it (brief 4.3 rule 2, check 6)
+ *   caveats     ids of facts whose caveat this sheet prints although the registry does not mark
+ *               it `requiresCaveat` (a fact cited here whose caveat matters on this view; setting
+ *               the flag would change other pages). Each is added to block 3 the same way, with
+ *               the same "unless the block already says it" rule, once. They need not be in `facts`.
  *   -- kind="estimate" --
  *   pollutant   'co' | 'benzene' | 'pm25': prints that pollutant's confidence word (可信程度：中,
  *               from est.confidence in src/data/estimate.ts; brief 4.2 rule 9). Pass it whenever
@@ -40,8 +44,8 @@
  *               its heading is then 電腦算的，不是量的, drawn as an estimate, never 量到的
  *   stamp       the version stamp to print instead of the 90-second estimate's (a simulation
  *               sheet passes simStamp from src/data/simulation.ts)
- *               The version stamp (推估 v1・2026-11-26, est.meta.stamp) is printed on every
- *               estimate sheet by itself (rule 10), and so is 把推估換成實測 → /estimate/#measure
+ *               The version stamp (推估 v1‧2026 年 11 月 26 日, est.meta.stamp) is printed on every
+ *               estimate sheet by itself (rule 10), and so is 爭取實際量測 → /estimate/#measure
  *   -- other kinds --
  *   primary     { href, label? }  default label 看完整的證據; pass href('/evidence/#link-n', locale)
  *   secondary   { href, label? }  an optional second, quieter button
@@ -49,6 +53,8 @@
  *   block1, block2, block3   the three blocks: short paragraphs, a <WorkingSum>, a small table.
  *                            About 120 Chinese characters in all. A block left empty is not drawn.
  *   default                  rare extra content after the blocks (a data-table view)
+ *   lead                     one line above the first block's heading (MERGE-RULINGS M59), e.g. the
+ *                            way to the calculator; not read by the caveat dedupe, never a caveat
  *
  *   <HowSheet slot="sheet" id="how-4" locale={locale} kind="estimate" title={t.s4.sheetTitle}
  *             pollutant="co" anchor="recipe">
@@ -65,6 +71,7 @@ import Icon from './Icon.astro';
 import KindChip from './KindChip.astro';
 import Phrased from './Phrased.astro';
 import { chipGlyphSvg } from './kinds';
+import { dropSaid, sentencesOf, squash } from '@/lib/sentences';
 
 type Action = { href: string; label?: string };
 interface Props {
@@ -75,6 +82,7 @@ interface Props {
   heads?: [string, string, string];
   where?: string;
   facts?: FactId | FactId[];
+  caveats?: FactId[];
   pollutant?: Pollutant;
   anchor?: string;
   primary?: Action;
@@ -103,16 +111,29 @@ const blocks = (
   )
 );
 
-// Caveats the registry requires beside these facts: added to block 3 unless it already says them.
+// Caveats the registry requires beside these facts, and those the host asks for (`caveats`):
+// added to block 3, sentence by sentence (SPEC-PAGES §Q0.6): a sentence the sheet's own blocks or
+// its extra content (the default slot, e.g. a list of studies that prints a caveat beside its own
+// study) already say, or that a caveat appended before it in this sheet says, is not printed
+// again; a fact whose sentences are all said prints no caveat paragraph.
+const extraHtml = Astro.slots.has('default') ? (await Astro.slots.render('default')).trim() : '';
+const leadHtml = Astro.slots.has('lead') ? (await Astro.slots.render('lead')).trim() : '';
 const factIds = [...new Set([Astro.props.facts ?? []].flat())];
-const squash = (s: string) => s.replace(/<[^>]*>/g, '').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '');
-const said = squash(blocks.map((b) => b.html).join(' '));
+const askedCaveats = new Set<FactId>(Astro.props.caveats ?? []);
+// compared as text: tags stay (squash drops them), entities are decoded (「paper&#39;s」 is 「paper's」)
+const decode = (h: string) => h.replace(/&#(\d+);/g, (_m, n: string) => String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi, (_m, n: string) => String.fromCodePoint(parseInt(n, 16))).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
+const blockHtml = decode([...blocks.map((b) => b.html), extraHtml].join(' '));
 const owed: string[] = [];
-for (const fid of factIds) {
+// a short sentence (「可信程度低。」) is dropped only when the blocks say it as a sentence of its own
+const saidSentences = new Set(sentencesOf(blockHtml.replace(/<[^>]*>/g, ' ')).map(squash));
+const sep = locale === 'en' ? ' ' : '';
+for (const fid of [...factIds, ...[...askedCaveats].filter((x) => !factIds.includes(x))]) {
   const f = registry[fid];
   if (!f) throw new Error(`HowSheet ${id}: no fact "${fid}" in the registry.`);
-  const text = f.requiresCaveat && f.caveat ? readerText(f.caveat[locale]) : '';
-  if (text && !said.includes(squash(text)) && !owed.includes(text)) owed.push(text);
+  if (askedCaveats.has(fid) && !f.caveat) throw new Error(`HowSheet ${id}: \`caveats\` names "${fid}", which has no caveat.`);
+  const text = (f.requiresCaveat || askedCaveats.has(fid)) && f.caveat ? readerText(f.caveat[locale]) : '';
+  const left = text ? sentencesOf(dropSaid(text, [blockHtml, ...owed], locale)).filter((x) => !saidSentences.has(squash(x))).join(sep) : '';
+  if (left) owed.push(left);
 }
 if (owed.length) blocks[2].html += owed.map((c) => `<p class="how__caveat">${langHtml(c, locale)}</p>`).join('');
 const shown = blocks.filter((b) => b.html);
@@ -136,6 +157,7 @@ const dot = locale === 'en' ? ' · ' : '　';
         <Icon name="close" size="1.5rem" />
       </button>
     </div>
+    {leadHtml && <div class="how__lead" set:html={leadHtml} />}
     <div class="how__blocks">
       {shown.map((b) => (
         <section class="how__block">
@@ -150,7 +172,7 @@ const dot = locale === 'en' ? ' · ' : '　';
         </section>
       ))}
     </div>
-    {Astro.slots.has('default') && <div class="how__extra"><slot /></div>}
+    {extraHtml && <div class="how__extra" set:html={extraHtml} />}
     {isEstimate && (
       <p class="how__meta">
         {confidence && <span>{estText.confidence[locale]}{colon}<b>{confidence.word[locale]}</b></span>}
@@ -244,6 +266,17 @@ const dot = locale === 'en' ? ' · ' : '　';
   .how__block {
     padding-block: var(--sp-4);
   }
+  /* slot lead (M59): one line above the first block, ruled off from it like a block */
+  .how__lead {
+    padding-block-start: var(--sp-4);
+  }
+  .how__lead p {
+    margin: 0;
+  }
+  .how__lead + .how__blocks > .how__block:first-child {
+    border-block-start: 1px solid var(--line);
+    margin-block-start: var(--sp-4);
+  }
   .how__block + .how__block {
     border-block-start: 1px solid var(--line);
   }
@@ -260,7 +293,7 @@ const dot = locale === 'en' ? ' · ' : '　';
     letter-spacing: 0;
     color: var(--ink-2);
   }
-  /* the two halves of an estimate, told apart the way the chips are: solid dot, hatched dot */
+  /* the two halves of an estimate, told apart the way the chips are: solid dot, pale dot */
   .how__pill {
     display: inline-flex;
     align-items: center;
@@ -275,7 +308,7 @@ const dot = locale === 'en' ? ' · ' : '　';
     block-size: 1em;
   }
   .how__pill--estimate {
-    border-style: dashed;
+    border-style: solid;
     border-color: var(--estimate);
     background: var(--estimate-wash);
     color: var(--estimate-ink);
@@ -380,6 +413,7 @@ const dot = locale === 'en' ? ' · ' : '　';
   .how-dialog .how__panel {
     padding-block-end: max(var(--sp-4), env(safe-area-inset-bottom));
   }
+  .how-dialog .how__lead,
   .how-dialog .how__blocks,
   .how-dialog .how__extra,
   .how-dialog .how__meta,

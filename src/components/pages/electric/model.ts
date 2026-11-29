@@ -37,7 +37,11 @@ import { chartHtml, type ChartRender } from '../../charts/core/shared.ts';
 import { readerText } from '../../../i18n/ui.ts';
 import electric from '../../../i18n/pages/electric.ts';
 import { fill, localize, type Locale } from '../../../i18n/pages/_copy.ts';
-import { answersHtml, answersText, ansScrapNotes, ansWho, shortModel, type Ans, type OpenText } from './opening-view.ts';
+import { barText, cardsText, datesHtml, moneyCardsHtml, scrapText, shortModel, shortName, spokenText, underFiveHtml, type Ans, type MoneyWords, type OpenText } from './opening-view.ts';
+import { moneyAnswerOf, datesOn, type MoneyAnswer } from '../../../lib/money-answer.ts';
+import { ministryLong } from '../../../lib/money-text.ts';
+import { ABOUT_SAME_NTD } from '../../../lib/home-money.ts';
+import money_ from '../../../i18n/pages/money.ts';
 
 export type Plate = 'heavy' | 'any';
 export type Power = 'subscription' | 'payg' | 'home';
@@ -320,7 +324,7 @@ export interface Rendered {
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // formatters are built once per locale (building one per call was a large share of a result's time)
-const fmt = (locale: Locale, digits: 0 | 1 | 2) => new Intl.NumberFormat(locale === 'en' ? 'en-GB' : 'zh-TW', { minimumFractionDigits: digits === 2 ? 2 : 0, maximumFractionDigits: digits });
+const fmt = (locale: Locale, digits: 0 | 1 | 2) => new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'zh-TW', { minimumFractionDigits: digits === 2 ? 2 : 0, maximumFractionDigits: digits });
 const FMT = { 'zh-TW': [fmt('zh-TW', 0), fmt('zh-TW', 1), fmt('zh-TW', 2)], en: [fmt('en', 0), fmt('en', 1), fmt('en', 2)] } as const;
 const nf = (locale: Locale, v: number) => FMT[locale][0].format(Math.round(v));
 /** A distance as the reader typed it: whole kilometres, or one decimal when they gave one. */
@@ -354,7 +358,7 @@ function sourcesHtml(ids: readonly string[], ctx: RenderCtx): string {
   const items = [...new Set(ids)].map((id) => ctx.cite(id)).filter((c): c is Cite => !!c);
   if (!items.length) return '';
   const T = localize(electric, ctx.locale).result;
-  return `<p class="el-src"><span>${esc(T.sourcesLabel)}</span>${items.map((c) => extLink(c.url, c.short, ctx.locale)).join('<span class="el-src__sep" aria-hidden="true">·</span>')}</p>`;
+  return `<p class="el-src"><span>${esc(T.sourcesLabel)}</span>${items.map((c) => extLink(c.url, c.short, ctx.locale)).join(`<span class="el-src__sep" aria-hidden="true">${ctx.locale === 'en' ? '·' : '‧'}</span>`)}</p>`;
 }
 
 /** The model as the reader should see it: class, power, top speed, maker as a fact. */
@@ -362,7 +366,7 @@ export function describeEv(data: EconDataset, id: string, locale: Locale): strin
   const T = localize(electric, locale).result;
   const m = data.evModels.find((x) => x.id === id)!;
   return fill(T.model, {
-    name: readerText(m.name[locale]),
+    shortName: shortName(readerText(m.name[locale])),
     maker: readerText(m.brand[locale]),
     plate: T.plate[m.plateClass],
     power: T.power[m.battery.system],
@@ -373,7 +377,10 @@ export function describeEv(data: EconDataset, id: string, locale: Locale): strin
 export function describeGas(data: EconDataset, id: string, locale: Locale): string {
   const T = localize(electric, locale).result;
   const m = data.gasModels.find((x) => x.id === id)!;
-  return fill(T.gasModel, { name: readerText(m.name[locale]), maker: readerText(m.brand[locale]), cc: m.displacementCc });
+  const name = readerText(m.name[locale]);
+  const t = fill(T.gasModel, { name, maker: readerText(m.brand[locale]), cc: m.displacementCc });
+  // SPEC-MONEY §14: no " (125cc)" after a name that already holds the size
+  return name.includes(String(m.displacementCc)) ? t.replace(/\s*[（(]\d+cc[)）]$/, '') : t;
 }
 
 /** 山葉 Jog 125: maker and model, without the trim in brackets (the working names it in full). */
@@ -385,7 +392,7 @@ export function gasShort(data: EconDataset, id: string, locale: Locale): string 
 function messageHtml(m: Message, ctx: RenderCtx): string {
   const T = localize(electric, ctx.locale).result;
   const links = m.links?.length
-    ? `<span class="el-msg__links">${esc(T.officialLinks)}${m.links.map((l) => extLink(l.url, readerText(l.label[ctx.locale]), ctx.locale)).join('<span class="el-src__sep" aria-hidden="true">·</span>')}</span>`
+    ? `<span class="el-msg__links">${esc(T.officialLinks)}${m.links.map((l) => extLink(l.url, readerText(l.label[ctx.locale]), ctx.locale)).join(`<span class="el-src__sep" aria-hidden="true">${ctx.locale === 'en' ? '·' : '‧'}</span>`)}</span>`
     : '';
   // a message that is a list (one rule per deadline, for example) reads better as one
   let body = `<span class="el-msg__text">${esc(readerText(m.text[ctx.locale]))}</span>`;
@@ -414,8 +421,9 @@ function ledgerHtml(e: Evaluation, side: 'electric' | 'gasoline', ctx: RenderCtx
       lg.listPrice.note ? `<p class="el-row__meta">${esc(readerText(lg.listPrice.note[locale]))}</p>` : ''
     }${sourcesHtml(lg.listPrice.sources, ctx)}</li>`,
   );
+  const labels = ministryLong(lg.lines.map((l) => readerText(lineLabel(l, locale))), locale);
   if (!lg.lines.length) rows.push(`<li class="el-row el-row--empty"><p class="el-row__meta">${esc(T.ledger.noLines)}</p></li>`);
-  for (const l of lg.lines) {
+  for (const [li, l] of lg.lines.entries()) {
     const meta: string[] = [];
     meta.push(`<span><b>${esc(T.ledger.condition)}</b> ${esc(readerText(l.conditionText[locale]))}${l.note ? ` ${esc(readerText(l.note[locale]))}` : ''}</span>`);
     if (l.deadline) {
@@ -427,7 +435,7 @@ function ledgerHtml(e: Evaluation, side: 'electric' | 'gasoline', ctx: RenderCtx
     const tags = [l.isMaximum ? `<span class="el-tag el-tag--upto">${esc(T.ledger.upTo)}</span>` : '', l.cappedFrom !== undefined ? `<span class="el-tag">${esc(T.ledger.capped)}</span>` : '', conf(l.confidence, locale)].join('');
     // the line's conditions, deadline, quota and payer sit behind one tap: the amounts stay readable
     rows.push(
-      `<li class="el-row el-row--minus${l.isMaximum ? ' el-row--upto' : ''}"><div class="el-row__main"><span class="el-row__label">${esc(readerText(lineLabel(l, locale)))}</span><span class="el-row__amt"><span aria-hidden="true">− </span>${money(locale, l.amount)}</span></div>${tags ? `<p class="el-row__tags">${tags}</p>` : ''}<details class="el-row__more"><summary>${esc(T.ledger.more)}</summary><p class="el-row__meta">${meta.join('')}</p>${sourcesHtml(l.sources, ctx)}</details></li>`,
+      `<li class="el-row el-row--minus${l.isMaximum ? ' el-row--upto' : ''}"><div class="el-row__main"><span class="el-row__label">${esc(labels[li])}</span><span class="el-row__amt"><span aria-hidden="true">− </span>${money(locale, l.amount)}</span></div>${tags ? `<p class="el-row__tags">${tags}</p>` : ''}<details class="el-row__more"><summary>${esc(T.ledger.more)}</summary><p class="el-row__meta">${meta.join('')}</p>${sourcesHtml(l.sources, ctx)}</details></li>`,
     );
   }
   const range = lg.net.high !== lg.net.value ? `<p class="el-row__meta">${esc(fill(T.ledger.netRange, { high: money(locale, lg.net.high) }))}</p>` : '';
@@ -464,7 +472,7 @@ function excludedHtml(e: Evaluation, ctx: RenderCtx): string {
         `<li><span class="el-ex__label">${esc(readerText(x.label[locale]))}</span> <span class="el-ex__side">${esc(sideName(side))}</span>${
           x.amount ? ` <span class="el-ex__amt">${esc(fill(T.ledger.wouldPay, { amount: money(locale, x.amount) }))}</span>` : ''
         }<br /><span class="el-ex__why">${esc(readerText(x.reasonText[locale]))}</span>${conf(x.confidence, locale)}${
-          x.links?.length ? ` ${x.links.map((k) => extLink(k.url, readerText(k.label[locale]), locale)).join('<span class="el-src__sep" aria-hidden="true">·</span>')}` : ''
+          x.links?.length ? ` ${x.links.map((k) => extLink(k.url, readerText(k.label[locale]), locale)).join(`<span class="el-src__sep" aria-hidden="true">${locale === 'en' ? '·' : '‧'}</span>`)}` : ''
         }</li>`,
     )
     .join('');
@@ -512,7 +520,7 @@ function monthlyHtml(e: Evaluation, ctx: RenderCtx): string {
       const noteId = `${ctx.id}-mt-${k++}`;
       // the note opens as its own full-width row under the item, not inside the narrow first column
       const toggle = note.length
-        ? ` <button type="button" class="el-note" aria-expanded="false" aria-controls="${noteId}" data-el-note><span aria-hidden="true">?</span><span class="vh">${esc(fill(MT.aboutRow, { label }))}</span></button>`
+        ? ` <button type="button" class="el-note" aria-expanded="false" aria-controls="${noteId}" data-el-note><span aria-hidden="true">? ${esc(MT.why)}</span><span class="vh">${esc(fill(MT.aboutRow, { label }))}</span></button>`
         : '';
       rows.push(`<tr><th scope="row">${esc(label)}${months}${tag}${toggle}${what}</th><td class="num">${cell(ai?.monthly)}</td><td class="num">${cell(gi?.monthly)}</td></tr>`);
       // shown without JavaScript; the page script folds it behind the button
@@ -583,13 +591,8 @@ function breakEvenMore(e: Evaluation, ctx: RenderCtx): string {
   const answer = fill(T.sections.breakevenAnswer, { answer: b.breakEvenText });
   const range = fill(T.sections.breakevenRange, { best: breakEvenText(c.breakEvenRange.best, locale, H), worst: breakEvenText(c.breakEvenRange.worst, locale, H) });
   const cross = (c.breakEven.crossings?.length ?? 0) > 1 ? `<p class="el-small">${esc(fill(T.sections.breakevenCrossings, { months: c.breakEven.crossings!.join(locale === 'en' ? ', ' : '、') }))}</p>` : '';
-  const ints = c.totalParityIntervals;
-  const parity = ints.length
-    ? ints
-        .map((i) => (i.toKm === null ? fill(T.sections.parityKmOpen, { from: nf(locale, i.fromKm) }) : fill(T.sections.parityKm, { from: nf(locale, i.fromKm), to: nf(locale, i.toKm) })))
-        .join(' ')
-    : T.sections.parityKmNone;
-  return `<p class="el-answer">${esc(answer)}</p><p class="el-small">${esc(range)}</p>${cross}<p class="el-small">${esc(parity)}</p>`;
+  // the distances at which it breaks even moved under card 3 (SPEC-MONEY §9.6)
+  return `<p class="el-answer">${esc(answer)}</p><p class="el-small">${esc(range)}</p>${cross}`;
 }
 
 function waterfallHtml(e: Evaluation, ctx: RenderCtx): string {
@@ -616,8 +619,8 @@ export function monthlyPhases(e: Evaluation): { now: number; later: number | nul
 
 /**
  * The three answers of a result (買的那天差多少 / 每個月差多少 / 幾年打平), from the engine's own
- * figures. The opening above the calculator prints these same objects (opening-answers.ts at build
- * time, the same function in the browser), so one set of answers gives one set of figures.
+ * figures. The money answer (src/lib/money-answer.ts) is built on it, so the opening above the
+ * calculator and the calculator print one set of figures.
  */
 export function ansOf(e: Evaluation, data: EconDataset, locale: Locale): Ans {
   const v = classify(e);
@@ -651,75 +654,52 @@ export function ansOf(e: Evaluation, data: EconDataset, locale: Locale): Ans {
   };
 }
 
-/** One of the opening's cases (county, scrapping answer, distance, charging answer). */
-export interface OpenCaseAnswers {
-  county: JurisdictionId;
-  scrap: 'yes' | 'no';
-  km: number;
-  charge: 'yes' | 'no';
-  /** the old scooter's build month, the calculator's own default (its year and month selects) */
-  builtOn: string;
-  /** evaluation day (omit: today in Taiwan, as the calculator) */
-  date?: string;
-}
-
-/**
- * The answers the calculator gives for one of the opening's cases: exactly the answers its form
- * holds after the opening tells it the case (calc.client.ts, `el:open`): no household question
- * ticked, any plate, a swap subscription when the reader cannot charge where they park and home
- * charging when they can, our pick of both scooters.
- */
-export function openAnswers(c: OpenCaseAnswers, data: EconDataset, locale: Locale): Ans {
-  const a: Answers = {
-    jurisdiction: c.county,
-    scrap: c.scrap === 'yes' ? { engine: 'four-stroke', builtOn: c.builtOn } : null,
-    household: {},
-    monthlyKm: c.km,
-    plate: 'any',
-    power: c.charge === 'yes' ? 'home' : 'subscription',
-    ev: null,
-    gas: null,
-    ...(c.date ? { date: c.date } : {}),
-  };
-  const ch = choose(a, data);
-  return ansOf(evaluate(ch.situation, data), data, locale);
-}
-
 /** The old scooter the scrap note assumes when the reader has none: the calculator's own default (four-stroke, built ten full years before). */
 const noteScrap = (date: string) => ({ engine: 'four-stroke' as Engine, builtOn: `${Number(date.slice(0, 4)) - 11}-12` });
 
 /**
- * The scrap note of a result (opening-view scrapNotes): the same answers, and the same scooter
- * choices (ours or the reader's), with the other scrapping answer. Empty if that cannot be worked out.
+ * The words of the money views (opening-view moneyCardsHtml and its helpers), localised: open.*,
+ * money.ts home.dates.*, the lines under card 3, the fuel price, the "about the same" amount and
+ * the county names. The build passes it to the opening; the browser gets it in the page's JSON.
  */
-function scrapNotesOf(e: Evaluation, choice: Pick<Choice, 'evAuto' | 'gasAuto'> & { plate?: Plate; power?: Power }, data: EconDataset, locale: Locale, O: OpenText, a: Ans): string[] {
-  const s = e.situation;
-  const scrap: 'yes' | 'no' = s.scrap ? 'yes' : 'no';
-  try {
-    const flip: Answers = {
-      jurisdiction: s.jurisdiction,
-      scrap: s.scrap ? null : noteScrap(s.date),
-      household: s.household,
-      monthlyKm: s.monthlyKm,
-      plate: choice.plate ?? 'any',
-      power: choice.power ?? planKind(data, s.energyPlan),
-      ev: choice.evAuto ? null : `${s.electricModel}::${s.energyPlan}`,
-      gas: choice.gasAuto ? null : s.gasolineModel,
-      date: s.date,
-    };
-    const other = ansOf(evaluate(choose(flip, data).situation, data), data, locale);
-    return ansScrapNotes(locale, O, scrap, a, other);
-  } catch {
-    return [];
-  }
+export function moneyWords(locale: Locale, data: EconDataset): MoneyWords {
+  const L = localize(electric, locale);
+  const M = localize(money_, locale);
+  const f = data.fuel.petrol95;
+  return {
+    T: L.open as unknown as OpenText,
+    dates: M.home.dates as unknown as Record<string, string>,
+    res: { bBuys: L.result.verdict.bBuys, parityKm: L.result.sections.parityKm, parityKmOpen: L.result.sections.parityKmOpen, parityKmNone: L.result.sections.parityKmNone, parityWho: L.result.sections.parityWho, parityWhoHome: L.result.sections.parityWhoHome },
+    fuel: { price: locale === 'en' ? `NT$${FMT[locale][1].format(f.value)}` : `${FMT[locale][1].format(f.value)} 元`, week: readerText(f.week[locale]), end: data.fuel.smoothing.scheduledEnd ?? '9999-12-31' },
+    same: money(locale, ABOUT_SAME_NTD),
+    counties: Object.fromEntries(Object.entries(data.jurisdictions).map(([id, j]) => [id, readerText(j.name[locale])])),
+  };
 }
 
-/** Everything a result shows, as HTML strings: the three answers with one chart, then the working, folded. */
+/** The calculator's answers behind an evaluation (what choose() was given), so the money answer reruns the same case. */
+export function answersOfResult(e: Evaluation, choice: Pick<Choice, 'evAuto' | 'gasAuto'> & { plate?: Plate; power?: Power }, data: EconDataset): Answers {
+  const s = e.situation;
+  return {
+    jurisdiction: s.jurisdiction,
+    scrap: s.scrap ? { engine: s.scrap.engine, builtOn: s.scrap.builtOn } : null,
+    household: s.household,
+    monthlyKm: s.monthlyKm,
+    plate: choice.plate ?? 'any',
+    power: choice.power ?? planKind(data, s.energyPlan),
+    ev: choice.evAuto ? null : `${s.electricModel}::${s.energyPlan}`,
+    gas: choice.gasAuto ? null : s.gasolineModel,
+    date: s.date,
+  };
+}
+
+/**
+ * Everything a result shows, as HTML strings: the dated list, the three cards of the one money
+ * answer (SPEC-MONEY §9), what goes under them and the break-even chart; then the working, folded.
+ */
 export function renderResult(e: Evaluation, choice: Pick<Choice, 'evAuto' | 'gasAuto' | 'fellBack'> & { plate?: Plate; power?: Power }, ctx: RenderCtx): Rendered {
   const { locale, data } = ctx;
   const L = localize(electric, locale);
   const T = L.result;
-  const O = L.open as unknown as OpenText;
   const v = classify(e);
   const s = e.situation;
   const km = kmText(locale, s.monthlyKm);
@@ -727,52 +707,26 @@ export function renderResult(e: Evaluation, choice: Pick<Choice, 'evAuto' | 'gas
   const planName = readerText(plan.name[locale]);
   const gasName = describeGas(data, s.gasolineModel, locale);
   const evModel = data.evModels.find((m) => m.id === s.electricModel)!;
-  const maintEv = e.electric.running.items.find((i) => i.id === 'maintenance')?.monthly.typical ?? 0;
-  const maintGas = e.gasoline.running.items.find((i) => i.id === 'maintenance')?.monthly.typical ?? 0;
+  const W = moneyWords(locale, data);
 
-  // The three answers: the same objects and words as the opening above (opening-view answersHtml).
-  const a = ansOf(e, data, locale);
+  // the one money answer for these answers (the same function as the opening above)
+  const answers = answersOfResult(e, choice, data);
+  const a: MoneyAnswer = moneyAnswerOf(answers, locale, data);
   // what scrapping does: the same answers with the other scrapping answer, through the same choose()
-  const notes = scrapNotesOf(e, choice, data, locale, O, a);
-  const sentence = answersText(locale, O, a);
-  // the short forms (the bar at the foot of the screen, the screen-reader line) say one of the three answers, with its own figure
-  let title = '';
-  let prefix = 'NT$';
-  let value = '';
-  let unit = '';
-  let spoken = '';
-  let short = '';
-  const SP = T.spoken;
-  const BS = T.barShort;
-  switch (v.kind) {
-    case 'parity':
-      title = T.panel.parity;
-      value = nf(locale, -v.upfrontGap);
-      spoken = fill(SP.parity, { v: money(locale, -v.upfrontGap) });
-      short = fill(BS.parity, { v: money(locale, -v.upfrontGap) });
-      break;
-    case 'month':
-      title = T.panel.month;
-      spoken = fill(SP.month, { n: v.month! });
-      short = fill(BS.month, { n: v.month! });
-      prefix = T.panel.monthPrefix;
-      value = String(v.month);
-      unit = locale === 'en' ? '' : T.panel.monthUnit;
-      break;
-    case 'b': {
-      const same = Math.abs(v.upfrontGap) < 1;
-      title = T.panel.b;
-      value = nf(locale, v.monthlyGap);
-      spoken = fill(same ? SP.bSame : SP.bLess, { gap: money(locale, -v.upfrontGap), v: money(locale, v.monthlyGap) });
-      short = fill(BS.b, { v: money(locale, v.monthlyGap) });
-      break;
-    }
-    default:
-      title = T.panel.c;
-      value = nf(locale, v.upfrontGap);
-      spoken = fill(SP.c, { v: money(locale, v.upfrontGap) });
-      short = fill(BS.c, { v: money(locale, v.upfrontGap) });
+  let scrapNote = '';
+  try {
+    const other = moneyAnswerOf({ ...answers, scrap: s.scrap ? null : noteScrap(s.date) }, locale, data);
+    const yes = s.scrap ? a : other;
+    const no = s.scrap ? other : a;
+    // the reader's own scooter, under 10 years old on the day worked out: the line does not call it 10+ (r3b finding 29)
+    const young = !!s.scrap && (Number(s.date.slice(0, 4)) * 12 + Number(s.date.slice(5, 7))) - (Number(s.scrap.builtOn.slice(0, 4)) * 12 + Number(s.scrap.builtOn.slice(5, 7))) < 120;
+    scrapNote = scrapText(locale, W, s.scrap ? 'yes' : 'no', no, yes, young);
+  } catch {
+    scrapNote = '';
   }
+  const sentence = cardsText(locale, W, a);
+  const spoken = spokenText(locale, T.spoken as unknown as Record<string, string>, a);
+  const short = barText(locale, T.barShort as unknown as Record<string, string>, a);
   const note = fill(T.panel.note, { km, plan: planName, gas: gasName });
 
   // deadline slot (verdict A only; the count is filled in the browser from today's date)
@@ -791,13 +745,14 @@ export function renderResult(e: Evaluation, choice: Pick<Choice, 'evAuto' | 'gas
   const nextHtml =
     v.verdict === 'C' ? `<ul class="el-nextc">${T.nextC.map((x, i) => `<li>${i === 0 ? `<a href="${esc(ctx.links.closer)}">${esc(x)}</a>` : i === 3 ? `<a href="${esc(ctx.links.notYet)}">${esc(x)}</a>` : i === 2 ? `<a href="${esc(ctx.links.actPolicy)}">${esc(x)}</a>` : esc(x)}</li>`).join('')}</ul>` : '';
 
-  // the answers, which scooters they compare, the voice line, and the one chart
-  const voice = v.verdict === 'B' ? (maintEv < maintGas ? T.verdict.bBuysMaint : T.verdict.bBuys) : v.verdict === 'C' ? T.verdict.cClose : '';
-  const answers = [
+  // the dated list (the result repeats it at the top, §10.1), the three cards, what goes under them, the one chart
+  const dates = datesOn(a.dates, s.date);
+  const answersBlock = [
     `<p class="el-asof">${esc(fill(T.asOf, { date: day(s.date, locale), checked: day(e.dataCheckedOn, locale) }))}</p>`,
-    answersHtml(locale, O, a, { level: 3, notes }),
-    `<p class="el-who">${esc(ansWho(locale, O, a, choice.evAuto && choice.gasAuto))}</p>`,
-    voice ? `<p class="el-voice">${esc(voice)}</p>` : '',
+    datesHtml(locale, W, dates, a, 'el-dates el-dates--top'),
+    moneyCardsHtml(locale, W, a, { level: 3, scrap: scrapNote }),
+    underFiveHtml(locale, W, a, { auto: choice.evAuto && choice.gasAuto, socketHref: ctx.links.noSocket }),
+    v.verdict === 'C' ? `<p class="el-voice">${esc(T.verdict.cClose)}</p>` : '',
     breakEvenHtml(e, ctx),
   ].join('\n');
 
@@ -824,9 +779,9 @@ export function renderResult(e: Evaluation, choice: Pick<Choice, 'evAuto' | 'gas
 
   // the working, each part folded under a title that says what it holds (a link to its id opens it)
   const fold = (id: string, title: string, body: string, count?: number) =>
-    `<details class="el-fold" id="${esc(id)}" data-section-fold><summary class="el-fold__sum"><span class="el-fold__title">${esc(title)}${count ? ` <span class="el-count">(${count})</span>` : ''}</span></summary><div class="el-fold__body">${body}</div></details>`;
+    `<details class="el-fold" id="${esc(id)}" data-section-fold><summary class="el-fold__sum"><span class="el-fold__title">${esc(title)}${count ? `${locale === 'en' ? ' ' : ''}<span class="el-count">${locale === 'en' ? `(${count})` : `（${count}）`}</span>` : ''}</span></summary><div class="el-fold__body">${body}</div></details>`;
   const city = readerText(data.jurisdictions[s.jurisdiction].name[locale]);
-  const scrapText = s.scrap
+  const scrapText_ = s.scrap
     ? fill(T.scrapYes, {
         year: s.scrap.builtOn.slice(0, 4),
         month: String(Number(s.scrap.builtOn.slice(5, 7))),
@@ -835,20 +790,30 @@ export function renderResult(e: Evaluation, choice: Pick<Choice, 'evAuto' | 'gas
       }).replace(/(scrapping an?) ([A-Z])/, (_, x, y) => `${x} ${y.toLowerCase()}`)
     : T.scrapNo;
   const why: string[] = [];
-  if (choice.evAuto) why.push(fill(T.whyModel, { rule: fill(T.whyModelRule, { plate: choice.plate === 'any' ? T.plateAny : T.plate.heavy, power: T.powerInline[choice.power === 'payg' ? 'payg' : choice.power === 'home' ? 'home' : 'subscription'] }) }));
+  const H = e.comparison.cumulative.months.length - 1;
+  if (choice.evAuto) why.push(fill(T.whyModel, { rule: fill(T.whyModelRule, { plate: choice.plate === 'any' ? T.plateAny : T.plate.heavy, power: T.powerInline[choice.power === 'payg' ? 'payg' : choice.power === 'home' ? 'home' : 'subscription'], h: horizonText(H)[locale] }) }));
   if (choice.gasAuto) why.push(T.whyGasRule);
   const picked = [
-    `<p class="el-summary">${esc(fill(T.summary, { city, scrap: scrapText, km, plan: planName, ev: readerText(evModel.name[locale]), gas: gasName }))}</p>`,
+    `<p class="el-summary">${esc(fill(T.summary, { city, scrap: scrapText_, km, plan: planName, ev: readerText(evModel.name[locale]), gas: gasName }))}</p>`,
     why.length ? `<p class="el-small">${esc(why.join(locale === 'en' ? ' ' : ''))}</p>` : '',
     `<p class="el-small"><b>${esc(T.likeForLike)}</b>${esc(readerText(e.comparison.likeForLike.note[locale]))}</p>`,
   ].join('');
   const sm = e.messages.find((m) => m.code === 'petrol-smoothing');
   const delta = Math.max(0, e.comparison.withoutSmoothing.gasolineMonthly - e.gasoline.running.monthly.typical);
-  const H = e.comparison.cumulative.months.length - 1;
   const smoothing = `<div class="el-box"><h4>${esc(T.sections.smoothing)}</h4><p>${esc(fill(T.sections.smoothingLine, { delta: money(locale, delta), answer: breakEvenText(e.comparison.withoutSmoothing.breakEven, locale, H) }))}</p>${
     sm ? `<p class="el-small">${esc(readerText(sm.text[locale]))}</p>${sourcesHtml(sm.sources ?? [], ctx)}` : ''
   }</div>`;
   const shown = e.messages.filter((m) => m.code !== 'petrol-smoothing' && m.code !== 'range' && !critical.includes(m) && !(m.code === 'jurisdiction-not-verified' && e.jurisdiction.status === 'not-verified'));
+  // above the warnings fold, up to three lines that apply (§9.8): the MOENV platform order, the
+  // earliest dated item within 30 days, and the carbon-and-air pair when both are counted
+  const moenvCounted = e.electric.purchase.lines.some((l) => data.programmes.some((p) => p.id === l.id && p.payer === 'moenv'));
+  const soon = new Date(Date.parse(`${s.date}T00:00:00Z`) + 30 * 86_400_000).toISOString().slice(0, 10);
+  const firstDate = dates.find((x) => x.kind !== 'promo-unchecked' && 'date' in x && x.date >= s.date && x.date <= soon);
+  const both = shown.find((m) => m.code === 'ambiguity' && /02-6630-8000/.test(readerText(m.text[locale])));
+  const top = [moenvCounted ? L.closer.pitfalls[2] : '', firstDate ? datesHtml(locale, W, [firstDate], a, 'el-dates').replace(/^<ul class="el-dates"><li[^>]*>|<\/li><\/ul>$/g, '') : '', both ? readerText(both.text[locale]) : ''].filter(Boolean).slice(0, 3);
+  // what is already said above the fold is not said again inside it
+  const inFold = shown.filter((m) => !(both && m === both && top.includes(readerText(both.text[locale]))));
+  const topHtml = top.length ? `<ul class="el-msgs el-msgs--top">${top.map((x, i) => `<li class="el-msg el-msg--warning">${i === 1 && firstDate ? x : esc(x)}</li>`).join('')}</ul>` : '';
 
   const parts: string[] = [
     lead.join('\n'),
@@ -857,7 +822,8 @@ export function renderResult(e: Evaluation, choice: Pick<Choice, 'evAuto' | 'gas
     fold(`${ctx.id}-buy`, T.sections.purchase, `<div class="el-ledgers">${ledgerHtml(e, 'electric', ctx)}${ledgerHtml(e, 'gasoline', ctx)}</div>${waterfallHtml(e, ctx)}${excludedHtml(e, ctx)}`),
     fold(`${ctx.id}-month`, T.sections.monthly, monthlyHtml(e, ctx)),
     fold(`${ctx.id}-even`, T.sections.evenMore, `${breakEvenMore(e, ctx)}${smoothing}`),
-    shown.length ? fold(`${ctx.id}-warn`, T.sections.warnings, `<ul class="el-msgs">${shown.map((m) => messageHtml(m, ctx)).join('')}</ul>`, shown.length) : '',
+    topHtml,
+    inFold.length ? fold(`${ctx.id}-warn`, T.sections.warnings, `<ul class="el-msgs">${inFold.map((m) => messageHtml(m, ctx)).join('')}</ul>`, inFold.length) : '',
     `</div>`,
   ];
   const nextText = v.verdict === 'A' ? T.nextA : v.verdict === 'B' ? T.nextB : '';
@@ -867,31 +833,10 @@ export function renderResult(e: Evaluation, choice: Pick<Choice, 'evAuto' | 'gas
       : `<a href="${esc(ctx.links.checklist)}">${esc(T.checklistLink)}</a><a href="${esc(ctx.links.closer)}">${esc(T.closerLink)}</a><a href="${esc(ctx.links.notYet)}">${esc(T.notYetLink)}</a>`;
   parts.push(`<div class="el-next"><h4 class="el-h">${esc(T.sections.next)}</h4>${nextText ? `<p>${esc(nextText)}</p>` : ''}<p class="el-next__links">${nextLinks}</p></div>`);
 
-  // Chinese: the amount reads 「227 元」, not 「NT$ 227」
-  if (prefix === 'NT$' && locale === 'zh-TW') {
-    prefix = '';
-    unit = '元';
-  }
-  return { verdict: v.verdict, sentence, answersHtml: answers, title, prefix, value, unit, spoken, short, note, deadlineHtml, nextHtml, bodyHtml: parts.filter(Boolean).join('\n') };
+  return { verdict: v.verdict, sentence, answersHtml: answersBlock, title: short, prefix: '', value: '', unit: '', spoken, short, note, deadlineHtml, nextHtml, bodyHtml: parts.filter(Boolean).join('\n') };
 }
 
 // ---------------------------------------------------------------------------------------------
 // day counts (R10): only inside a verdict A result, with the city's status, from today's date
-
-export interface DayCountState {
-  mayShowDayCount: boolean;
-  daysLeft: number;
-  phase: string;
-  city?: { name: { 'zh-TW': string; en: string }; asOf: string; status: string };
-}
-
-export function dayCountText(st: DayCountState, deadline: string, locale: Locale, statusWords: Record<string, string>): string | null {
-  const T = localize(electric, locale).result;
-  if (st.phase !== 'A' || !st.city) return null;
-  const city = readerText(st.city.name[locale]);
-  const date = formatDate(st.city.asOf, locale, true);
-  if (st.mayShowDayCount) return st.daysLeft <= 0 ? fill(T.dayCountLast, { city, date }) : fill(T.dayCount, { city, date, deadline: formatDate(deadline, locale, true), n: st.daysLeft });
-  return fill(T.dayCountNone, { city, date, deadline: formatDate(deadline, locale, true), status: statusWords[st.city.status] ?? '' });
-}
 
 export { daysBetween };

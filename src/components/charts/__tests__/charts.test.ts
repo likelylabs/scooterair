@@ -68,7 +68,7 @@ test('G12: verdict by the 1,000 rule, both bars to one scale, the bracket says w
   clean(cheaper);
   assert.match(words(cheaper), /電動機車少付 2,120 元/);
   assert.match(cheaper, /data-verdict="cheaper"/);
-  assert.equal((cheaper.match(/class="hc-off /g) ?? []).length, 2, 'both list prices get their dashed extension');
+  assert.equal((cheaper.match(/class="hc-off /g) ?? []).length, 2, 'both list prices get their paler extension');
   const dearer = renderPriceBars({ ...base, locale: 'en', plate: 'white plate', petrol: { net: 46700, list: 66000 }, electric: { net: 62580, list: 74980 } });
   clean(dearer);
   assert.match(words(dearer), /Electric: NT\$15,880 more/);
@@ -87,7 +87,7 @@ test('G13: two filled bars, a divider, two outlined bars; ranges and single figu
   }
 });
 
-test('G15: a sum has operators, a flow has none; an estimate result is the dashed box', () => {
+test('G15: a sum has operators, a flow has none; an estimate result is the ochre estimate box', () => {
   for (const l of locales) {
     const sum = renderWorkingSum(workingPerRed(l));
     clean(sum);
@@ -106,4 +106,46 @@ test('tooltips: full-width colon in Chinese, the percent sign against its number
   assert.equal(tip('zh-TW', '不合格率 2025', '3.78', '%'), '不合格率 2025：3.78%');
   assert.equal(tip('en', 'Failure rate 2025', '3.78', '%'), 'Failure rate 2025: 3.78%');
   assert.equal(tip('zh-TW', '騎機車通勤', '53.6', 'µg/m³'), '騎機車通勤：53.6 µg/m³');
+});
+
+test('M75: an estimate is a pale solid fill with a solid edge, never hatching or a dashed edge', async () => {
+  const { estimateFillDef, chipHtml } = await import('../core/html.ts');
+  const { readFileSync } = await import('node:fs');
+  const def = estimateFillDef('t');
+  assert.doesNotMatch(def, /<line|<path|stroke-dasharray/, 'the estimate fill is one solid rect, no hatch lines');
+  assert.match(def, /^<defs><pattern [^>]*><rect class="hc-est-bg"[^>]*\/><\/pattern><\/defs>$/);
+  for (const l of locales) {
+    assert.doesNotMatch(chipHtml('estimate', l), /dash/);
+    assert.doesNotMatch(renderWorkingSum(workingPerRed(l)), /stroke-dasharray|dashed/);
+  }
+  // every style rule whose selector names an estimate mark draws no dashes or dots
+  const root = new URL('../../../', import.meta.url);
+  // (M97 widens it: the tappable estimate's underline, the chain legend's "our estimate" line, the badges of our
+  // own sums and inference, the low-confidence row on /estimate/ and the frame of the proposal picture)
+  const files = ['styles/charts.css', 'components/ui/KindChip.astro', 'components/pages/evidence/EvidenceMap.astro', 'components/pages/evidence/EvChart.astro', 'pages/[...lang]/evidence.astro', 'pages/[...lang]/estimate.astro', 'components/ui/EstimateValue.astro', 'components/ui/EvidenceLegend.astro', 'components/ui/EvidenceBadge.astro', 'components/art/MeasurementDiagram.astro'];
+  for (const f of files) {
+    const css = readFileSync(new URL(f, root), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const sel = m[1];
+      if (!/estimate|est-bg|--est\b|__est\b|est__value|hc-row__n|hc-band|gapcell--central|evc-hollow|es-conf__row|evl__line|ev--derived|ev--inference|\.measure\b/.test(sel)) continue;
+      assert.doesNotMatch(m[2], /dashed|dotted|stroke-dasharray/, `${f}: ${sel.trim()}`);
+    }
+  }
+});
+
+test('M97: the last "dashed means estimate" marks are gone: the legend says paler in words, the proposal picture is words and drawn things', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { evidence } = await import('../../../i18n/ui.ts');
+  const root = new URL('../../../', import.meta.url);
+  const lines = evidence.lines as Record<string, { 'zh-TW': string; en: string }>;
+  assert.ok(!('dashed' in lines), 'no "dashed" key in the chain legend');
+  assert.match(lines.pale['zh-TW'], /顏色較淡/);
+  assert.match(lines.pale.en, /^Paler\b/);
+  for (const v of Object.values(lines)) assert.doesNotMatch(`${v['zh-TW']} ${v.en}`, /虛線|dashed|dotted/i);
+  for (const k of Object.values(evidence.kinds)) assert.notEqual((k as { line: string }).line, 'dashed');
+  const icons = readFileSync(new URL('components/ui/evidence.ts', root), 'utf8');
+  assert.doesNotMatch(icons, /stroke-dasharray/, 'badge icons draw no dashes');
+  const md = readFileSync(new URL('components/art/MeasurementDiagram.astro', root), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(md, /measure-n\b|measure__n\b|<circle|plan3-dim|measure__clock|a-instrument|\bdashed\b/, 'no numbered circles, arrow, instrument dots, signal-clock bars or dashed frame');
+  assert.match(md, /m\.spots\[i\]\[locale\]/, 'each place is named in words on the plan');
 });

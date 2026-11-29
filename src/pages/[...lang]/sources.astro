@@ -29,11 +29,11 @@ import Mixed from '@/components/pages/evidence/Mixed.astro';
 import { citeN, dataAnchor, lf, ls, neverSmokerFacts, readLabel, sourceShort, sourceUses } from '@/components/pages/evidence/ev';
 import { groupAnchor, groupOrder, sourceGroups, sourceWhen, sourceWhere, sourceWho, type GroupId } from '@/components/pages/sources/groups';
 import evidenceCopy from '@/i18n/pages/evidence';
-import { href, htmlLang, localeFromParam, localeStaticPaths } from '@/i18n';
+import { href, localeFromParam, localeStaticPaths } from '@/i18n';
 import { readerText, ui } from '@/i18n/ui';
 import sourcesCopy from '@/i18n/pages/sources';
 import { fill, localize } from '@/i18n/pages/_copy';
-import { answerList, facts, getSource, localizeAnswer, readLevelLabels, readLevels, sourceIds, sourceKindLabels, sourceUrl, type AnswerId, type SourceId } from '@/data';
+import { answerList, citeDate, facts, getSource, localizeAnswer, readLevelLabels, readLevels, sourceIds, sourceKindLabels, sourceLangTag, sourceUrl, titleGloss, type AnswerId, type SourceId } from '@/data';
 
 export const getStaticPaths = localeStaticPaths;
 const locale = localeFromParam(Astro.params.lang);
@@ -42,7 +42,7 @@ const uses = sourceUses();
 const groupsOf = sourceGroups();
 const total = sourceIds.length;
 const colon = locale === 'en' ? ': ' : '：';
-const dot = locale === 'en' ? ' · ' : '・';
+const dot = locale === 'en' ? ' · ' : '‧';
 const sp = locale === 'en' ? ' ' : '';
 
 /** A link of the chain is named by its topic ("排氣管排出什麼"), not its number. */
@@ -65,15 +65,18 @@ const entries = sourceIds.map((id) => {
   const g = groupsOf.get(id)!;
   const foreign = s.language !== locale;
   const title = readerText(s.title);
-  const translated = s.titleTranslated && foreign ? readerText(s.titleTranslated) : undefined;
+  const gloss = titleGloss(s, locale);
+  const translated = gloss ? readerText(gloss) : undefined;
+  // the language mark on the link to the original (§S3): only when it is not in the page's language
+  const langMark = !foreign ? '' : s.language === 'th' ? T.entry.lang.inThai : s.language === 'en' ? T.entry.lang.inEnglish : T.entry.lang.inChinese;
   const who = sourceWho(s, locale);
   // a document that prints no year shows none here (its 檢索日期 / Accessed line is under it)
-  const when = sourceWhen(s, '');
+  const when = sourceWhen(s, '', locale);
   const where = sourceWhere(s, locale);
   const use = usedFor[id]?.[locale];
   if (!use) throw new Error(`/sources/: no usedFor sentence for source "${id}" in src/i18n/pages/sources.ts`);
   const answers = answersBySource.get(id) ?? [];
-  const search = [title, s.titleTranslated, who, s.org?.['zh-TW'], s.org?.en, ...(s.authors ?? []), s.container, s.year, s.date, use, id]
+  const search = [title, s.titleTranslated, s.titleTranslatedEn, who, s.org?.['zh-TW'], s.org?.en, ...(s.authors ?? []), s.container, s.year, s.date, use, id]
     .filter(Boolean)
     .join(' ')
     .replaceAll('\u81fa', '\u53f0')
@@ -85,8 +88,9 @@ const entries = sourceIds.map((id) => {
     u,
     g,
     title,
-    titleLang: foreign && !s.titleIsDescriptive ? htmlLang[s.language] : undefined,
+    titleLang: foreign && !s.titleIsDescriptive ? sourceLangTag[s.language] : undefined,
     translated,
+    langMark,
     who,
     when,
     where,
@@ -100,6 +104,15 @@ const entries = sourceIds.map((id) => {
   };
 });
 type Entry = (typeof entries)[number];
+// zh-sources-data-46: two links in one "also uses" list never print the same label; a repeat adds the short title.
+const alsoLabels = (list: Entry[]) => {
+  const base = list.map((e) => sourceShort(e.id, locale));
+  return list.map((e, i) => {
+    if (base.filter((b) => b === base[i]).length < 2) return base[i];
+    const t = readerText(e.s.shortTitle?.[locale] ?? titleGloss(e.s, locale) ?? e.s.title);
+    return locale === 'zh-TW' ? `${base[i]}（${t}）` : `${base[i]}, “${t}”`;
+  });
+};
 const groups = groupOrder
   .map((g) => ({
     g,
@@ -176,8 +189,8 @@ const siteLinks = (e: Entry) => [
                 <p class="sx-src__read"><b>{T.entry.read}</b>{sp}{e.read}<span class="sx-src__kind">{dot}{e.kind}</span></p>
                 {e.s.readerNote && <p class="sx-src__hint">{readerText(e.s.readerNote[locale])}</p>}
                 <p class="sx-src__actions">
-                  <a href={e.url} rel="noopener noreferrer" target="_blank">{e.s.doi && !e.s.url ? `${T.entry.doi} ${e.s.doi}` : T.entry.open}<span class="vh">{colon}{sourceShort(e.id, locale)} {ui.externalLink[locale]}</span> ↗</a>
-                  <span class="sx-src__checked">{fill(T.entry.checked, { date: e.s.accessed })}</span>
+                  <a href={e.url} rel="noopener noreferrer" target="_blank">{e.s.doi && !e.s.url ? `${T.entry.doi} ${e.s.doi}` : T.entry.open}{e.langMark}<span class="vh">{colon}{sourceShort(e.id, locale)} {ui.externalLink[locale]}</span> ↗</a>
+                  <span class="sx-src__checked">{fill(T.entry.checked, { date: citeDate(e.s.accessed, locale) })}</span>
                 </p>
                 {siteLinks(e).length > 0 && (
                   <p class="sx-src__links"><b>{T.entry.where}</b>{siteLinks(e).map((l) => <a href={l.href}>{l.label}</a>)}</p>
@@ -222,7 +235,7 @@ const siteLinks = (e: Entry) => [
             {alsoHere.length > 0 && (
               <p class="sx-src__links sg__also" data-sg-also>
                 <b>{T.group.alsoHere}</b>{sp}
-                {alsoHere.map((e) => <a href={`#${e.id}`}>{sourceShort(e.id, locale)}</a>)}
+                {alsoLabels(alsoHere).map((label, i) => <a href={`#${alsoHere[i].id}`}>{label}</a>)}
               </p>
             )}
           </div>

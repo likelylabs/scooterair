@@ -15,6 +15,8 @@
  *   level     heading level of the title (default 4)
  *   tone      top rule colour
  *   anchor    false to leave the anchor off (when the same dataset is drawn twice)
+ *   badge     false inside a fact card or a page card that carries its own chip: the chart then
+ *             prints no kind badge of its own (one kind per card, SPEC-PAGES §V5)
  *   brief     true: the page's reading line and the sources stay in view; what the chart does
  *             not show, the source's notes, the period and the CSV fold under one 48 px button
  * Slots
@@ -42,8 +44,9 @@ interface Props {
   tone?: 'ink' | 'exhaust' | 'clean' | 'signal';
   anchor?: boolean;
   brief?: boolean;
+  badge?: boolean;
 }
-const { locale, view, title, subtitle, caption, level = 4, tone = 'ink', anchor = true, brief = false } = Astro.props;
+const { locale, view, title, subtitle, caption, level = 4, tone = 'ink', anchor = true, brief = false, badge: showBadge = true } = Astro.props;
 const T = localize(evidenceCopy, locale);
 const { s, panels, table, notes } = view;
 /** Registry titles have no phrase marks: break after the first colon so a headline never splits mid-word. */
@@ -62,12 +65,12 @@ const chips = cites(seriesSources(s.id));
 const tables = [...panels.map((p) => ({ ...p.render.table, label: p.label })), ...(table ? [table] : [])];
 const csv = csvHref({
   head: tables[0]?.head ?? [],
-  rows: tables.flatMap((t, i) => (i === 0 ? t.rows : [t.head, ...t.rows]).map((r) => ('label' in t && t.label && panels.length > 1 ? [`${t.label} · ${r[0]}`, ...r.slice(1)] : r))),
+  rows: tables.flatMap((t, i) => (i === 0 ? t.rows : [t.head, ...t.rows]).map((r) => ('label' in t && t.label && panels.length > 1 ? [`${t.label}${(locale === 'en' ? ' · ' : '‧')}${r[0]}`, ...r.slice(1)] : r))),
 });
 const file = `${s.id}.csv`;
 ---
 
-<Figure locale={locale} id={anchor ? dataAnchor(s.id) : undefined} title={phrased(title ?? s.title)} subtitle={subtitle ?? s.description} level={level} tone={tone} badge={kinds} secondary={s.confidence === 'secondary'} class="sfig">
+<Figure locale={locale} id={anchor ? dataAnchor(s.id) : undefined} title={phrased(title ?? s.title)} subtitle={subtitle ?? s.description} level={level} tone={tone} badge={showBadge ? kinds : undefined} secondary={s.confidence === 'secondary'} class="sfig">
   <slot name="before" />
   <div class:list={['sfig__panels', panels.length > 1 && 'sfig__panels--many']}>
     {panels.map((p) => (
@@ -97,7 +100,7 @@ const file = `${s.id}.csv`;
           </p>
         )}
         {notes.length > 0 && <p class="sfig__line sfig__notes"><Mixed text={notes.map(end).join(' ')} locale={locale} /></p>}
-        <p class="sfig__line sfig__meta">{s.period} · {s.place}</p>
+        <p class="sfig__line sfig__meta">{s.period}{(locale === 'en' ? ' · ' : '‧')}{s.place}</p>
         <p class="sfig__line sfig__dl"><a href={csv} download={file}>{T.chart.download}</a></p>
         <p class="sfig__line sfig__chips"><span>{T.chart.sources}</span>{chips.map((c) => <Cite locale={locale} id={c.id} n={c.n} variant="chip" />)}</p>
       </div>
@@ -114,7 +117,7 @@ const file = `${s.id}.csv`;
     {notes.length > 0 && (
       <span class="sfig__line sfig__notes"><Mixed text={notes.map(end).join(' ')} locale={locale} /></span>
     )}
-    {<span class="sfig__line sfig__meta">{s.period} · {s.place}</span>}
+    {<span class="sfig__line sfig__meta">{s.period}{(locale === 'en' ? ' · ' : '‧')}{s.place}</span>}
     {<span class="sfig__line sfig__dl"><a href={csv} download={file}>{T.chart.download}</a></span>}
   </Fragment>
   )}

@@ -1,11 +1,15 @@
 ---
 /**
- * /questions/ — 路口的七個問題 / Seven questions at the crossing (redesign brief 7.5).
- * A grid of seven picture cards, in the order the home page tells the story: each card is the
- * question's own picture, the question and a one-line answer with its chip. No prose index.
- * Two buttons under the grid lead to the working (/estimate/) and to the money (/electric/).
+ * /questions/ — 常見問題 / Common questions (redesign brief 7.5; Update 5 SPEC-HOME §D).
+ * The lead, then a plain list of the seven questions (each a 48 px row that jumps to its card,
+ * #q-<slug>), then the grid of seven picture cards in the order of q.ts `slugs` (smell →
+ * one-red-light → my-child → beside-me → mask → rider → app): each card is the question's own
+ * picture, the question and a one-line answer with its chip. One line under the cards carries
+ * the older-engines caveat (the smell and mask cards name benzene). Then "Want to know more?":
+ * /act/, the older-people and cars sections, the working (/estimate/) and the money (/electric/).
+ * No K sentence on this page (the K budget).
  *
- * Copy: src/i18n/pages/questions.ts.
+ * Copy: src/i18n/pages/questions.ts (index block); the one-red-light card adds home.s7.body[4].
  */
 import Base from '@/layouts/Base.astro';
 import IllustrationTag from '@/components/ui/IllustrationTag.astro';
@@ -19,11 +23,22 @@ import { colon, typeset } from '@/i18n/ui';
 import { fact } from '@/data/facts';
 import { readerKind, readerPlace, readerPlaceLabels } from '@/data/types';
 import questions from '@/i18n/pages/questions';
+import home from '@/i18n/pages/home';
 
 export const getStaticPaths = localeStaticPaths;
 const locale = localeFromParam(Astro.params.lang);
 const I = questions.index;
 const f = filler(locale);
+const sp = locale === 'en' ? ' ' : '';
+// the one-red-light card: its own line, then home screen 8's four-a-day line (time.hoursPerYear)
+const extra: Partial<Record<(typeof slugs)[number], string>> = { 'one-red-light': home.s7.body[4][locale] };
+const more = [
+  { label: I.more.act[locale], href: href('/act/', locale) },
+  // the two answers that are sections of question pages (SPEC-PAGES §Q2, §Q6; MERGE-RULINGS M12)
+  { label: I.more.older[locale], href: href('/questions/one-red-light/#older', locale) },
+  { label: I.more.cars[locale], href: href('/questions/rider/#cars', locale) },
+  { label: I.more.estimate[locale], href: href('/estimate/', locale) },
+];
 // The card's chip names the kind of answer; the fact itself, with its caveat and its sheet, is
 // on the question's own page, so the card does not print `data-fact`.
 const chipOf = (slug: (typeof slugs)[number]) => {
@@ -35,26 +50,36 @@ const chipOf = (slug: (typeof slugs)[number]) => {
 const cards = slugs.map((slug) => ({
   slug,
   q: typeset(questions.items[slug].q[locale], locale),
-  answer: f(questions.items[slug].card[locale]),
+  answer: f(questions.items[slug].card[locale]) + (extra[slug] ? sp + extra[slug] : ''),
   chip: chipOf(slug),
   href: questionHref(slug, locale),
 }));
 ---
 
-<Base locale={locale} title={plain(I.title[locale])} description={I.description[locale]} share="brief">
+<Base locale={locale} title={plain(I.title[locale])} description={I.description[locale]} share="smell">
   <div class="qi">
     <header class="qi-head">
       <h1 class="qi-title"><Phrased text={I.title[locale]} locale={locale} /></h1>
       <p class="qi-lead">{I.lead[locale]}</p>
+      <nav aria-label={I.listLabel[locale]}>
+        <ol class="qi-list">
+          {cards.map((c) => (
+            <li>
+              <a href={`#q-${c.slug}`}>{plain(c.q)}</a>
+            </li>
+          ))}
+        </ol>
+      </nav>
     </header>
 
     <ol class="qi-grid" aria-label={I.listLabel[locale]}>
       {
         cards.map((c) => (
-          <li class="qi-card">
+          <li class="qi-card" id={`q-${c.slug}`}>
             <div class="qi-card__pic" data-screen-picture>
               <CardPicture locale={locale} slug={c.slug} />
-              <IllustrationTag locale={locale} kind={c.slug === 'one-red-light' ? 'body' : 'street'} />
+              {/* the one-red-light card shows home screen 8's road of time, which (as there) needs no tag */}
+              {c.slug !== 'one-red-light' && <IllustrationTag locale={locale} />}
             </div>
             <div class="qi-card__text">
               <h2 class="qi-card__q">
@@ -67,10 +92,11 @@ const cards = slugs.map((slug) => ({
         ))
       }
     </ol>
+    <p class="qi-note">{I.cardsFoot[locale]}</p>
 
     <nav class="qi-more" aria-labelledby="qi-more-h">
       <h2 class="qi-more__title" id="qi-more-h">{I.more.title[locale]}</h2>
-      <NextButton href={href('/estimate/', locale)}>{I.more.estimate[locale]}</NextButton>
+      {more.map((m) => <NextButton href={m.href}>{m.label}</NextButton>)}
       <NextButton href={href('/electric/', locale)} variant="primary">{I.more.electric[locale]}</NextButton>
     </nav>
   </div>
@@ -101,6 +127,43 @@ const cards = slugs.map((slug) => ({
     font-size: var(--fs-base);
     line-height: var(--lh-read);
     color: var(--ink);
+  }
+
+  /* the seven questions as plain rows: each one a 48 px target that jumps to its card */
+  .qi-list {
+    display: grid;
+    gap: 0;
+    margin: var(--sp-2) 0 0;
+    padding: 0;
+    list-style: none;
+    border-block-start: 1px solid var(--line);
+  }
+  /* 4 px above and below each row keep two targets 8 px apart */
+  .qi-list li {
+    padding-block: 4px;
+    border-block-end: 1px solid var(--line);
+  }
+  .qi-list a {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--tap);
+    padding-block: var(--sp-1);
+    font-size: var(--fs-base);
+    font-weight: var(--fw-bold);
+    line-height: 1.35;
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+  .qi-card {
+    scroll-margin-block-start: calc(var(--header-h, 48px) + var(--sp-3));
+  }
+  .qi-note {
+    margin: var(--sp-4) 0 0;
+    font-size: var(--fs-sm);
+    line-height: var(--lh-read);
+    color: var(--ink-2);
   }
 
   .qi-grid {

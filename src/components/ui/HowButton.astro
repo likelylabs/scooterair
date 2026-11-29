@@ -33,7 +33,9 @@ const { locale, sheet, label = how.button[locale], class: cls } = Astro.props;
     justify-content: center;
     flex: none;
     min-block-size: var(--tap);
-    padding: 0.3em 1.1em;
+    /* 0.85em at the sides: on a 360 px phone "How do we know?" still fits on the row of a chip
+       as long as "Our calculation" (Update 5), as it did beside "Our arithmetic" */
+    padding: 0.3em 0.85em;
     border: 2px solid var(--ink);
     border-radius: var(--radius-pill);
     background: var(--surface);
