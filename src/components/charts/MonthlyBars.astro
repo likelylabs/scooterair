@@ -7,8 +7,11 @@
  *
  * Give it one month case, or several keyed by distance:
  *
- *   <MonthlyBars locale={locale} month={homeMoney().month[300]} />
- *   <MonthlyBars locale={locale} months={homeMoney().month} when="km" />
+ *   <MonthlyBars locale={locale} month={monthCase(300)} />            // monthCase from src/lib/home-money.ts
+ *   <MonthlyBars locale={locale} months={{ 300: monthCase(300), 600: monthCase(600) }} when="km" />
+ *
+ * (The home screen draws its bars from the one money answer instead:
+ * renderMonthlyBars(V.monthlyBarsProps(P, table, km)), src/components/pages/home/money-view.ts.)
  *
  * With `months`, one chart per distance is printed, each wrapped in `data-when-<when>="<km>"`,
  * so a <Segmented name="km"> in the same [data-pick-scope] shows the chosen one (lane B's

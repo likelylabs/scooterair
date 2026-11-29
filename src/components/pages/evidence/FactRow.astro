@@ -17,8 +17,10 @@
  */
 import type { Locale } from '@/i18n';
 import { href } from '@/i18n';
-import { evidenceBadge } from '@/i18n/ui';
-import { facts, getSource, type FactId } from '@/data';
+import { evidence as evidenceWords, evidenceBadge } from '@/i18n/ui';
+import { facts, getSource, sourceUrl, type FactId } from '@/data';
+import { ui } from '@/i18n/ui';
+import { dropSaid } from '@/lib/sentences';
 import EvidenceBadge from '@/components/ui/EvidenceBadge.astro';
 import KindChip from '@/components/ui/KindChip.astro';
 import { readerKind, readerPlace } from '@/data';
@@ -39,16 +41,26 @@ const C = T.columns;
 const f = lf(id, locale);
 const b = evidenceBadge(f.evidence, f.confidence);
 const srcs = cites(facts[id].sources);
-const notShow = f.caveat ?? (T.row.noCaveat as Record<string, string>)[f.evidence];
+// a sentence the statement already says is not printed again (the shared closers of SPEC-PAGES §V4)
+const notShow = (f.caveat && dropSaid(f.caveat, [f.statement], locale)) || (T.row.noCaveat as Record<string, string>)[f.evidence];
+// a held fact (`hold`, waiting for the owner) prints nothing
+const held = !!facts[id].hold;
+// the first source's own page, one tap from the row (SPEC-PAGES §V6), with its language mark (§S3)
+const first = srcs[0] ? getSource(srcs[0].id) : undefined;
+const langMark = first && first.language !== locale ? ((first.language as string) === 'th' ? T.row.inThai : first.language === 'en' ? T.row.inEnglish : T.row.inChinese) : '';
+const originalHref = first ? sourceUrl(srcs[0].id) : '';
 // the reader's chip (brief 4.1), with the finer registry type beside it (allowed on /evidence/)
 const fact = facts[id];
+// figures a company published itself (no arithmetic of ours) carry one kind only: 業者公布資料 / Industry
+// figures, never the 本站計算 chip beside it (SPEC-PAGES §V5)
+const companyOnly = f.evidence === 'market-tw' && !fact.derivedFrom?.length && !Object.values(fact.data ?? {}).some((d) => d.derived);
 const place = readerPlace(fact);
 const placeWord = place ? { tw: chipWhere.taiwan, abroad: chipWhere.abroad, international: chipWhere.international, twModel: chipWhere.taiwanModel }[place]?.[locale] : undefined;
 const colon = locale === 'en' ? ': ' : '：';
 const Tag = as;
 ---
 
-<Tag class:list={['frow', f.requiresCaveat && 'frow--must']} id={id}>
+{!held && <Tag class:list={['frow', f.requiresCaveat && 'frow--must']} id={id}>
   <article class="frow__inner" aria-labelledby={`${id}-say`}>
     <dl class="frow__dl">
       <div class="frow__cell frow__say">
@@ -65,10 +77,15 @@ const Tag = as;
         <dt class="frow__dt">{C.who}</dt>
         <dd>
           <ul class="frow__srcs">
-            {srcs.map((c) => (
+            {srcs.map((c, i) => (
               <li>
                 <a href={href(`/sources/#${c.id}`, locale)}>[{c.n}] {sourceShort(c.id, locale)}</a>
-                <span class="frow__read"> · {readLabel(getSource(c.id), locale)}</span>
+                {i === 0 && originalHref && (
+                  <Fragment>
+                    {' '}<a class="frow__orig" href={originalHref} target="_blank" rel="noopener noreferrer" aria-label={`${T.row.original.replace(' ↗', '')}${langMark}${locale === 'en' ? ' ' : ''}${ui.externalLink[locale]}${colon}${sourceShort(c.id, locale)}`}>{T.row.original}{langMark}</a>
+                  </Fragment>
+                )}
+                <span class="frow__read">{(locale === 'en' ? ' · ' : '‧')}{readLabel(getSource(c.id), locale)}</span>
               </li>
             ))}
           </ul>
@@ -78,7 +95,9 @@ const Tag = as;
       </div>
       <div class="frow__cell frow__kind">
         <dt class="frow__dt">{C.kind}</dt>
-        <dd class="frow__chips"><KindChip locale={locale} kind={readerKind(fact)} where={placeWord} />{(b.secondary || f.evidence === 'market-tw') && <EvidenceBadge locale={locale} kind={b.kind} secondary={b.secondary} />}</dd>
+        {/* one kind per card (SPEC-PAGES §V5): the reader chip, or for a company's own figures the
+            industry badge; a second-hand item adds only its tag, never the kind a second time */}
+        <dd class="frow__chips">{companyOnly ? <EvidenceBadge locale={locale} kind={b.kind} secondary={b.secondary} /> : <KindChip locale={locale} kind={readerKind(fact)} where={placeWord} />}{!companyOnly && b.secondary && <span class="frow__sec" title={evidenceWords.secondary.help[locale]}>{evidenceWords.secondary.label[locale]}</span>}</dd>
       </div>
       <div class="frow__cell frow__not">
         <dt class="frow__dt">{C.notShow}</dt>
@@ -90,7 +109,7 @@ const Tag = as;
     </dl>
     <a class="frow__link" href={`#${id}`} aria-label={`${T.row.permalink}: ${f.display}`}>#</a>
   </article>
-</Tag>
+</Tag>}
 
 <style>
   .frow {
@@ -163,6 +182,20 @@ const Tag = as;
   }
   .frow__read {
     color: var(--ink-2);
+  }
+  .frow__sec {
+    padding: 0.1em 0.4em;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-1);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-medium);
+    line-height: 1.45;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .frow__srcs a.frow__orig {
+    font-weight: var(--fw-regular, 400);
+    padding-inline: var(--sp-1);
   }
   .frow__meta {
     font-size: var(--fs-xs);

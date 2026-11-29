@@ -12,7 +12,7 @@
  *                 activated-carbon mask holds a couple at the mask
  *   soot          particles: a sooty patch builds up on the front of the mask (more
  *                 on a mask that stops more); on a loose mask the fume curls in at the
- *                 gaps beside the nose and at the cheek (two small arrows). Cloth lets
+ *                 gap beside the nose (a wisp of fume into it). Cloth lets
  *                 most through (a darker haze inside). A fitted N95 holds most and has
  *                 no gap.
  * What each mask does is said in words in the line above the drawing (`says`).
@@ -60,7 +60,6 @@ const F = (p: { x: number; y: number }) => ({ x: TX + p.x * K, y: p.y * K });
 const noseIn = F(MASK_FACE.inside);
 const front = TX + MASK_FACE.front.x * K - 3;
 const gapNose = F(MASK_FACE.gaps.nose);
-const gapCheek = F(MASK_FACE.gaps.cheek);
 // the scooter faces left, its tail toward the face, standing on the bottom edge; PIPE is its tailpipe mouth
 const SC = { x: 30, s: 1 };
 const PIPE = { x: SC.x - (TAILPIPE.x + 2) * SC.s, y: (TAILPIPE.y - 2) * SC.s };
@@ -93,14 +92,13 @@ const soot = (k: number, kinds: MaskChoice[]) =>
   `<g class="${on(...kinds)}">${airPuff(pid, sootAt.map((p) => ({ cx: p.x - 2, cy: p.y, rx: 15, ry: 24 })), { strength: k, tone: 'soot', cls: 'mk-soot sa-fade', attrs: ' style="--i:6"' })}</g>`;
 const soots = soot(0.32, ['cloth']) + soot(0.55, ['surgical', 'carbon']) + soot(0.85, ['n95']);
 
-// fume curling in at the gaps beside the nose and at the cheek, with a small arrow each (loose masks)
-const arrow = (d: string, head: string, cls = '') => `<path class="mk-leak ${cls}" d="${d}"/><path class="mk-leak mk-leak--head ${cls}" d="${head}"/>`;
+// fume curling in at the gap beside the nose (loose masks), drawn as fume: a puff and a wisp of the
+// exhaust's own ribbon that curls into the gap. No arrowheads (lead ruling 14, merge ruling M27): the
+// drawn exhaust shows which way the air moves. The cheek gap is not drawn: it sits on the far side of
+// the face, where a wisp could only start on the skin and would read as a mark on it.
 const leakNose =
   airPuff(pid, [{ cx: gapNose.x - 20, cy: gapNose.y - 20, rx: 16, ry: 11 }], { strength: 0.6 }) +
-  arrow(`M${gapNose.x - 30},${gapNose.y - 16} C${gapNose.x - 16},${gapNose.y - 24} ${gapNose.x - 3},${gapNose.y - 18} ${gapNose.x + 1},${gapNose.y + 1}`, `M${gapNose.x - 6},${gapNose.y - 5} L${gapNose.x + 1.5},${gapNose.y + 3} L${gapNose.x + 6},${gapNose.y - 7}`);
-// (the cheek's arrow starts on the head, so it carries no puff: a patch of fume there would read as a mark on the skin)
-const leakCheek =
-  arrow(`M${gapCheek.x + 26},${gapCheek.y + 40} C${gapCheek.x + 28},${gapCheek.y + 22} ${gapCheek.x + 18},${gapCheek.y + 8} ${gapCheek.x + 3},${gapCheek.y + 4}`, `M${gapCheek.x + 10},${gapCheek.y - 2} L${gapCheek.x + 2},${gapCheek.y + 4} L${gapCheek.x + 8},${gapCheek.y + 12}`, 'mk-leak--on-head');
+  airRibbon(`M${gapNose.x - 30},${gapNose.y - 16} C${gapNose.x - 16},${gapNose.y - 24} ${gapNose.x - 3},${gapNose.y - 18} ${gapNose.x + 1},${gapNose.y + 1}`, upp, { weight: 0.9, cls: 'sa-draw', attrs: ' pathLength="1" style="--i:7"' });
 
 // Past the mask: the airway, cut out of the head as on the body figure. What got through is drawn
 // inside it, on its way down the throat: always a faint haze (the gases), darker with a cloth mask
@@ -123,7 +121,7 @@ const scene = [
   `<g class="a-figure">${head}${maskHead()}<path class="a-bg-s" stroke-width="7" d="${AIRWAY}"/></g>${MASKS.map((m) => `<g class="${on(m)}">${head}${maskOn(m)}</g></g>`).join('')}</g>`,
   inside(0.5) + `<g class="${on('cloth')}">${inside(0.4)}</g>`,
   soots,
-  `<g class="${on('cloth', 'surgical', 'carbon')}">${leakNose}${leakCheek}</g>`,
+  `<g class="${on('cloth', 'surgical', 'carbon')}">${leakNose}</g>`,
   ribbons + inRibbon,
 ].join('');
 const alt = [art.mask.alt[locale], art.alt2.plain[locale]].join(locale === 'en' ? ' ' : '');

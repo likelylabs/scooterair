@@ -1,10 +1,14 @@
 ---
 /**
- * /questions/my-child/ — 我的小孩呢？ (brief 7.5; home screen 8)
- *   1  G8, the heights. The number is a breathing-rate fact (air per kilogram), never a number
- *      for child height. The quiet line is statement 5 of the simulation (pushchair height, with
- *      the wind from the scooters, not in every wind), which replaces K4.
- *   +  The back-seat answer, marked as measured abroad and as our inference for Taiwan.
+ * /questions/my-child/ — 我的小孩呢？ (brief 7.5; SPEC-PAGES §Q3; home screen 4)
+ *   1  G8, the heights: headline, body and quiet line are home screen 4's (a test holds them
+ *      equal). The number is a breathing-rate fact (air per kilogram), never a number for child
+ *      height. The quiet line is statement 5 of the simulation (stroller height, with the wind
+ *      from the scooters, not in every wind), which replaces K4. The sheet adds the stroller-height
+ *      estimate with its caveat, then the Taiwan lung-function study (as home's sheet).
+ *   +  #back-seat  marked as measured abroad and as our inference for Taiwan.
+ *   +  #pregnancy  yang2003-preterm-freeway: no figure in view; its sheet has the 500 m, the odds
+ *      ratio and the HEI rating (§A.3).
  */
 import type { Locale } from '@/i18n';
 import { href } from '@/i18n';
@@ -12,13 +16,16 @@ import Screen from '@/components/ui/Screen.astro';
 import HowSheet from '@/components/ui/HowSheet.astro';
 import HowButton from '@/components/ui/HowButton.astro';
 import KindChip from '@/components/ui/KindChip.astro';
-import NextButton from '@/components/ui/NextButton.astro';
 import Phrased from '@/components/ui/Phrased.astro';
 import HeightsScene from '@/components/art/HeightsScene.astro';
 import { fact } from '@/data/facts';
-import { how } from '@/i18n/ui';
+import { simRange } from '@/data/simulation';
+import { chipWhere, how, readerText } from '@/i18n/ui';
+import { sentencesOf } from '@/lib/sentences';
+import home from '@/i18n/pages/home';
 import questions from '@/i18n/pages/questions';
 import { factText, filler, questionNumbers } from './q';
+import QNext from './QNext.astro';
 
 interface Props {
   locale: Locale;
@@ -28,20 +35,37 @@ const { locale, next } = Astro.props;
 const f = filler(locale);
 const nums = questionNumbers(locale);
 const child = { lo: nums.childLo, hi: nums.childHi };
+const heightRatio = simRange('sim.height.ratio');
 const s1 = questions.myChild.s1;
 const back = questions.myChild.backSeat;
+const preg = questions.myChild.pregnancy;
 const air = factText('child-air-per-kg', locale);
+const sp = locale === 'en' ? ' ' : '';
+/** A registry fact's own text, placed by hand where it reads (HowSheet then does not print it twice). */
+const statement = (id: Parameters<typeof fact>[0]) => readerText(fact(id).statement[locale]);
+const caveat = (id: Parameters<typeof fact>[0]) => readerText(fact(id).caveat![locale]);
+// what the handbook found: its statement less the sentence that names the handbook (block 1 names it)
+const airFound = sentencesOf(air.statement).slice(1).join(sp);
+if (!airFound) throw new Error('QMyChild: child-air-per-kg no longer has a finding after its first sentence');
 ---
 
-<Screen locale={locale} n={1} total={1} id="answer" how="how-1" chapter={s1.chapter[locale]} headline={s1.headline[locale]} body={f(s1.body[locale], child)} quiet={s1.quiet[locale]} illustration>
+<Screen locale={locale} n={1} total={1} id="answer" how="how-1" chapter={s1.chapter[locale]} headline={s1.headline[locale]} body={f(s1.body[locale], child)} quiet={f(s1.quiet[locale], { lo: heightRatio.lo, hi: heightRatio.hi })} illustration>
   <HeightsScene slot="picture" locale={locale} />
   <KindChip slot="chips" locale={locale} of={fact('child-air-per-kg')} />
-  <HowSheet slot="sheet" id="how-1" locale={locale} kind="study" facts={['child-air-per-kg', 'sim-pushchair-height']} primary={{ href: href('/evidence/#link-6', locale) }} secondary={{ href: href('/estimate/#simulation', locale), label: how.fullMethod[locale] }}>
+  <HowSheet slot="sheet" id="how-1" locale={locale} kind="study" where={chipWhere.international[locale]} facts={['child-air-per-kg', 'sim-pushchair-height', 'guo2019-lung-function']} caveats={['guo2019-lung-function']} primary={{ href: href('/evidence/#child-air-per-kg', locale) }} secondary={{ href: href('/estimate/#simulation', locale), label: how.fullMethod[locale] }}>
     <p slot="block1">{f(s1.sheet.b1[locale])}</p>
-    <p slot="block2">{air.statement}</p>
-    <p slot="block3">{air.caveat}</p>
+    <p slot="block2">{airFound}</p>
+    <Fragment slot="block3">
+      <p>{air.caveat}</p>
+      {/* the quiet line's estimate in full, then its caveat right under it, before the Taiwan study */}
+      <p>{statement('sim-pushchair-height')}</p>
+      <p class="how__caveat">{caveat('sim-pushchair-height')}</p>
+      <p>{home.s8.sheet.taiwanLead[locale]}{sp}{statement('guo2019-lung-function')} <a href={href('/evidence/#guo2019-lung-function', locale)}>{home.s8.sheet.taiwanLink[locale]}</a></p>
+    </Fragment>
   </HowSheet>
 </Screen>
+
+<slot name="words" />
 
 <section class="q-also" id="back-seat" aria-labelledby="back-seat-h">
   <h2 class="q-also__q" id="back-seat-h"><Phrased text={back.q[locale]} locale={locale} /></h2>
@@ -50,14 +74,32 @@ const air = factText('child-air-per-kg', locale);
     <KindChip locale={locale} of={fact('child-commute-scooter-carson2026')} />
     <HowButton locale={locale} sheet="how-2" />
   </div>
-  <HowSheet id="how-2" locale={locale} kind="measured" facts="child-commute-scooter-carson2026" primary={{ href: href('/evidence/#link-6', locale) }}>
+  <HowSheet id="how-2" locale={locale} kind="measured" facts="child-commute-scooter-carson2026" primary={{ href: href('/evidence/#child-commute-scooter-carson2026', locale) }}>
     <p slot="block1">{f(back.sheet.b1[locale], { year: nums.carsonYear })}</p>
     <p slot="block2">{f(back.sheet.b2[locale])}</p>
   </HowSheet>
-  <div class="q-also__go">
-    <NextButton href={next.href} variant={next.primary ? 'primary' : 'next'}>{next.label}</NextButton>
-  </div>
 </section>
+
+<section class="q-also" id="pregnancy" aria-labelledby="pregnancy-h">
+  <h2 class="q-also__q" id="pregnancy-h"><Phrased text={preg.q[locale]} locale={locale} /></h2>
+  <p class="q-also__a">{f(preg.answer[locale])}</p>
+  <p class="q-also__a">{preg.do[locale]}</p>
+  <div class="q-also__foot">
+    <KindChip locale={locale} kind="study" where={chipWhere.taiwan[locale]} fact="yang2003-preterm-freeway" />
+    <HowButton locale={locale} sheet="how-3" />
+  </div>
+  {/* merge ruling M71: one sentence of hei-sr23-birth-outcomes (HEI's own confidence words), in the sheet only; its caveat prints with it.
+      HEI is listed first so its caveat prints before the Kaohsiung study's, whose last sentence (only the abstract was read) is about that study alone. */}
+  <HowSheet id="how-3" locale={locale} kind="study" where={chipWhere.taiwan[locale]} facts={['hei-sr23-birth-outcomes', 'yang2003-preterm-freeway']} primary={{ href: href('/evidence/#yang2003-preterm-freeway', locale) }}>
+    <Fragment slot="block2">
+      <p>{statement('yang2003-preterm-freeway')}</p>
+      <p>{statement('hei-sr23-birth-outcomes')}</p>
+    </Fragment>
+  </HowSheet>
+</section>
+
+<slot name="act" />
+<QNext next={next} />
 
 <style>
   /* the second question on this page: a card in the same column as the screen above it */
@@ -100,9 +142,5 @@ const air = factText('child-air-per-kg', locale);
     justify-content: space-between;
     gap: var(--tap-gap) var(--sp-3);
     max-inline-size: 40rem;
-  }
-  .q-also__go {
-    max-inline-size: 40rem;
-    margin-block-start: var(--sp-2);
   }
 </style>

@@ -3,7 +3,7 @@
  * SpreadBars — /estimate/#range: the five inputs that move the estimate most (METHOD §7), each
  * as a bar whose length is how many times the dozen scenario's answer moves when that input goes
  * from its low end to its high end. Values are est.recipe.spread (lane A); nothing is typed.
- * The bars are drawn with the estimate's mark (hatched, dashed edge: 算出來的), on a shared
+ * The bars are drawn with the estimate's mark (pale solid fill, solid edge: 算出來的), on a shared
  * scale from 1 (no change) to the largest spread. HTML text, so labels wrap and grow with 字大.
  *
  * Props
@@ -96,8 +96,8 @@ const rows = order.map((k) => ({ k, label: labels[k], x: est.recipe.spread[k], t
     display: block;
     block-size: 100%;
     border-radius: 0.25rem;
-    border: 2px dashed var(--estimate-ink, var(--estimate));
-    background: repeating-linear-gradient(135deg, var(--estimate-wash) 0 5px, color-mix(in srgb, var(--estimate) 55%, transparent) 5px 8px);
+    border: 2px solid var(--estimate-ink, var(--estimate));
+    background: var(--estimate-wash);
     box-sizing: border-box;
   }
   .spread__cap {

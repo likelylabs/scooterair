@@ -8,7 +8,8 @@
  *   - fills any element in the scope marked data-swap-out="n" | "rest" | "pct"
  *     (the host's chip: 機車排的廢氣：少 <b data-swap-out="pct">100</b>%),
  *   - dispatches `sa:swap` ({ n, total }) on the scope.
- * On arrival the picture plays once from 0 to the resting value, then rests.
+ * Nothing plays by itself (claims-policy r11-no-concentration-surge-in-scene): with scripting each
+ * picture starts at its data-swap-start and changes only when the reader moves the slider.
  */
 const scopeOf = (el: Element): HTMLElement => el.closest<HTMLElement>('[data-pick-scope]') ?? (el.parentElement as HTMLElement);
 
@@ -60,13 +61,6 @@ export function setSwap(scope: HTMLElement, n: number, announce = true): void {
   scope.dispatchEvent(new CustomEvent('sa:swap', { bubbles: true, detail: { n, total } }));
 }
 
-const playing = new WeakMap<HTMLElement, number>();
-const stop = (scope: HTMLElement) => {
-  const t = playing.get(scope);
-  if (t) clearInterval(t);
-  playing.delete(scope);
-};
-
 declare global {
   interface Window {
     __saSwap?: boolean;
@@ -77,42 +71,20 @@ if (!window.__saSwap) {
   document.addEventListener('input', (e) => {
     const range = (e.target as Element).closest?.('[data-swap-control] input[type="range"]') as HTMLInputElement | null;
     if (!range) return;
-    const scope = scopeOf(range);
-    stop(scope);
-    setSwap(scope, Number(range.value));
+    setSwap(scopeOf(range), Number(range.value));
   });
   document.addEventListener('click', (e) => {
     const btn = (e.target as Element).closest<HTMLButtonElement>('[data-swap-control] button[data-step]');
     if (!btn || btn.getAttribute('aria-disabled') === 'true') return;
     const scope = scopeOf(btn);
-    stop(scope);
     setSwap(scope, Number(scope.getAttribute('data-swap-n') ?? btn.closest<HTMLElement>('[data-swap-control]')!.dataset.value ?? 0) + Number(btn.dataset.step));
   });
-  // once, on arrival: from all petrol to the resting value, one scooter at a time
-  document.addEventListener('sa:arrive', (e) => {
-    const fig = e.target as HTMLElement;
-    if (!fig.classList.contains('scene--swap') || fig.dataset.swapPlay !== 'true') return;
-    const scope = scopeOf(fig);
-    const rest = Number(fig.dataset.swapRest ?? 10);
-    // a reader already on the controls (keyboard) is never overridden by the arrival play
-    if (scope.querySelector('[data-swap-control]')?.contains(document.activeElement)) return;
-    scope.addEventListener('focusin', (f) => {
-      if (!playing.has(scope) || !(f.target as Element).closest?.('[data-swap-control]')) return;
-      stop(scope);
-      setSwap(scope, rest);
+  // with scripting, each picture starts where its page asks (data-swap-start), quietly; nothing plays
+  const begin = () =>
+    document.querySelectorAll<HTMLElement>('.scene--swap[data-swap-start]').forEach((fig) => {
+      const scope = scopeOf(fig);
+      if (!scope.hasAttribute('data-swap-n')) setSwap(scope, Number(fig.dataset.swapStart), false);
     });
-    let n = 0;
-    setSwap(scope, 0, false);
-    const t = window.setInterval(() => {
-      n += 1;
-      setSwap(scope, n, n >= rest);
-      if (n >= rest) stop(scope);
-    }, 300);
-    playing.set(scope, t);
-    document.addEventListener('sa:motion', (m) => {
-      if ((m as CustomEvent<{ on: boolean }>).detail.on || !playing.has(scope)) return;
-      stop(scope);
-      setSwap(scope, rest);
-    }, { once: true });
-  });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin, { once: true });
+  else begin();
 }

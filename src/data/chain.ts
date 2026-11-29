@@ -12,8 +12,9 @@
 // modelled, international, our arithmetic, prices), verified before secondary.
 
 import type { ChainLink, Evidence, Locale } from './types.ts';
-import { chainLinkLabels, chainLinks } from './types.ts';
-import { factList, localizeFact, type Fact, type LocalizedFact } from './facts.ts';
+import { chainLinkLabels } from './types.ts';
+// a held fact (`hold`, waiting for the owner) is absent from every link and from the context list
+import { shownFactList as factList, localizeFact, type Fact, type LocalizedFact } from './facts.ts';
 import { seriesList, localizeSeries, type Series, type LocalizedSeries } from './series.ts';
 
 const evidenceOrder: Record<Evidence, number> = {
@@ -74,14 +75,4 @@ export function evidenceForLink(link: ChainLink, locale: Locale, opts: { primary
     series,
     counts: { facts: facts.length, series: series.length },
   };
-}
-
-/** One line per link, for an overview of the whole chain. */
-export function chainSummary(locale: Locale): { link: ChainLink; label: string; facts: number; series: number }[] {
-  return chainLinks.map((link) => ({
-    link,
-    label: chainLinkLabels[link].short[locale],
-    facts: factsForLink(link, { primaryOnly: true }).length,
-    series: seriesForLink(link, { primaryOnly: true }).length,
-  }));
 }

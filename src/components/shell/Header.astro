@@ -4,7 +4,7 @@
  * (brief 3.1). From 62em the five menu items also sit inline.
  *
  * The menu is a <details> that overlays the page (no layout shift, works without JavaScript):
- * the five items of the main menu, then the reader's settings (text size, animation, dark
+ * 首頁 / Home, then the five items of the main menu, then the reader's settings (text size, animation, dark
  * theme). A small script adds Escape / outside-click / link-click closing.
  *
  * The header is sized in px on purpose: 字大 and a large browser font scale the page, not its
@@ -29,6 +29,7 @@ interface Props {
 const { locale, switchTo } = Astro.props;
 const other: Locale = locale === 'en' ? 'zh-TW' : 'en';
 const path = Astro.url.pathname;
+const homeUrl = href('/', locale);
 const items = nav.map((item) => {
   const url = href(item.path, locale);
   return { url, label: item.label[locale], current: path === url || path.startsWith(url) };
@@ -64,6 +65,9 @@ const items = nav.map((item) => {
         <div class="menu__panel">
           <nav class="menu__nav" aria-label={ui.primaryNav[locale]}>
             <ul>
+              <li>
+                <a href={homeUrl} aria-current={path === homeUrl ? 'page' : undefined}>{ui.home[locale]}</a>
+              </li>
               {items.map((i) => (
                 <li>
                   <a href={i.url} aria-current={i.current ? 'page' : undefined}>{i.label}</a>
@@ -264,22 +268,25 @@ const items = nav.map((item) => {
     border-radius: 50%;
   }
 
-  @media (min-width: 25em) {
+  /* from a 360 px phone up, 選單 / Menu is written beside the icon */
+  @media (min-width: 22.5em) {
     .menu__btn {
-      padding-inline: 10px 12px;
+      padding-inline: 6px 8px;
     }
     .menu__word {
       position: static;
       inline-size: auto;
       block-size: auto;
+      overflow: visible;
       clip-path: none;
       font-size: 16px;
     }
   }
-  /* English, from 62em until about 1,120 px: the five inline links leave no room for the word
-     "Menu" (it was cut to "Mer" at 1,024 px), so the button is its icon, as on a small phone */
-  @media (min-width: 62em) and (max-width: 69.99em) {
-    .menu__word:lang(en) {
+  /* a narrow phone at 大 / 特大: the icon alone (the word stays for a screen reader), so 選單 / Menu
+     is never cut to "Men" (r3b finding 65) */
+  @media (max-width: 24.99em) {
+    :global(html[data-text='lg']) .menu__word,
+    :global(html[data-text='xl']) .menu__word {
       position: absolute;
       inline-size: 1px;
       block-size: 1px;
@@ -287,13 +294,18 @@ const items = nav.map((item) => {
       clip-path: inset(50%);
     }
   }
+  @media (min-width: 25em) {
+    .menu__btn {
+      padding-inline: 10px 12px;
+    }
+  }
+  /* The five items go inline from 62em in Chinese. The English labels are longer ("Common
+     questions", "Going electric", "What you can do"): inline they need about 1,280 px, so below
+     80em English keeps them in the menu, with the word "Menu" beside the icon. */
   @media (min-width: 62em) {
     .site-header__bar {
       position: relative;
       gap: 16px;
-    }
-    .site-nav {
-      display: block;
     }
     .site-header__tools {
       margin-inline-start: 0;
@@ -307,10 +319,6 @@ const items = nav.map((item) => {
       block-size: auto;
       clip-path: none;
     }
-    /* the five items are inline, so the menu holds the settings only */
-    .menu__nav {
-      display: none;
-    }
     .menu__panel {
       inset-inline: auto 0;
       inline-size: 22rem;
@@ -319,8 +327,32 @@ const items = nav.map((item) => {
       border-block-start: 0;
       border-radius: 0 0 var(--radius-3) var(--radius-3);
     }
-    :global(html:not(.js)) .menu {
+    .site-nav:not(:lang(en)) {
+      display: block;
+    }
+    /* the five items are inline, so the menu holds the settings only */
+    .menu__nav:not(:lang(en)) {
+      display: none;
+    }
+    :global(html:not(.js):not(:lang(en))) .menu {
       display: none; /* nothing in it without scripting */
+    }
+    .site-header__tools:lang(en) {
+      margin-inline-start: auto;
+    }
+  }
+  @media (min-width: 80em) {
+    .site-nav:lang(en) {
+      display: block;
+    }
+    .site-header__tools:lang(en) {
+      margin-inline-start: 0;
+    }
+    .menu__nav:lang(en) {
+      display: none;
+    }
+    :global(html:not(.js):lang(en)) .menu {
+      display: none;
     }
   }
   @media (forced-colors: active) {
@@ -363,8 +395,16 @@ const items = nav.map((item) => {
   // counts it) becomes the fragment; the first screen needs none.
   const readingScreen = (): string => {
     const screens = [...document.querySelectorAll<HTMLElement>('article[data-screen][id]')];
-    if (screens.length < 2) return '';
     const line = innerHeight / 3;
+    if (screens.length < 2) {
+      // a long page without screens (/electric/, /evidence/, /estimate/, /sources/, /about/): the last
+      // section or heading above the line keeps the place; both languages share these ids (r3b finding 93)
+      let last: HTMLElement | null = null;
+      for (const el of document.querySelectorAll<HTMLElement>('main section[id], main h2[id]')) {
+        if (el.getBoundingClientRect().top <= line) last = el;
+      }
+      return last && scrollY > 0 ? `#${last.id}` : '';
+    }
     const on = screens.find((s) => {
       const r = s.getBoundingClientRect();
       return r.top <= line && r.bottom > line;

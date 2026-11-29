@@ -1,17 +1,22 @@
 ---
 /**
- * /questions/one-red-light/ — 等一個紅燈有差嗎？ (brief 7.5; home screens 7 and 6)
- *   1  G7, the road of time, with the stepper (always filled in). The hours a year are our
- *      arithmetic. The five-minute study is a signpost, never a headline or a big number; the
- *      dose arithmetic and the people who work at the kerb are in the sheet.
- *   2  G6, the body: the long-term link, said plainly, with K5 on the same screen.
+ * /questions/one-red-light/ — 等一個紅燈有差嗎？ (brief 7.5; SPEC-PAGES §Q2; home screens 8 and 9)
+ *   1  #answer  K5 as the headline (ui.ts kSentences.K5, not retyped; once on the page), the road of
+ *               time with one signpost (D4: many years, all traffic) and the stepper. The hours a
+ *               year are our arithmetic; the short studies (minutes, hours), the people who work at
+ *               the curb and those who stay an hour are in the sheet.
+ *   2  #more    the body: the long-term link, said plainly as an association.
+ *   +  #older   older people and people with heart or lung disease (sinharay2018-london-walk): the
+ *               finding and the care line in view, the study's figures in its sheet (§A.3).
  */
 import type { Locale } from '@/i18n';
 import { href } from '@/i18n';
-import { chipWhere, kSentences } from '@/i18n/ui';
+import { chipWhere, kSentences, readerText } from '@/i18n/ui';
 import Screen from '@/components/ui/Screen.astro';
 import HowSheet from '@/components/ui/HowSheet.astro';
+import HowButton from '@/components/ui/HowButton.astro';
 import KindChip from '@/components/ui/KindChip.astro';
+import Phrased from '@/components/ui/Phrased.astro';
 import Segmented from '@/components/ui/Segmented.astro';
 import RoadOfTime from '@/components/art/RoadOfTime.astro';
 import BodyFigure from '@/components/art/BodyFigure.astro';
@@ -19,11 +24,11 @@ import BodyPins from '@/components/art/BodyPins.astro';
 import WorkingSum from '@/components/charts/WorkingSum.astro';
 import { workingHoursPerYear } from '@/components/charts/core/workingSum';
 import { defaultRedsPerDay, redsPerDayOptions } from '@/data/estimate';
+import { fact } from '@/data/facts';
 import questions from '@/i18n/pages/questions';
 import { filler, yearHours } from './q';
 import SimText from '@/components/pages/estimate/SimText.astro';
-import { sim } from '@/data/simulation';
-import { fill } from '@/i18n/pages/_copy';
+import QNext from './QNext.astro';
 
 interface Props {
   locale: Locale;
@@ -33,35 +38,41 @@ const { locale, next } = Astro.props;
 const f = filler(locale);
 const s1 = questions.oneRedLight.s1;
 const s2 = questions.oneRedLight.s2;
-const where = [chipWhere.taiwan, chipWhere.abroad, chipWhere.international];
-const posts = s1.posts.map((p, i) => ({ when: f(p.when[locale]), text: f(p.text[locale]), kind: 'study', where: where[i][locale] })) as [Post, Post, Post];
-type Post = { when: string; text: string; kind: string; where?: string };
+const older = questions.oneRedLight.older;
+const sp = locale === 'en' ? ' ' : '';
+/** K5, with a line break after its question mark (the K scan reads the text without the mark). */
+const k5 = kSentences.K5[locale].replace(/([？?])\s*/, (_m, q: string) => `${q}${locale === 'en' ? ' ' : ''}|`);
+const posts = [{ when: s1.posts.years.when[locale], text: f(s1.posts.years.text[locale]), kind: 'study', where: chipWhere.international[locale] }];
+const studyWhere = [chipWhere.taiwan, chipWhere.abroad, chipWhere.international];
 const pins = ['nose', 'lungs', 'blood'] as const;
-const gap = locale === 'en' ? ' ' : '';
 const routeFacts = ['route-irritant-vapour', 'route-particles-deep-lung'] as const;
-const stayBasis = { h: sim.benzene.referenceBasis_h, lo: sim.benzene.emissionUncertain.lo, hi: sim.benzene.emissionUncertain.hi };
+/** A registry fact's own text, placed by hand where it reads (HowSheet then does not print it twice). */
+const caveat = (id: Parameters<typeof fact>[0]) => readerText(fact(id).caveat![locale]);
+const statement = (id: Parameters<typeof fact>[0]) => readerText(fact(id).statement[locale]);
 ---
 
-<Screen locale={locale} n={1} total={1} id="answer" how="how-1" chapter={s1.chapter[locale]} headline={s1.headline[locale]} quiet={f(s1.quiet[locale])}>
+<Screen locale={locale} n={1} total={1} id="answer" how="how-1" chapter={s1.chapter[locale]} headline={k5} quiet={f(s1.quiet[locale])}>
   <RoadOfTime slot="picture" locale={locale} posts={posts} reds={defaultRedsPerDay} class="q-plate" />
   <Segmented slot="controls" name="reds" legend={s1.stepper[locale]} value={String(defaultRedsPerDay)} options={redsPerDayOptions.map((n) => ({ value: String(n), label: f(s1.stepperOption[locale], { n }) }))} />
-  <p slot="body">{redsPerDayOptions.map((n) => <span data-when-reds={n} data-say>{f(s1.body[`reds${n}`][locale], yearHours(n, locale))}</span>)}{gap}{f(s1.body.posts[locale])}</p>
+  <p slot="body">{f(s1.body.lead[locale])}{sp}{redsPerDayOptions.map((n) => <span data-when-reds={n} data-say>{f(s1.body[`reds${n}`][locale], yearHours(n, locale))}</span>)}</p>
   <KindChip slot="chips" locale={locale} kind="derived" />
-  <HowSheet slot="sheet" id="how-1" locale={locale} kind="derived" title={s1.sheet.title[locale]} facts={['lung2025-peaks-hrv', 'mccreanor2007-london-walk', 'hei-sr23-trap-associations', 'sim-benzene-stayers-1h']} primary={{ href: href('/evidence/#link-5', locale) }}>
+  <HowSheet slot="sheet" id="how-1" locale={locale} kind="derived" title={s1.sheet.title[locale]} facts={['hei-sr23-trap-associations', 'sim-benzene-stayers-1h', 'street-vendor-hours-2023', 'lung2025-peaks-hrv', 'mccreanor2007-london-walk']} primary={{ href: href('/evidence/#hei-sr23-trap-associations', locale) }}>
     <p slot="block1">{f(s1.sheet.b1[locale])}</p>
     {/* the sheet leaves its screen when it opens, so it cannot follow the stepper: it shows the sum for the first choice */}
     <WorkingSum slot="block2" locale={locale} {...workingHoursPerYear(defaultRedsPerDay, locale)} />
     <Fragment slot="block3">
       <p>{f(s1.sheet.b3[locale])}</p>
-      {s1.sheet.stayers.map((l) => <SimText locale={locale} text={fill(l[locale], stayBasis)} slots={{ times: 'sim.benzene.stay1hTimes' }} />)}
+      <SimText locale={locale} text={s1.sheet.stayers[0][locale]} slots={{ times: 'sim.benzene.stay1hTimes' }} />
+      {/* the estimate's basis and doubt, the registry's own words, then the rest of its carries */}
+      <p>{caveat('sim-benzene-stayers-1h')}{sp}{s1.sheet.stayers[1][locale]}</p>
     </Fragment>
     <section class="q-studies">
       <h3 class="q-studies__title">{s1.sheet.studiesTitle[locale]}</h3>
       <ul class="q-studies__list">
         {s1.sheet.studies.map((x, i) => (
           <li>
-            <KindChip locale={locale} kind="study" where={where[i][locale]} size="sm" />
-            <span>{f(x[locale])}</span>
+            <KindChip locale={locale} kind="study" where={studyWhere[i][locale]} size="sm" />
+            <span>{f(x[locale])}{i === 1 && `${sp}${caveat('mccreanor2007-london-walk')}`}</span>
           </li>
         ))}
       </ul>
@@ -69,20 +80,44 @@ const stayBasis = { h: sim.benzene.referenceBasis_h, lo: sim.benzene.emissionUnc
   </HowSheet>
 </Screen>
 
-<Screen locale={locale} n={2} total={1} id="more" how="how-2" chapter={s2.chapter[locale]} headline={s2.headline[locale]} body={f(s2.body[locale])} quiet={kSentences.K5[locale]} illustration="body" next={next}>
+<slot name="words" />
+
+<Screen locale={locale} n={2} total={1} id="more" how="how-2" chapter={s2.chapter[locale]} headline={s2.headline[locale]} body={f(s2.body[locale])} quiet={s2.quiet[locale]} illustration="body">
   <BodyFigure slot="picture" locale={locale} pins={[...pins]} />
   <BodyPins locale={locale} items={pins.map((pin) => ({ pin, text: s2.pins[pin][locale] }))} />
   <KindChip slot="chips" locale={locale} kind="study" where={chipWhere.longTermAllTraffic[locale]} fact="hei-sr23-trap-associations" />
-  <HowSheet slot="sheet" id="how-2" locale={locale} kind="study" where={chipWhere.international[locale]} facts={['hei-sr23-trap-associations', ...routeFacts]} primary={{ href: href('/evidence/#link-5', locale) }}>
+  <HowSheet slot="sheet" id="how-2" locale={locale} kind="study" where={chipWhere.international[locale]} facts={['hei-sr23-trap-associations', ...routeFacts]} primary={{ href: href('/evidence/#route-particles-deep-lung', locale) }}>
     <p slot="block1">{f(s2.sheet.b1[locale])}</p>
     <p slot="block2">{f(s2.sheet.b2[locale])}</p>
     <Fragment slot="block3">
       <p>{f(s2.sheet.b3[locale])}</p>
-      <p>{f(s2.sheet.routes[locale])}</p>
+      <p>{s2.sheet.routes[locale]}</p>
       <p>{s2.sheet.routesNote[locale]}</p>
     </Fragment>
   </HowSheet>
 </Screen>
+
+<section class="q-also" id="older" aria-labelledby="older-h">
+  <h2 class="q-also__q" id="older-h"><Phrased text={older.q[locale]} locale={locale} /></h2>
+  <div class="q-also__lines">
+    <p class="q-also__a">{older.answer[locale]}</p>
+    <p class="q-also__a">{older.care[locale]}</p>
+    <p class="q-also__a">{older.do[locale]}</p>
+  </div>
+  <div class="q-also__foot">
+    <KindChip locale={locale} of={fact('sinharay2018-london-walk')} />
+    <HowButton locale={locale} sheet="how-3" />
+  </div>
+  <HowSheet id="how-3" locale={locale} kind="study" where={chipWhere.abroad[locale]} facts="sinharay2018-london-walk" primary={{ href: href('/evidence/#sinharay2018-london-walk', locale) }}>
+    <Fragment slot="block2">
+      <p>{statement('sinharay2018-london-walk')}</p>
+      <p>{older.sheet.words[locale]}</p>
+    </Fragment>
+  </HowSheet>
+</section>
+
+<slot name="act" />
+<QNext next={next} />
 
 <style>
   .q-studies {
@@ -110,5 +145,43 @@ const stayBasis = { h: sim.benzene.referenceBasis_h, lo: sim.benzene.emissionUnc
     justify-items: start;
     font-size: var(--fs-base);
     line-height: var(--lh-read);
+  }
+  /* the second question on this page: a card in the same column as the screens above it (as on
+     /questions/my-child/#back-seat) */
+  .q-also {
+    display: grid;
+    gap: var(--sp-3);
+    inline-size: min(100% - 2 * var(--gutter), var(--screen-max));
+    margin: var(--sp-5) auto 0;
+  }
+  .q-also__q {
+    margin: 0;
+    padding-block-start: var(--sp-5);
+    border-block-start: 1px solid var(--line);
+    font-family: var(--font-heading);
+    font-size: clamp(1.375rem, 6.9vw, var(--fs-headline));
+    font-weight: var(--fw-black);
+    line-height: var(--lh-headline);
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+  .q-also__lines {
+    display: grid;
+    gap: var(--sp-2);
+    max-inline-size: 40rem;
+  }
+  .q-also__a {
+    margin: 0;
+    font-size: var(--fs-base);
+    line-height: var(--lh-read);
+    color: var(--ink);
+  }
+  .q-also__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--tap-gap) var(--sp-3);
+    max-inline-size: 40rem;
   }
 </style>

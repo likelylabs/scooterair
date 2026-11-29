@@ -63,8 +63,8 @@ export function renderWaffle(p: WaffleProps): ChartRender {
     viewBox: `0 0 ${size(cols)} ${size(rowsN)}`,
     maxWidth: `${Math.min(20, cols * 1.9)}rem`,
     legend: [
-      ...parts.map((part, pi) => ({ label: `${f(part.value)} · ${part.label}`, tone: part.tone, shape: CUTS[pi] ?? ('rect' as const) })),
-      ...(total - counted > 0 ? [{ label: `${f(total - counted)} · ${p.restLabel}`, tone: 'neutral' as Tone, shape: 'hollow' as const }] : []),
+      ...parts.map((part, pi) => ({ label: `${f(part.value)}${(locale === 'en' ? ' · ' : '‧')}${part.label}`, tone: part.tone, shape: CUTS[pi] ?? ('rect' as const) })),
+      ...(total - counted > 0 ? [{ label: `${f(total - counted)}${(locale === 'en' ? ' · ' : '‧')}${p.restLabel}`, tone: 'neutral' as Tone, shape: 'hollow' as const }] : []),
     ],
     table: {
       head: [p.categoryLabel, p.valueLabel],

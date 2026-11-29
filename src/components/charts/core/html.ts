@@ -12,7 +12,7 @@
  *   - Marks that carry meaning have `data-mark` (the acceptance check reads their paint for
  *     3:1 contrast) and are told apart by shape, never by colour alone:
  *       measured  solid ink dot or solid ink bar
- *       estimate  hatched band with a dashed edge (never a dot, never a line)
+ *       estimate  pale solid band with a solid edge (never a dot, never a line)
  *       official  solid ink square
  *   - The wrapper carries `data-chart` (so the checks know its numbers are a chart's own),
  *     `role="group"` with the chart's name, and starts with a visually hidden sentence that
@@ -41,16 +41,18 @@ export const pc = (v: number): string => `${+Math.max(0, v).toFixed(2)}%`;
  */
 export function chipHtml(kind: ReaderKind, locale: Loc, where?: string): string {
   const label = readerKindLabels[kind].label[locale];
-  const dot = locale === 'en' ? ' · ' : '・';
+  const dot = locale === 'en' ? ' · ' : '‧';
   return `<span class="c-chip c-chip--${kind}" data-chip="${kind}">${chipGlyphSvg(kind)}<span class="c-chip__t">${esc(label)}${where ? `<span class="c-chip__w">${esc(dot + where)}</span>` : ''}</span></span>`;
 }
 
 /**
- * The hatch an estimate is drawn with: ochre strokes at 45° on the ochre wash. Put it inside
- * the <svg> that uses it and fill with `url(#${id})`. Ids must be unique on the page.
+ * The fill an estimate is drawn with: the paler ochre wash, solid, inside a solid ochre edge
+ * (SPEC-R3A M75, LEAD-RULINGS 14: no hatching, no dashed edge; the word 推估 / Estimate says
+ * what it is). Put it inside the <svg> that uses it and fill with `url(#${id})`. Ids must be
+ * unique on the page.
  */
-export function hatchDef(id: string): string {
-  return `<defs><pattern id="${id}" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)"><rect class="hc-hatch-bg" width="7" height="7"/><line class="hc-hatch-line" x1="1.5" y1="0" x2="1.5" y2="7"/></pattern></defs>`;
+export function estimateFillDef(id: string): string {
+  return `<defs><pattern id="${id}" patternUnits="userSpaceOnUse" width="7" height="7"><rect class="hc-est-bg" width="7" height="7"/></pattern></defs>`;
 }
 
 /** Thin vertical guides inside one row's plot, at the axis ticks (percent positions). */

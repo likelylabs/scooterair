@@ -1,0 +1,33 @@
+---
+/**
+ * BackToToc — the last line of every /estimate/ section (SPEC-PAGES §E1): 回到目錄 ↑ / Back to
+ * contents ↑, a 48 px link to the page's contents (#es-toc-t).
+ *
+ * Props
+ *   locale  Locale (read from the URL when left out)
+ */
+import { localeFromParam, type Locale } from '@/i18n';
+import estimateCopy from '@/i18n/pages/estimate';
+
+interface Props {
+  locale?: Locale;
+}
+const locale = Astro.props.locale ?? localeFromParam(Astro.params.lang);
+---
+
+<p class="es-back"><a href="#es-toc-t">{estimateCopy.backToToc[locale]}</a></p>
+
+<style>
+  .es-back {
+    margin-block: var(--sp-6) 0;
+  }
+  .es-back a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--tap);
+    color: var(--ink);
+    font-weight: var(--fw-bold);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+</style>

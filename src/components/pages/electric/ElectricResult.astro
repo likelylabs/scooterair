@@ -105,6 +105,23 @@ const r: Rendered = rendered ?? { verdict: 'C', sentence: '', answersHtml: '', t
     font-size: var(--fs-base);
     line-height: var(--lh-read);
   }
+  /* SPEC-MONEY §9.6: the buttons and links under card 3 keep 8 px apart and a 48 px target */
+  .ans-btn {
+    margin-inline-end: var(--sp-2);
+  }
+  .ans-levers a,
+  .ans-line a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--tap);
+    margin-block: 0.25rem;
+    margin-inline-start: var(--sp-2);
+  }
+  .op-work__side,
+  .op-work__title {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
   .el-who,
   .el-voice {
     font-size: var(--fs-base);
@@ -283,6 +300,10 @@ const r: Rendered = rendered ?? { verdict: 'C', sentence: '', answersHtml: '', t
   }
   .el-tag--secondary {
     border-style: dashed;
+    /* wraps inside its cell at 特大 on a phone instead of running over the range beside it (r3b finding 72) */
+    display: inline-block;
+    max-inline-size: 100%;
+    white-space: normal;
   }
   .el-tag--upto {
     border-color: var(--exhaust);
@@ -500,12 +521,14 @@ const r: Rendered = rendered ?? { verdict: 'C', sentence: '', answersHtml: '', t
     position: relative;
     display: inline-grid;
     place-items: center;
-    inline-size: 1.6em;
+    /* a pill: the glyph and 「為什麼？」 / "Why?" beside it (SPEC-MONEY §9.8) */
+    inline-size: auto;
     block-size: 1.6em;
     margin-inline-start: 0.3em;
-    padding: 0;
+    padding: 0 0.6em;
     border: 1px solid var(--line-strong);
-    border-radius: 50%;
+    border-radius: 999px;
+    white-space: nowrap;
     background: var(--surface);
     color: var(--ink);
     font: inherit;
@@ -517,7 +540,8 @@ const r: Rendered = rendered ?? { verdict: 'C', sentence: '', answersHtml: '', t
   .el-note::after {
     content: '';
     position: absolute;
-    inset: calc((1.6em - var(--tap)) / 2);
+    inset-block: calc((1.6em - var(--tap)) / 2);
+    inset-inline: 0;
   }
   .el-note[aria-expanded='true'] {
     background: var(--ink);

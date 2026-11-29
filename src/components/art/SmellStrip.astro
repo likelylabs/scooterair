@@ -1,8 +1,8 @@
 ---
 /**
  * SmellStrip — 聞得到／聞不到 (blueprint V10). Two columns with nose glyphs:
- * a filled nose for what a smell tells you, a hollow dashed one for what it
- * never reports. Used once, in Link 4. It ranks nothing by harm. No footer line: the
+ * a filled nose for what a smell tells you, the same nose in a paler solid tone for what it
+ * never reports (M60: no dashed marks; each column's title says what it means). Used once, in Link 4. It ranks nothing by harm. No footer line: the
  * screen it sits on carries 聞不到，不代表空氣乾淨 as its headline.
  *
  * Props
@@ -59,7 +59,7 @@ const s = art.smell;
     min-inline-size: 0;
   }
   .smell__col--cannot {
-    border-block-start-style: dashed;
+    border-block-start-color: var(--line-strong);
     border-inline-start: 1px solid var(--line-strong);
   }
   .smell__col--can {

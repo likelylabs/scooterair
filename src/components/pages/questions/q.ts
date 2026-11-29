@@ -12,12 +12,13 @@ import { fill } from '@/i18n/pages/_copy';
 import { est, time, dose, waitPerRed_s, type RedsPerDay } from '@/data/estimate';
 import { facts, localizeFact, type FactId } from '@/data/facts';
 import { getSource, type SourceId } from '@/data/sources';
+import { econData } from '@/data/econ';
 import questions from '@/i18n/pages/questions';
 
 export type Slug = keyof typeof questions.items;
 
 /** The seven questions, in the order the home page tells the story (brief 3.2). */
-export const slugs = ['smell', 'beside-me', 'app', 'one-red-light', 'my-child', 'rider', 'mask'] as const satisfies readonly Slug[];
+export const slugs = ['smell', 'one-red-light', 'my-child', 'beside-me', 'mask', 'rider', 'app'] as const satisfies readonly Slug[];
 {
   const missing = (Object.keys(questions.items) as Slug[]).filter((s) => !(slugs as readonly string[]).includes(s));
   if (missing.length || slugs.length !== 7) throw new Error(`[questions] the order list and the copy disagree: ${missing.join(', ')}`);
@@ -28,7 +29,7 @@ export const moved = { 'how-much': '/estimate/', electric: '/electric/' } as con
 
 /** The chip an index card carries: the kind of answer the page gives (brief 7.5). */
 export const cardChip: Record<Slug, { kind: ChipKind; fact?: FactId }> = {
-  smell: { kind: 'derived' },
+  smell: { kind: 'estimate', fact: 'smell-comes-with-benzene' },
   'beside-me': { kind: 'measured', fact: 'iot-setback-measured' },
   app: { kind: 'measured', fact: 'taipei-roadside-co-2024' },
   'one-red-light': { kind: 'derived' },
@@ -104,6 +105,9 @@ export function questionNumbers(locale: Locale): Record<string, string> {
     secHi: n(waitPerRed_s.hi),
     days: n(365),
     share: n(dose.dayShare.underPct),
+    // merge ruling M71: a street vendor's day (DGBAS 2023, setting up and packing up counted), in hours
+    vendor: n(datum('street-vendor-hours-2023', 'hoursPerDay'), 1),
+    vendorYear: String(sourceYear('dgbas-vendor-survey-2023-hours')),
     // children
     childLo: n(est.child.airPerKg.lo),
     childHi: n(est.child.airPerKg.hi),
@@ -125,6 +129,20 @@ export function questionNumbers(locale: Locale): Record<string, string> {
     earloop: fixed(datum('mask-ilosh-taiwan', 'earloopN95'), 1),
     medical: fixed(datum('mask-ilosh-taiwan', 'medical'), 1),
     fitPassed: n(datum('mask-ilosh-taiwan', 'earloopFitPassed')),
+    // standing back: how much less benzene on the quieter route (as act.walk.routeWhy)
+    benzene: n(Math.round(-datum('wu2021-quiet-route', 'benzene')), 0),
+    // pregnancy: the year the Kaohsiung freeway study was published
+    pregYear: String(sourceYear('yang-2003-aeh')),
+    // scooters' shares of Taiwan's emissions (TEDS 13.0), in percent with two decimals
+    nmhc: `${fixed(datum('teds13-mc-nmhc-share', 'combined'), 2)}%`,
+    pm25share: `${fixed(datum('teds13-mc-pm25-share', 'combined'), 2)}%`,
+    // inspection: four-stroke attendance and failure in 2025 (percent), and the age from which a
+    // gasoline scooter is inspected (the money data's own figure, as on /act/)
+    attend: fixed(datum('inspection-2025', 'fourStrokeAttendance'), 2),
+    fail: fixed(datum('inspection-2025', 'fourStrokeFailure'), 2),
+    age: n(econData.fees.inspection.gasolineFromAgeYears, 0),
+    // switching off: the Vietnam test's break-even stop, in seconds
+    viet: n(datum('idle-stop-mixed-evidence', 'vietnamBreakEven'), 0),
   };
 }
 
@@ -143,6 +161,17 @@ export function filler(locale: Locale) {
     });
     return typeset(out, locale);
   };
+}
+
+/**
+ * A question page's title and description (SPEC-PAGES §Q0.5; also its og:title, og:description
+ * and twitter:description). One function for the page ([slug].astro) and for a redirect that lands
+ * on it (layouts/Redirect.astro), so an old link previews exactly as the page it lands on
+ * (MERGE-RULINGS M41, M63; site check 7).
+ */
+export function questionMeta(slug: Slug, locale: Locale): { title: string; description: string } {
+  const item = questions.items[slug];
+  return { title: typeset(item.meta.title[locale], locale), description: filler(locale)(item.meta.description[locale]) };
 }
 
 /** Hours a year at red lights, for the stepper's three sentences (time.hoursPerYear). */

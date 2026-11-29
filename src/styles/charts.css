@@ -527,8 +527,9 @@ a.hc-row__link:hover {
   color: var(--ink);
 }
 a.hc-row__link .hc-row__n {
-  text-decoration: underline dashed var(--estimate);
-  text-decoration-thickness: 2px;
+  /* a thin solid ochre underline (M97: never dashed) */
+  text-decoration: underline solid var(--estimate);
+  text-decoration-thickness: 1.5px;
   text-underline-offset: 0.28em;
 }
 .hc-row__tail {
@@ -606,18 +607,14 @@ a.hc-row__link .hc-row__n {
 .hc-solid {
   fill: var(--chart-ink);
 }
-/* estimate: a hatched band with a dashed edge. Never a dot, never a line */
+/* estimate: a band in the paler ochre wash with a solid ochre edge, named 推估 / Estimate in
+   words beside it. Never a dot, never a line; no hatching and no dashed edge (SPEC-R3A M75) */
 .hc-band {
   stroke: var(--estimate);
   stroke-width: 2;
-  stroke-dasharray: 5 3.5;
 }
-.hc-hatch-bg {
+.hc-est-bg {
   fill: var(--estimate-wash);
-}
-.hc-hatch-line {
-  stroke: var(--estimate);
-  stroke-width: 2.2;
 }
 /* where the street's own level falls, repeated in every row below it */
 .hc-guide {
@@ -630,17 +627,17 @@ a.hc-row__link .hc-row__n {
   fill: var(--chart-ink);
   fill-opacity: 0.12;
 }
-/* the part of a list price that comes off: an outline only, dashed, in the bar's own tone */
+/* the part of a list price that comes off: the same bar, solid, in a paler shade of its own tone;
+   its meaning is said in words beside it (the row's sub-line and the key line). No dashed outline:
+   a mark that needs a key breaks LEAD-RULINGS 14 (MERGE-RULINGS M44). */
 .hc-off {
-  fill: var(--here, var(--bg));
-  stroke-width: 2;
-  stroke-dasharray: 4 3;
+  stroke: none;
 }
 .hc-off--exhaust {
-  stroke: var(--chart-exhaust);
+  fill: color-mix(in srgb, var(--chart-exhaust) 32%, var(--here, var(--bg)));
 }
 .hc-off--clean {
-  stroke: var(--chart-clean);
+  fill: color-mix(in srgb, var(--chart-clean) 32%, var(--here, var(--bg)));
 }
 /* a thin bar for the second-choice options of G13 (battery swapping): filled in its own darker
    shade, so a real value never reads as an empty bar */
@@ -792,7 +789,7 @@ a.hc-row__link .hc-row__n {
   color: var(--bg);
 }
 .c-chip--estimate {
-  border-style: dashed;
+  border-style: solid;
   border-color: var(--estimate);
   background: var(--estimate-wash);
   color: var(--estimate-ink);
@@ -1013,13 +1010,13 @@ a.hc-row__link .hc-row__n {
   display: block;
 }
 .hc-key--off {
-  border: 2px dashed var(--ink-2);
+  background: color-mix(in srgb, var(--ink-2) 32%, var(--bg));
 }
 .hc-key--off.hc-key--exhaust {
-  border-color: var(--chart-exhaust);
+  background: color-mix(in srgb, var(--chart-exhaust) 32%, var(--bg));
 }
 .hc-key--off.hc-key--clean {
-  border-color: var(--chart-clean);
+  background: color-mix(in srgb, var(--chart-clean) 32%, var(--bg));
 }
 .hc-keyline {
   margin-block-start: var(--sp-3) !important;
@@ -1095,12 +1092,13 @@ a.hc-row__link .hc-row__n {
   font-size: var(--fs-xs);
   font-weight: var(--fw-bold);
 }
+/* a thin solid rule each side of the words (MERGE-RULINGS M60: no dotted line that stands for something) */
 .hc-divider::before,
 .hc-divider::after {
   content: '';
   flex: 1;
   block-size: 0;
-  border-block-start: 2px dotted var(--line-strong);
+  border-block-start: 1px solid var(--line-strong);
 }
 .hc-divider::before {
   flex: 0 0 0.75rem;
@@ -1162,7 +1160,7 @@ a.hc-row__link .hc-row__n {
   border-width: 3px;
 }
 .hc-sum__box--estimate {
-  border: 3px dashed var(--estimate);
+  border: 3px solid var(--estimate);
   background: var(--estimate-wash);
 }
 .hc-sum__box--estimate .hc-sum__l {
@@ -1245,8 +1243,7 @@ a.hc-row__link .hc-row__n {
     animation: none !important;
   }
   .hc-band,
-  .hc-hatch-bg,
-  .hc-hatch-line,
+  .hc-est-bg,
   .c-chip {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
@@ -1266,13 +1263,12 @@ a.hc-row__link .hc-row__n {
     fill: CanvasText;
   }
   .hc-band,
-  .hc-hatch-line,
   .hc-guide,
   .hc-zoom__who,
   .hc-bracket {
     stroke: CanvasText;
   }
-  .hc-hatch-bg,
+  .hc-est-bg,
   .hc-off,
   .hc-outline {
     fill: Canvas;
@@ -1303,7 +1299,7 @@ a.hc-row__link .hc-row__n {
 
 /* ============================================================================================
  * The simulation's charts (SimCompare, SimSeconds, SimAbove; /estimate/#simulation and home
- * screen 5). Built on the .hc rows above: estimates are hatched bands with a dashed edge, a
+ * screen 5). Built on the .hc rows above: estimates are pale solid bands with a solid edge, a
  * reference value is a solid ink line, and every word is HTML text.
  * ============================================================================================ */
 .hc-sim__label {
@@ -1367,7 +1363,7 @@ a.hc-row__link .hc-row__n {
   font-size: var(--fs-xs);
   font-weight: var(--fw-bold);
 }
-/* lower confidence: lighter hatch, and the row says 信心低 in words */
+/* lower confidence: a lighter fill, and the row says 可信程度低 in words */
 .hc-band--low {
   fill-opacity: 0.6;
 }

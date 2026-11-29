@@ -2,12 +2,12 @@
 
 Written 2026-11-26 by the design lead. This is the one document implementers follow. It replaces `docs/editorial-blueprint.md` and the three proposals. Where this brief and a proposal disagree, this brief wins.
 
-Repository: `/home/user/scooterair` (Astro + TypeScript). Live site: `https://likelylabs.com/scooterair/`, English at `/en/`.
+Repository: this one (Astro + TypeScript). Live site: `https://likelylabs.com/scooterair/`, English at `/en/`.
 
 **Read these two files before anything else.** They are the source of truth for every air number on the site:
 
-- `/home/user/scooterair/research/estimate/METHOD.md` (signed 2026-11-26)
-- `/home/user/scooterair/research/estimate/results.json`
+- `research/estimate/METHOD.md` (signed 2026-11-26)
+- `research/estimate/results.json`
 
 **The estimate is finished.** Earlier instructions said its numbers were not ready. They are, and they are modest. That fact shapes this brief more than any proposal did:
 
@@ -20,18 +20,7 @@ Repository: `/home/user/scooterair` (Astro + TypeScript). Live site: `https://li
 
 Beside a dozen scooters the pack adds about 0.05 to 1 ppm of carbon monoxide. The street already holds about 0.5 ppm. Everything is far below the WHO 15-minute guideline (about 87 ppm). So the page cannot rest on a frightening number. It rests on what is true and visible: the smell, how close and how low the tailpipes are, who stands there, that it happens every day, and that an electric scooter has no tailpipe.
 
-Reference pictures (open them; do not copy their numbers):
-
-| What | Path |
-|---|---|
-| Base design, seven screens | `/tmp/claude-0/-home-user-scooterair/3096f22d-9964-5310-9b6f-44efda6d48e8/scratchpad/redesign/proposal-picture-first/mock/contact-sheet.png` |
-| Body picture, zoom-out strip, recipe sheet | `/tmp/claude-0/-home-user-scooterair/3096f22d-9964-5310-9b6f-44efda6d48e8/scratchpad/redesign/proposal-one-walk/contact-sheet.png` |
-| "How we know" sheet layout | `/tmp/claude-0/-home-user-scooterair/3096f22d-9964-5310-9b6f-44efda6d48e8/scratchpad/redesign/proposal-one-number/07-sheet.png` |
-| Money screen with one personal figure | `/tmp/claude-0/-home-user-scooterair/3096f22d-9964-5310-9b6f-44efda6d48e8/scratchpad/redesign/proposal-one-number/06-money.png` |
-| Film prototype (working) | `/tmp/claude-0/-home-user-scooterair/3096f22d-9964-5310-9b6f-44efda6d48e8/scratchpad/redesign/film/index.html` |
-| Film port instructions | `/tmp/claude-0/-home-user-scooterair/3096f22d-9964-5310-9b6f-44efda6d48e8/scratchpad/redesign/film/INTEGRATION.md` |
-| Inventory of every "nobody measured" string | `/tmp/claude-0/-home-user-scooterair/3096f22d-9964-5310-9b6f-44efda6d48e8/scratchpad/redesign/inventory/inventory.json` |
-| Reviewers' findings on the current pages | `/tmp/claude-0/-home-user-scooterair/3096f22d-9964-5310-9b6f-44efda6d48e8/scratchpad/findings/*.json` |
+The reference pictures, the film prototype and the reviewers' findings this brief was written from were working files of the design session and are not in the repository; the brief itself says everything an implementer needs from them.
 
 ---
 
@@ -849,7 +838,7 @@ No two lanes edit the same file. A lane that needs a change in another lane's fi
 
 **Phase 1 — in parallel (all lanes).** C draws the scenes; D builds the charts; E builds the home page on B, C, D; F ports the film; G builds `/estimate/` and reworks `/evidence/` and `/sources/`; H the question pages; I the calculator's opening state; J `/act/`, `/about/`, print pages and share-card text. Each lane removes its own use of the components listed for removal.
 
-**Phase 2 — integrate (K, with each lane fixing its own files).** `npm run check` and `npm run build`; run `scripts/check-site.mjs`; phone screenshots of every page at 320, 360 and 390 px in both languages, both themes, 標準 and 特大 (use `emulateSystemFont` from `/tmp/claude-0/-home-user-scooterair/3096f22d-9964-5310-9b6f-44efda6d48e8/scratchpad/lib.cjs` so Chinese renders in a phone font).
+**Phase 2 — integrate (K, with each lane fixing its own files).** `npm run check` and `npm run build`; run `scripts/check-site.mjs`; phone screenshots of every page at 320, 360 and 390 px in both languages, both themes, 標準 and 特大 (with a phone font for Chinese, so the screenshots show what a phone shows).
 
 **Phase 3 — clean up and render (K, then J and F).** Delete the removed components and `gaps.ts` once nothing imports them; refresh `copy-allowlist.json` (the stale reasons at the lines the inventory lists); re-render all share cards and the film card; export the MP4; run `npm run headline-font` and commit `src/styles/fonts/` because every headline changed; the four reader walk-throughs.
 

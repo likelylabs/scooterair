@@ -21,6 +21,7 @@ import { est } from '@/data/estimate';
 import { fact } from '@/data/facts';
 import { CARD, cardArt } from '@/components/art/card-art';
 import { shareCardContent, shareCardIds, type ShareCardId } from '@/lib/share-cards';
+import { art as artWords } from '@/i18n/art';
 
 export function getStaticPaths() {
   if (process.env.SA_SHARE_CARDS !== '1') return [];
@@ -35,6 +36,10 @@ const art = cardArt(c.art, { inlet: { lo: station.inletLow.value, hi: station.in
 const { head, tag } = art.layout;
 const box = `${art.box.x} ${art.box.y} ${art.box.w} ${art.box.h}`;
 const headStyle = `left:${head.x}px;top:${head.y}px;width:${head.w}px;height:${head.h}px;--align:${head.align}`;
+// the home card's billboard words (SPEC-HERO §2.2), set in HTML over the drawing as on the home page; sizes follow the board's width
+const bb = art.board;
+const W = artWords.hero.billboard;
+const bbAt = (p: { x: number; y: number }, size: number) => `left:${p.x}px;top:${p.y}px;font-size:${Math.round(size)}px`;
 const tagStyle = tag.end ? `right:${CARD.w - tag.x}px;top:${tag.y}px` : `left:${tag.x}px;top:${tag.y}px`;
 ---
 
@@ -44,7 +49,17 @@ const tagStyle = tag.end ? `right:${CARD.w - tag.x}px;top:${tag.y}px` : `left:${
     <div class="card__veil" style={`left:${head.x - 140}px;width:${head.w + 280}px;height:${head.y + head.h + 40}px`}></div>
     <div class="card__head" style={headStyle}>
       <h1 class="card__title"><Phrased text={c.title} locale={locale} /></h1>
+      {c.line && <p class="card__line"><Phrased text={c.line} locale={locale} /></p>}
     </div>
+    {
+      bb && (
+        <Fragment>
+          <p class="card__bb card__bb--bottle" style={bbAt(bb.bottle, bb.w * (locale === 'en' ? 0.04 : 0.072))}>{W.bottle[locale]}</p>
+          <p class="card__bb card__bb--name" style={bbAt(bb.name, bb.w * (locale === 'en' ? 0.052 : 0.1))}>{W.name[locale]}</p>
+          <p class="card__bb card__bb--swap" style={bbAt(bb.swap, bb.w * (locale === 'en' ? 0.04 : 0.058))}>{locale === 'en' ? W.swap.en.split(/(?<=\?)\s+/).map((s, i) => <Fragment>{i ? <br /> : ''}{s}</Fragment>) : W.swap[locale]}</p>
+        </Fragment>
+      )
+    }
     {
       art.play && (
         <span class="card__play" style={`left:${art.play.x - art.play.r}px;top:${art.play.y - art.play.r}px;width:${art.play.r * 2}px;height:${art.play.r * 2}px`} aria-hidden="true">
@@ -117,6 +132,8 @@ const tagStyle = tag.end ? `right:${CARD.w - tag.x}px;top:${tag.y}px` : `left:${
     font-size: calc(104px * var(--k));
     line-height: 0.98;
     letter-spacing: 0;
+    /* the condensed face sets its words close: a little air between them reads better at thumbnail size */
+    word-spacing: 0.14em;
   }
   /* one phrase to a line: a headline is two phrases at most, set as large as its box allows */
   .card__title .phrase {
@@ -124,32 +141,77 @@ const tagStyle = tag.end ? `right:${CARD.w - tag.x}px;top:${tag.y}px` : `left:${
     /* a phrase never wraps inside itself: the generator shrinks the headline until each fits */
     white-space: nowrap;
   }
+  /* the home card's turn line, under the headline, in the body face (SPEC-HERO §2.2) */
+  .card__line {
+    font-weight: 800;
+    font-size: calc(40px * var(--k));
+    line-height: 1.2;
+    text-wrap: balance;
+    color: var(--ink);
+    text-shadow:
+      0 0 6px var(--art-fill),
+      0 0 14px var(--art-fill);
+  }
+  /* the line breaks only between its phrases (share.ts '|') */
+  .card__line .phrase {
+    white-space: nowrap;
+  }
+  /* the billboard's words, centred on their points (card-art.ts billboardArt) */
+  .card__bb {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
+    text-align: center;
+    line-height: 1.15;
+    font-weight: 800;
+    color: var(--bb-ink);
+  }
+  .card__bb--bottle {
+    padding: 0 0.2em;
+    letter-spacing: 0.04em;
+  }
+  .card__bb--bottle:lang(en) {
+    font-family: var(--font-heading);
+    font-stretch: var(--display-stretch);
+    font-weight: 900;
+  }
+  .card__bb--name {
+    font-weight: 900;
+    letter-spacing: 0.06em;
+  }
+  .card__bb--name:lang(en) {
+    font-style: italic;
+    letter-spacing: 0;
+  }
+  /* the 示意圖 / Illustration plate, about 70% of its old size (card-art.ts TAG_H × 0.7), still at the bottom right */
   .card__tag {
     position: absolute;
     box-sizing: border-box;
-    block-size: 58px;
-    padding: 6px 16px;
-    font-size: 38px;
+    block-size: 41px;
+    padding: 4px 11px;
+    font-size: 27px;
     font-weight: 800;
-    line-height: 46px;
+    line-height: 31px;
     color: var(--ink);
     background: color-mix(in srgb, var(--bg) 94%, transparent);
     border: 2px solid var(--ink);
-    border-radius: 10px;
+    border-radius: 7px;
   }
+  /* the film card's play button: a dark disc with a white ring and a white triangle, over empty street */
   .card__play {
     position: absolute;
+    box-sizing: border-box;
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: var(--signal-red-led, #e0402f);
-    box-shadow:
-      0 0 0 8px color-mix(in srgb, var(--bg) 80%, transparent),
-      0 10px 30px rgb(0 0 0 / 0.25);
+    background: rgb(31 35 38 / 0.85);
+    border: 4px solid #fff;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
   }
   .card__play svg {
-    inline-size: 62%;
-    block-size: 62%;
+    inline-size: 58%;
+    block-size: 58%;
+    margin-inline-start: 6%;
     fill: #fff;
   }
 </style>

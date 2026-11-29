@@ -28,8 +28,10 @@ import { t } from './types.ts';
 export const estimateMeta = {
   version: 'v1',
   date: '2026-11-26',
-  /** 推估 v1・2026-11-26 / Estimate v1 · 2026-11-26: print on every estimate sheet. */
-  stamp: t('推估 v1・2026-11-26', 'Estimate v1 · 2026-11-26'),
+  /** 推估 v1‧2026 年 11 月 26 日 / Estimate v1 · November 26, 2026: print on every estimate sheet. The date is
+   *  `date` as readers read it (ui.ts readerDate; this module stays self-contained, so it is typed here and
+   *  glossary.test.ts pins that it equals readerDate(date)). */
+  stamp: t('推估 v1‧2026 年 11 月 26 日', 'Estimate v1 · November 26, 2026'),
   method: 'research/estimate/METHOD.md',
   results: 'research/estimate/results.json',
   model: 'research/estimate/model.mjs',
@@ -39,7 +41,7 @@ export const estimateMeta = {
   /** Where the numbers apply, said once in every sheet. */
   appliesTo: t(
     '大人鼻子的高度（1.5 公尺）、90 秒的平均、站在這排機車旁邊。',
-    "An adult's nose (1.5 m), averaged over 90 seconds, standing beside the pack.",
+    "At an adult’s nose (1.5 m), averaged over 90 seconds, for someone standing beside the waiting scooters.",
   ),
   /** The first-use gloss (brief 4.2 rule 8). */
   gloss: t('這是算的，不是量的，所以給一個範圍。', 'This is worked out, not read off an instrument, so we give a range.'),
@@ -63,7 +65,7 @@ export const estUnitLabels: Record<EstUnit, L10n> = {
   'mg/m3': t('毫克／立方公尺', 'mg/m³'),
   'g/h': t('公克／小時', 'g an hour'),
   g: t('公克', 'g'),
-  L: t('公升', 'litres'),
+  L: t('公升', 'liters'),
   m: t('公尺', 'm'),
   vehicles: t('輛', 'scooters'),
   s: t('秒', 'seconds'),
@@ -136,7 +138,7 @@ export const scenarios: Record<ScenarioKey, Scenario> = {
     longName: t('幾輛（2 到 5 輛）', 'A few (2 to 5 scooters)'),
     basis: t(
       '運研所量過最冷清的路口，一小時約 819 輛機車，一個紅燈每個方向約 3 到 10 輛。',
-      "At the quietest junction the Institute of Transportation counted, about 819 scooters passed an hour: about 3 to 10 per direction per red.",
+      "At the quietest intersection the Institute of Transportation counted, about 819 scooters passed an hour: about 3 to 10 per direction per red light.",
     ),
   },
   dozen: {
@@ -149,7 +151,7 @@ export const scenarios: Record<ScenarioKey, Scenario> = {
     longName: t('十來輛（8 到 20 輛）', 'A dozen or so (8 to 20 scooters)'),
     basis: t(
       '停等區停了一部分：離你 10 公尺內大約 8 輛（4 到 13 輛），算的時候，整排用 8 到 20 輛。',
-      'A partly filled stop box: about 8 scooters (4 to 13) within 10 metres of you; the estimate uses 8 to 20 in the row.',
+      'A partly filled stop box: about 8 scooters (4 to 13) within 10 meters of you; the estimate uses 8 to 20 in the row.',
     ),
   },
   full: {
@@ -162,7 +164,7 @@ export const scenarios: Record<ScenarioKey, Scenario> = {
     longName: t('停滿（25 到 45 輛）', 'A full stop box (25 to 45 scooters)'),
     basis: t(
       '最忙的路口：一個方向一小時約 1,500 輛機車，一個 83 秒的紅燈約停 34 輛。',
-      'The busiest junction: about 1,500 scooters an hour in one direction, about 34 stopped through an 83-second red.',
+      'The busiest intersection: about 1,500 scooters an hour in one direction, about 34 stopped through an 83-second red light.',
     ),
   },
 };
@@ -233,14 +235,14 @@ export const est = {
     },
     /** PM2.5 national annual mean 2025, µg/m³ (13.4; printed 13). */
     pm25: { ...ref(13.4, 'ug/m3', 'measured', 'moenv-co-stations-2025'), shown: 13 },
-    /** Benzene, a deliberately wide secondary range, ppb. */
-    benzene: { lo: 0.5, hi: 4, unit: 'ppb' as const, kind: 'measured' as ReaderKind, rounding: 'as-given' as const, confidence: 'secondary' as const },
+    /** Benzene, a deliberately wide secondary range, ppb: our summary of readings in Taiwan and abroad, so 本站計算 (SPEC-PAGES §E6, x-chain-14). */
+    benzene: { lo: 0.5, hi: 4, unit: 'ppb' as const, kind: 'derived' as ReaderKind, rounding: 'as-given' as const, confidence: 'secondary' as const },
   },
   /** How far to trust each (METHOD §11). */
   confidence: {
-    co: { level: 'medium' as const, word: t('中', 'medium'), why: t('大小對了；中間那個數字可能差到三倍左右。', 'The size is right; the middle value could be off about three-fold.') },
+    co: { level: 'medium' as const, word: t('中', 'medium'), why: t('大致的量是對的；中間那個數字可能差到三倍左右。', 'The rough amount is right, but the middle value could be about three times too high or too low.') },
     benzene: { level: 'low' as const, word: t('低', 'low'), why: t('可能差五到十倍；機車廢氣裡苯占多少，只能參考少數實驗室的數字。', 'Could be off five- to ten-fold; how much of scooter exhaust is benzene rests on a few laboratory readings.') },
-    pm25: { level: 'low' as const, word: t('低', 'low'), why: t('數字本身不準；「比街上原本就有的少很多」這句話比較可靠。', 'The value itself is uncertain; "much less than the street already holds" is the reliable part.') },
+    pm25: { level: 'low' as const, word: t('低', 'low'), why: t('數字本身不準；「比街上原本就有的少很多」這句話比較可靠。', 'The exact value is uncertain; only “much less” is reliable.') },
   },
   /** One idling scooter (results.json → fleet.fleetMeanCO_gph, P5 / P50 / P95). */
   emit: {
@@ -577,13 +579,13 @@ export const estimateText = {
   /** Every estimate's amount word (brief 4.2 rule 5). */
   added: t('多出來', 'added'),
   alreadyThere: t('街上原本就有', 'Already in the street'),
-  addedByPack: t('這排機車多出來', 'Added by these scooters'),
+  addedByPack: t('這排機車多出來的量', 'Added by these scooters'),
   /** Screen 4's ppm gloss. */
   ppmGloss: t('ppm＝一百萬份空氣裡有幾份', 'ppm = parts in a million parts of air'),
   /** The three units of the estimate table, under it on /estimate/. */
   unitsGloss: t(
     '表上的單位：ppm＝一百萬份空氣裡有幾份。ppb＝十億份空氣裡有幾份。µg/m³＝每立方公尺空氣裡有幾微克（一微克是一百萬分之一公克）。',
-    'Units in the table: ppm = parts in a million parts of air. ppb = parts in a billion. µg/m³ = micrograms in each cubic metre of air (a microgram is a millionth of a gram).',
+    'Units in the table: ppm = parts in a million parts of air. ppb = parts in a billion. µg/m³ = micrograms in each cubic meter of air (a microgram is a millionth of a gram).',
   ),
   /** Two-item legend under every measured-beside-estimated chart (4.4). */
   legendMeasured: t('量到的', 'measured'),
@@ -595,8 +597,8 @@ export const estimateText = {
   ),
   /** Under the estimate table and in the downloads note (METHOD.md §1, amended 2026-11-27). */
   upperIsTypical: t(
-    '範圍最高的數字，是一般紅燈裡偏高的那種，不是最糟的紅燈。',
-    'The top of each range is a high but ordinary red, not the worst red.',
+    '範圍裡最高的那個數字，算的是一般紅燈裡偏高的情形，不是最糟的紅燈。',
+    'The top of each range is a high but not unusual red light, not the worst red light.',
   ),
   /** PM2.5 sentence for /estimate/#numbers. */
   pm25Small: t('機車讓 PM2.5 多出來的量，比街上原本就有的少很多。', 'The PM2.5 the scooters add is much less than the street already holds.'),
@@ -604,26 +606,26 @@ export const estimateText = {
   whoIsCoLimit: t('只看一氧化碳', 'Carbon monoxide only'),
   /** The flow the recipe sheet draws (no operators: the kerb estimate is a simulation). */
   flow: [
-    t('平均每輛每小時排約 15 公克（平均值在 8 到 27 之間）', 'On average each scooter gives off about 15 g an hour (the average lies between 8 and 27)'),
+    t('平均每輛每小時排約 15 公克（平均值可能落在 8 到 27 之間）', 'On average each scooter gives off about 15 g an hour (the average itself could be anywhere from 8 to 27)'),
     t('旁邊停 8 到 20 輛', '8 to 20 scooters beside you'),
-    t('風和距離把它吹淡', 'Wind and distance thin it'),
-    t('大人鼻子的高度，多出約 0.05 到 1 ppm', "At an adult's nose: about 0.05 to 1 ppm added"),
+    t('風把它吹散，離得越遠越淡', 'Wind and distance thin it'),
+    t('大人鼻子的高度，多出約 0.05 到 1 ppm', "At an adult’s nose: about 0.05 to 1 ppm added"),
   ],
   /** The flow's last box for any scenario ({range} from formatEstimate). */
-  flowResult: t('大人鼻子的高度，多出{range}', "At an adult's nose: {range} added"),
+  flowResult: t('大人鼻子的高度，多出{range}', "At an adult’s nose: {range} added"),
   /** The cross-check paragraph (4.5), worded truthfully. */
   crossCheck: t(
-    '運研所量了 10 個路口。報告寫出等候區一氧化碳最高值的，是高雄 3 個路口。其中只有最忙的一個，看得出機車讓一氧化碳變多。在最高的一分鐘，多出約 0.8 到 1.2 ppm。把我們的算法放到那支儀器的位置和當時的風，算出來差不多。照行人站的位置算，大約是它的兩倍。所以我們的數字比較可能偏高，不是偏低。另外兩個路口，最高值沒有比附近的測站高。這個比對，只檢查了離儀器 2 到 8 公尺、風不小時的算法。行人身邊 0.3 到 3 公尺的部分，是照同樣的算法推出來的，所以這不算驗證。',
-    'The Institute of Transportation measured 10 junctions. The report gives the highest waiting-area carbon monoxide for 3 of them, all in Kaohsiung. Only the busiest of those 3 shows scooters raising carbon monoxide: about 0.8 to 1.2 ppm more in the highest minute. Run at that sensor\'s position and that day\'s wind, our method gives about the same. At the spot where pedestrians stand it gives about twice that. So our figures are more likely too high than too low. At the other two junctions the highest reading was no higher than the nearby station\'s. This checks the method only 2 to 8 metres from the sensor in a fair wind. The 0.3 to 3 metres beside a pedestrian is extrapolated by the same method, so this is not a validation.',
+    '運研所量了 10 個路口。報告只寫出其中 3 個路口等候區的一氧化碳最高值，都在高雄。其中只有最忙的一個，看得出機車讓一氧化碳變多。在最高的一分鐘，多出約 0.8 到 1.2 ppm。把我們的算法放到那支儀器的位置和當時的風，算出來差不多。改算行人站的位置，大約是儀器那裡的兩倍。所以我們的數字比較可能偏高，不是偏低。另外兩個路口，最高值沒有比附近的測站高。這個比對，只檢查了離儀器 2 到 8 公尺、風不小時的算法。行人身邊 0.3 到 3 公尺的部分，是照同樣的算法推出來的，所以這不算驗證。',
+    'The Institute of Transportation measured 10 intersections. The report gives the highest waiting-area carbon monoxide for 3 of them, all in Kaohsiung. Only the busiest of those 3 shows scooters raising carbon monoxide: about 0.8 to 1.2 ppm more in the highest minute. Run at that sensor’s position and that day’s wind, our method gives about the same. At the spot where pedestrians stand it gives about twice that. So our figures are more likely too high than too low. At the other two intersections the highest reading was no higher than the nearby station’s. This checks the method only at 2 to 8 meters from the sensor, and only when the wind is not light. For the 0.3 to 3 meters beside a pedestrian, we extended the same method, so this is not a validation.',
   ),
   /** What the estimate cannot say (METHOD §8), for /estimate/#limits. */
   limits: [
-    t('只算大人鼻子的高度（1.5 公尺）。', "Only an adult's nose height (1.5 m)."),
+    t('只算大人鼻子的高度（1.5 公尺）。', "Only an adult’s nose height (1.5 m)."),
     t('是 90 秒的平均，不是每一秒的最高點。', 'A 90-second average, not second-by-second peaks.'),
-    t('一秒一秒的變化和嬰兒車的高度，請看「電腦算的一個紅燈」。', "For second-by-second changes and pushchair height, see 'One red light, simulated'."),
-    t('只算機車，不算同一排的汽車、公車和貨車。', 'Scooters only, not the cars, buses and lorries in the same queue.'),
-    t('不是哪一個特定的路口。', 'Not any particular junction.'),
-    t('不是健康評估，也不能拿來說會讓人生什麼病。', 'Not a health assessment, and it shows no health effect.'),
+    t('一秒一秒的變化和嬰兒車的高度，請看「電腦模擬的一個紅燈」。', 'For second-by-second changes and stroller height, see “One simulated red light.”'),
+    t('只算機車，不算同一排的汽車、公車和貨車。', 'Scooters only, not the cars, buses and trucks in the same line of traffic.'),
+    t('不是哪一個特定的路口。', 'Not any particular intersection.'),
+    t('不是健康評估，也不能拿來說會讓人生什麼病。', 'Not a health assessment: it cannot tell you what illness anyone would get.'),
   ],
 } as const;
 

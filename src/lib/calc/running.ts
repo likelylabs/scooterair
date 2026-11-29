@@ -71,8 +71,8 @@ export function gasFuel(model: GasModel, km: number, price: number, realWorldKmP
   return b(low, (low + high) / 2, high);
 }
 
-/** The fee riders know as 燃料費; the news calls it by its newer name, 公路養管費. */
-const ROAD_FEE = t('燃料費（公路養管費）', 'Fuel-use fee (road maintenance fee)');
+/** The official 汽車燃料使用費 (one word on every page, SPEC-MONEY §5.1); the news calls it 公路養管費. */
+const ROAD_FEE = t('燃料使用費（公路養管費）', 'Road-use fee (officially the fuel-use fee)');
 
 function maintenanceSource(m: MaintenanceProfile): Pick<CostItem, 'sources' | 'confidence'> {
   const band = m.kind === 'per-km' ? m.perKm : m.perVisit;
@@ -82,8 +82,8 @@ function maintenanceSource(m: MaintenanceProfile): Pick<CostItem, 'sources' | 'c
 function maintenanceNote(m: MaintenanceProfile) {
   const band = m.kind === 'per-km' ? m.perKm : m.perVisit;
   return t(
-    `中間值為交通部調查車主自報的平均每年${ntd(m.ownerAverage.value)['zh-TW']}，騎得比平均多時改用依原廠保養表推算的下限；低值是這個里程照原廠保養表、以最便宜零件價格計算的金額，高值以較貴的價格計算。${band.note?.['zh-TW'] ?? ''}`,
-    `Middle value: the MOTC owner-reported average of ${ntd(m.ownerAverage.value).en} a year, raised to the schedule-based minimum if you ride more than average; the low end is the manufacturer schedule at this mileage priced at the cheapest parts, the high end at dearer prices. ${band.note?.en ?? ''}`.trim(),
+    `中間值為交通部調查車主自報的平均每年 ${ntd(m.ownerAverage.value)['zh-TW']}，騎得比平均多時改用依原廠保養表推算的下限；低值是這個里程照原廠保養表、以最便宜零件價格計算的金額，高值以較貴的價格計算。${band.note?.['zh-TW'] ?? ''}`,
+    `Middle value: the MOTC owner-reported average of ${ntd(m.ownerAverage.value).en} a year, raised to the schedule-based minimum if you ride more than average; the low end is the manufacturer schedule at this mileage priced at the cheapest parts, the high end at higher prices. ${band.note?.en ?? ''}`.trim(),
   );
 }
 
@@ -277,7 +277,7 @@ export function electricRunning(s: Situation, data: EconDataset, horizon: number
           : t('電池使用費（按用量）', 'Battery use (pay per use)');
   const energyNote =
     plan.usage.kind === 'time-window'
-      ? t(`低值假設全部在免費時段換電，高值假設全部在時段外，中間值假設${Math.round(offWindowShare * 100)}%在時段外。`, `Low assumes every swap is in a free window, high assumes none are, middle assumes ${Math.round(offWindowShare * 100)}% are outside.`)
+      ? t(`低值假設全部在免費時段換電，高值假設全部在時段外，中間值假設 ${Math.round(offWindowShare * 100)}% 在時段外。`, `Low assumes every swap is in a free window, high assumes none are, middle assumes ${Math.round(offWindowShare * 100)}% are outside.`)
       : plan.usage.kind === 'tariff'
         ? join(plan.usage.rate.typicalBasis, plan.usage.losses?.basis ?? t('', ''), plan.terms)
         : plan.usage.kind === 'credit'
@@ -296,7 +296,7 @@ export function electricRunning(s: Situation, data: EconDataset, horizon: number
     const partial = renewals.filter((m) => inside(m) < 1);
     const partialNote = partial.length
       ? t(
-          `第${partial[0]}個月付的設定費涵蓋第${partial[0]}至${partial[0] + months - 1}個月，超出${horizonText(horizon)['zh-TW']}的計算期，所以只計入期內的${ntd(fee * inside(partial[0]))['zh-TW']}。`,
+          `第${partial[0]}個月付的設定費涵蓋第${partial[0]}至${partial[0] + months - 1}個月，超出${horizonText(horizon)['zh-TW']}的計算期，所以只計入期內的 ${ntd(fee * inside(partial[0]))['zh-TW']}。`,
           ` The fee paid in month ${partial[0]} covers months ${partial[0]}–${partial[0] + months - 1}, beyond the ${horizonText(horizon).en} comparison, so only the ${ntd(fee * inside(partial[0])).en} for months inside it is counted.`,
         )
       : t('', '');
@@ -307,12 +307,12 @@ export function electricRunning(s: Situation, data: EconDataset, horizon: number
         note: renewals.length
           ? join(
               t(
-                `開通時付${ntd(fee)['zh-TW']}，每${months}個月續約時再付一次（計算期內第${renewals.join('、')}個月）；這裡平均攤在綁約期顯示，累計花費則算在實際付款的月份。`,
+                `開通時付 ${ntd(fee)['zh-TW']}，每 ${months} 個月續約時再付一次（計算期內第${renewals.join('、')}個月）；這裡平均攤在綁約期顯示，累計花費則算在實際付款的月份。`,
                 `${ntd(fee).en} at activation and again at each ${months}-month renewal (month${renewals.length > 1 ? 's' : ''} ${renewals.join(', ')} within the horizon); shown here spread over the contract, and counted in the month it is paid in the cumulative cost.`,
               ),
               partialNote,
             )
-          : t(`開通時一次付清${ntd(fee)['zh-TW']}；這裡把它平均攤在${months}個月綁約期顯示，累計花費則算在購車當月。`, `Paid once at activation (${ntd(fee).en}); shown here spread over the ${months}-month contract, and counted at purchase in the cumulative cost.`),
+          : t(`開通時一次付清 ${ntd(fee)['zh-TW']}；這裡把它平均攤在 ${months} 個月綁約期顯示，累計花費則算在購車當月。`, `Paid once at activation (${ntd(fee).en}); shown here spread over the ${months}-month contract, and counted at purchase in the cumulative cost.`),
       }),
     );
   }
@@ -329,7 +329,7 @@ export function electricRunning(s: Situation, data: EconDataset, horizon: number
   const road = data.fees.roadFeeElectric;
   items.push(item('road-fee', ROAD_FEE, b(0, 0, 0), road, { note: road.futureNote }));
   const lic = data.fees.licenceTax;
-  items.push(item('licence-tax', t('使用牌照稅', 'Licence tax'), b(lic.value / 12, lic.value / 12, lic.value / 12), lic, { note: lic.note }));
+  items.push(item('licence-tax', t('使用牌照稅', 'License tax'), b(lic.value / 12, lic.value / 12, lic.value / 12), lic, { note: lic.note }));
   const ins = data.fees.compulsoryInsurance;
   items.push(item('insurance', t('強制險', 'Compulsory insurance'), b(ins.value / 12, ins.value / 12, ins.value / 12), ins, { note: ins.note }));
   items.push(item('inspection', t('排氣定期檢驗', 'Emission test'), b(0, 0, 0), data.fees.inspection, { note: t('電動機車不需排氣檢驗。', 'Electric scooters need no emission test.') }));
@@ -379,10 +379,10 @@ export function gasolineRunning(s: Situation, data: EconDataset, horizon: number
   const items: CostItem[] = [];
   const fuelSources = [...data.fuel.petrol95.sources, ...(model.fuelEconomy?.sources ?? []), ...data.fuel.realWorldKmPerL.sources].filter((x, i, a) => a.indexOf(x) === i);
   items.push(
-    item('energy', t('油錢（95無鉛）', 'Fuel (95 unleaded)'), parts.fuel, { sources: fuelSources, confidence: 'secondary' }, {
+    item('energy', t('油錢（95 無鉛）', 'Fuel (95 unleaded)'), parts.fuel, { sources: fuelSources, confidence: 'secondary' }, {
       note: t(
-        `以每公升${price}元計；低值用官方油耗每公升${model.fuelEconomy?.value}公里，高值用實際騎乘常見的每公升${data.fuel.realWorldKmPerL.value}公里，中間值取兩者平均。`,
-        `At NT$${price} a litre; low uses the official ${model.fuelEconomy?.value} km/L, high a real-world ${data.fuel.realWorldKmPerL.value} km/L, middle the average of the two.`,
+        `以每公升 ${price} 元計；低值用官方油耗每公升 ${model.fuelEconomy?.value} 公里，高值用實際騎乘常見的每公升 ${data.fuel.realWorldKmPerL.value} 公里，中間值取兩者平均。`,
+        `At NT$${price} a liter; low uses the official ${model.fuelEconomy?.value} km/L, high a real-world ${data.fuel.realWorldKmPerL.value} km/L, middle the average of the two.`,
       ),
     }),
   );
@@ -393,11 +393,11 @@ export function gasolineRunning(s: Situation, data: EconDataset, horizon: number
   items.push(
     item('road-fee', ROAD_FEE, b(roadMonthly, roadMonthly, roadMonthly), band.perYear, {
       annual: b(band.perYear.value, band.perYear.value, band.perYear.value),
-      note: t(`就是每年繳的「汽車燃料使用費」，新聞也叫「公路養管費」：${model.displacementCc}cc一年${band.perYear.value}元。`, `The yearly fuel-use fee (汽車燃料使用費), also called the road maintenance fee: NT$${band.perYear.value} a year for ${model.displacementCc}cc.`),
+      note: t(`就是每年繳的「汽車燃料使用費」，新聞也叫「公路養管費」：${model.displacementCc}cc 一年 ${band.perYear.value} 元。`, `The yearly road-use fee (officially the fuel-use fee, 汽車燃料使用費; also called the road maintenance fee): NT$${band.perYear.value} a year for ${model.displacementCc}cc.`),
     }),
   );
   const lic = data.fees.licenceTax;
-  items.push(item('licence-tax', t('使用牌照稅', 'Licence tax'), b(lic.value / 12, lic.value / 12, lic.value / 12), lic, { note: lic.note }));
+  items.push(item('licence-tax', t('使用牌照稅', 'License tax'), b(lic.value / 12, lic.value / 12, lic.value / 12), lic, { note: lic.note }));
   const ins = data.fees.compulsoryInsurance;
   items.push(item('insurance', t('強制險', 'Compulsory insurance'), b(ins.value / 12, ins.value / 12, ins.value / 12), ins, { note: ins.note }));
   items.push(item('inspection', t('排氣定期檢驗', 'Emission test'), b(0, 0, 0), data.fees.inspection, { note: data.fees.inspection.note }));

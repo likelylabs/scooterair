@@ -9,7 +9,7 @@
 //   import { copy } from './_copy.ts';
 //   export default copy({
 //     prologue: {
-//       kicker: { 'zh-TW': '那個味道，你也聞過。', en: 'You know that smell.' },
+//       kicker: { 'zh-TW': '我們吸進了什麼', en: 'What we breathe' },
 //       body: [ { 'zh-TW': '…', en: '…' }, { 'zh-TW': '…', en: '…' } ],
 //     },
 //   });
@@ -54,7 +54,13 @@ export function localize<T>(tree: T, locale: Locale): Localized<T> {
   return tree as Localized<T>;
 }
 
-/** Fill {tokens}: fill('還有 {n} 天', { n: 36 }). */
+/**
+ * English counts of one take the singular: 「1 months」 → "1 month" (SPEC-R3A B2: the plural rule
+ * for every count on the site). Chinese has no plural, so nothing there changes.
+ */
+export const singularOne = (s: string): string => s.replace(/(?<![\d.,])1 (day|week|month|year|hour|minute|second|spot|time)s\b/g, '1 $1');
+
+/** Fill {tokens}: fill('還有 {n} 天', { n: 36 }). An English count of 1 takes the singular. */
 export function fill(text: string, vars: Record<string, string | number>): string {
-  return text.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+  return singularOne(text.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)));
 }

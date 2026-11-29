@@ -52,10 +52,13 @@ interface Props {
   sheet?: string;
   anchor?: string;
   size?: 'md' | 'lg';
+  /** punctuation that follows the value in its sentence (。，. ,): printed right after the number, before
+   *  the chip and the arrow, so the chip never sits inside the sentence (SimText passes it; r3b finding 80) */
+  after?: string;
   class?: string;
   [key: string]: unknown;
 }
-const { locale, slotId, value, unitStyle = 'symbol', label, sheet, size = 'md', class: cls, ...rest } = Astro.props;
+const { locale, slotId, value, unitStyle = 'symbol', label, sheet, size = 'md', after = '', class: cls, ...rest } = Astro.props;
 delete (rest as Record<string, unknown>).anchor;
 if (!slotId) throw new Error('EstimateValue: pass `slotId` (a slot of src/data/estimate.ts).');
 let f;
@@ -82,7 +85,7 @@ const target = sheet ? `#${sheet}` : full;
   {label && <Fragment><span class="est__label">{label}</span>{' '}</Fragment>}
   <span class="est__line">
     {/* one text run with real spaces, so it reads, copies and underlines as one phrase */}
-    <span class="est__value">{lead && <Fragment><span class="est__word">{lead}</span>{' '}</Fragment>}<span class="est__n">{f.lo}</span>{' '}<span class="est__word">{mid}</span>{' '}<span class="est__end"><span class="est__n">{f.hi}</span>{f.unit && <Fragment>{f.unit === '%' ? '' : ' '}<span class="est__unit">{f.unit}</span></Fragment>}</span></span>
+    <span class="est__value">{lead && <Fragment><span class="est__word">{lead}</span>{' '}</Fragment>}<span class="est__n">{f.lo}</span>{' '}<span class="est__word">{mid}</span>{' '}<span class="est__end"><span class="est__n">{f.hi}</span>{f.unit && <Fragment>{f.unit === '%' ? '' : ' '}<span class="est__unit">{f.unit}</span></Fragment>}</span></span>{after && <span class="est__after">{after}</span>}
     {' '}
     <span class="est__tail">
       <KindChip locale={locale} kind="estimate" />
@@ -128,13 +131,18 @@ const target = sheet ? `#${sheet}` : full;
   .est__value {
     font-weight: var(--fw-bold);
     font-variant-numeric: tabular-nums lining-nums;
-    /* the dashed ochre underline says two things at once: an estimate, and something to press */
-    text-decoration: underline dashed var(--estimate);
-    text-decoration-thickness: 2px;
+    /* a thin solid ochre underline: something to press (the chip beside it says estimate; M97, never dashed) */
+    text-decoration: underline solid var(--estimate);
+    text-decoration-thickness: 1.5px;
     text-underline-offset: 0.3em;
   }
   .est__n {
     white-space: nowrap;
+  }
+  /* the sentence's own full stop or comma, with the number, not underlined */
+  .est__after {
+    margin-inline-start: -0.55em;
+    font-weight: var(--fw-regular);
   }
   /* the last number and its unit never part: "1 ppm" breaks before the 1, not after it */
   .est__end {

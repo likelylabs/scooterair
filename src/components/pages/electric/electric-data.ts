@@ -9,12 +9,13 @@ import { econData } from '@/data/econ';
 import type { JurisdictionId, Programme } from '@/data/econ/types';
 import { fact, getSource, localizeFact, localizeSeries, seriesMatrix, shortCitation, sourceUrl, type FactId, type SeriesId, type SourceId } from '@/data';
 import { DEFAULT_OFF_WINDOW_SHARE, electricRunning, evaluate, gasolineRunning, type Evaluation, type RunningCosts, type Situation } from '@/lib/calc';
-import { cityMoney, formatDate, moneyPhase, snapshot, todayInTaipei } from '@/lib/site-state.data';
+import { cityMoney, formatDate, snapshot, todayInTaipei } from '@/lib/site-state.data';
 import { href, type Locale } from '@/i18n';
 import { readerText, ui } from '@/i18n/ui';
 import electric from '@/i18n/pages/electric';
 import { fill, localize } from '@/i18n/pages/_copy';
 import { choose, money, planKind, rankGas, renderResult, type Answers, type Rendered, type RenderCtx } from './model';
+import { shortModel } from './opening-view';
 
 export const data = econData;
 export const today = todayInTaipei();
@@ -51,6 +52,9 @@ function chipText(id: SourceId, locale: Locale): string {
   const fits = locale === 'en' ? title.length <= 40 : [...title].reduce((n, ch) => n + (/[\u4e00-\u9fff]/.test(ch) ? 1 : 0.5), 0) <= 16;
   return fits ? `${short}${locale === 'en' ? ': ' : '：'}${title}` : short;
 }
+
+/** A source's chip text for the reader (publisher, year and a short title), as the page prints it. */
+export const sourceChip = (id: string, locale: Locale): string => readerText(chipText(id as SourceId, locale));
 
 const citeCache = new Map<Locale, Record<string, { short: string; url: string }>>();
 export function citeMap(locale: Locale): Record<string, { short: string; url: string }> {
@@ -147,8 +151,9 @@ export function examples(locale: Locale): Example[] {
     key: spec.key,
     answers: spec.answers,
     charge: spec.charge,
-    tab: T.people[spec.key].tab,
-    who: fill(T.people[spec.key].who, spec.who),
+    // distances with their thousands separator (「1,500」); a year stays as it is
+    tab: fill(T.people[spec.key].tab, { km: new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'zh-TW').format(Number(spec.who.km)) }),
+    who: fill(T.people[spec.key].who, { ...spec.who, km: new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'zh-TW').format(Number(spec.who.km)) }),
     before: today <= yearEnd ? runAt(spec, today, locale, `ex-${spec.key}-a`) : null,
     after: runAt(spec, afterDate, locale, `ex-${spec.key}-c`),
   }));
@@ -186,6 +191,7 @@ export function runningTables(locale: Locale) {
   const T = localize(electric, locale).monthly;
   const gas = rankGas({ jurisdiction: 'taipei', scrap: null, household: {}, monthlyKm: 500, plate: 'heavy', power: 'subscription', date: today }, data)[0].id;
   const gasModel = data.gasModels.find((m) => m.id === gas)!;
+  const gasShort = shortModel(readerText(gasModel.brand[locale]), readerText(gasModel.name[locale]));
   const anyEv = swapModels()[0];
   const pairs = (kind: 'subscription' | 'payg') => swapModels().flatMap((m) => m.plans.filter((p) => planKind(data, p) === kind).map((p) => ({ m: m.id, p })));
   const H = data.meta.horizonMonths;
@@ -245,14 +251,15 @@ export function runningTables(locale: Locale) {
   const perKm = (b: { low: number; typical: number; high: number }) => ({ min: b.low / REF, mid: b.typical / REF, max: b.high / REF });
   const refPayg = cheapest(REF, 'payg');
   const range = [
-    { label: `${T.rows.home} · ${readerText(homeModels()[0].name[locale])}`, ...perKm(energyOf(evRun(REF, homeModels()[0].id, homeModels()[0].plans[0]))), tone: 'clean' as const },
-    { label: fill(T.rows.petrol, { model: readerText(gasModel.name[locale]) }), ...perKm(petrolAt(REF)), tone: 'exhaust' as const },
+    { label: `${T.rows.home}${(locale === 'en' ? ' · ' : '‧')}${readerText(homeModels()[0].name[locale])}`, ...perKm(energyOf(evRun(REF, homeModels()[0].id, homeModels()[0].plans[0]))), tone: 'clean' as const },
+    { label: fill(T.rows.petrol, { model: gasShort }), ...perKm(petrolAt(REF)), tone: 'exhaust' as const },
     { label: T.rows.payg, ...perKm(refPayg.cost), tone: 'neutral' as const },
     { label: T.rows.sub, ...perKm(refEv.cost), tone: 'neutral' as const },
   ];
 
   return {
-    gasModelName: readerText(gasModel.name[locale]),
+    // the gasoline row names its scooter by its short name (§4.4: 「加油（光陽新豪邁125）」)
+    gasModelName: gasShort,
     rows,
     suitsFrom,
     maxScan: MAX,
@@ -274,7 +281,9 @@ export function runningTables(locale: Locale) {
 // ---------------------------------------------------------------------------------------------
 // registry facts the page states, with citations
 
-export const factIds = ['econ-petrol-price-smoothing', 'econ-petrol-cost-per-km', 'econ-swap-vs-petrol-low-mileage', 'econ-home-charging-cost-per-km', 'econ-motc-annual-spend', 'econ-fixed-fees', 'econ-gogoro-network', 'econ-gogoro-finances-2026', 'econ-ev-brand-share-2026-07', 'econ-no-2027-programme', 'econ-ev-entry-prices', 'econ-gas-cheapest-125', 'econ-central-subsidy-2026', 'econ-moenv-scrap-reward-2026', 'econ-kaohsiung-budget-exhausted'] as const satisfies readonly FactId[];
+export const factIds = ['econ-petrol-price-smoothing', 'econ-petrol-cost-per-km', 'econ-swap-vs-petrol-low-mileage', 'econ-home-charging-cost-per-km', 'econ-motc-annual-spend', 'econ-fixed-fees', 'econ-gogoro-network', 'econ-gogoro-finances-2026', 'econ-ev-brand-share-2026-07', 'econ-no-2027-programme', 'econ-ev-entry-prices', 'econ-gas-cheapest-125', 'econ-central-subsidy-2026', 'econ-moenv-scrap-reward-2026', 'econ-kaohsiung-budget-exhausted', 'ev-vs-gasoline-ef-hsieh2018',
+  // SPEC-FACTS §2: the checked research the page now states (checklist, foreign residents, FAQ, delivery example, for-scale line)
+  'econ-moea-file-through-dealer', 'econ-moenv-air-subsidy-period', 'econ-moenv-who-files', 'econ-moenv-foreign-nationals', 'econ-ev-licence-by-class', 'econ-foreigner-licence-test', 'econ-gogoro-stations-2026-11', 'econ-swap-station-maps', 'econ-swap-battery-owner', 'econ-delivery-survey-2024', 'econ-usd-rate-2026-11-27', 'scooter-inspection-finders', 'report-smoky-how-to'] as const satisfies readonly FactId[];
 export const seriesIds = ['econ-monthly-energy-cost-by-mileage', 'econ-motc-spend-by-class'] as const satisfies readonly SeriesId[];
 
 export const F = (id: (typeof factIds)[number], locale: Locale) => {
@@ -282,6 +291,19 @@ export const F = (id: (typeof factIds)[number], locale: Locale) => {
   return { ...f, statement: readerText(f.statement), caveat: f.caveat ? readerText(f.caveat) : undefined, display: readerText(f.display) };
 };
 export const factValue = (id: (typeof factIds)[number], key: string) => fact(id).data[key]?.value;
+/** The ES-1000's battery weight and service outlets, as its own performance text states them (SPEC-MONEY §15.2). */
+export function es1000Facts(locale: Locale): { kg?: string; outlets?: string } {
+  const m = data.evModels.find((x) => x.id === 'zau-es1000');
+  const text = m ? readerText(m.performance.text[locale]) : '';
+  const kg = (text.match(locale === 'en' ? /(\d+) kg battery/ : /電池 (\d+) 公斤/) ?? [])[1];
+  const outlets = (text.match(locale === 'en' ? /About (\d+) service outlets/ : /服務據點約 (\d+) 處/) ?? [])[1];
+  return { kg, outlets };
+}
+/** A fact's short caveat (FactInput.caveatShort), where it has one. */
+export const factCaveatShort = (id: (typeof factIds)[number], locale: Locale) => {
+  const c = (fact(id) as { caveatShort?: Record<Locale, string> }).caveatShort?.[locale];
+  return c ? readerText(c) : undefined;
+};
 
 export function surveyChart(locale: Locale) {
   const s = localizeSeries('econ-motc-spend-by-class', locale);
@@ -379,5 +401,3 @@ export function flagsByCity(): Record<string, string[]> {
   }
   return out;
 }
-
-export const phaseNow = moneyPhase(today, snapshot);

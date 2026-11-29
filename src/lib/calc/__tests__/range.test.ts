@@ -24,7 +24,7 @@ test('ES-1000 at 2,000 km a month (about 67 km a day, range 60 km) warns; at 1,5
   const m = far.messages.find((x) => x.code === 'range');
   assert.ok(m, 'range message expected');
   assert.equal(m!.severity, 'warning');
-  assert.match(m!.text['zh-TW'], /60公里/);
+  assert.match(m!.text['zh-TW'], /60 公里/);
   assert.match(m!.text.en, /60 km/);
   const near = evaluate(situation({ ...base, electricModel: 'zau-es1000', energyPlan: 'home-charging', monthlyKm: 1500 }));
   assert.ok(!near.messages.some((x) => x.code === 'range'));

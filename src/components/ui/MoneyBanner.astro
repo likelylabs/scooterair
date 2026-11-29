@@ -34,7 +34,7 @@ interface Props {
 const { locale, tone = 'plain', class: cls } = Astro.props;
 const b = money.banner;
 const checked = formatDate(snapshot.checkedOn, locale, true);
-const cityStates = ['A-city-open', 'A-city-restricted', 'A-city-unpublished', 'A-city-exhausted', 'A-city-ended', 'A-city-unknown'] as const;
+const cityStates = ['A-city-open', 'A-city-restricted', 'A-city-unpublished', 'A-city-notchecked', 'A-city-exhausted', 'A-city-ended', 'A-city-unknown'] as const;
 ---
 
 <div class:list={['mb', `mb--${tone}`, cls]} role="status">

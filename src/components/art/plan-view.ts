@@ -13,6 +13,7 @@
  * and the depth of the turn box are not from the rules and carry no dimension.
  */
 import type { AirSource, Box } from './air.ts';
+import { TAILPIPE, person, scooter } from './parts.ts';
 
 export const PLAN3 = {
   box: { x: -80, y: 0, w: 1000, h: 944 } as Box,
@@ -89,7 +90,13 @@ export interface PlanParts {
   people: Box;
 }
 
-export function planView(): PlanParts {
+/**
+ * `upright`: the scooters, riders and people are drawn standing, as the street pictures draw them
+ * (the side-view kit of parts.ts), on the plan's road and pavement, like a picture map. The
+ * measuring plan uses it (r3b finding 69: from above, the people read as blobs and the child as a
+ * yellow dot). The road, the paint and the places stay where they are.
+ */
+export function planView(opts: { upright?: boolean } = {}): PlanParts {
   const P = PLAN3;
   const B = P.box;
   const T = P.turnBox;
@@ -113,6 +120,24 @@ export function planView(): PlanParts {
   // the turn box: four abreast, tails toward the crossing
   const turn = [448, 506, 564, 622].map((y) => ({ x: T.x0 + 16, y }));
   const folk = { elder: { x: 292, y: 724 }, parent: { x: 392, y: 756 }, pram: { x: 392, y: 706 }, child: { x: 486, y: 722 } };
+  if (opts.upright) {
+    // scooters at half size, tail to the left, back rows first; people a little larger than life on the plan, feet on the pavement
+    const k = 0.5;
+    const len = SC.len * k;
+    const at = (x: number, y: number, inner: string, s: number) => `<g class="a-figure" transform="translate(${x} ${y}) scale(${s})">${inner}</g>`;
+    const rankU = [372, 446, 520, 594, 652].slice(0, 4).map((y) => ({ x: P.stopLine[0] - 24 - len, y }));
+    const turnU = [468, 526, 584, 642].map((y) => ({ x: T.x0 + 18, y }));
+    const ride = (q: { x: number; y: number }) => at(q.x, q.y, scooter({ kind: 'gas', rider: true }), k);
+    const folkU =
+      at(262, 868, person('elder-woman'), 1.05) + at(342, 900, person('stroller'), 1.05) + at(446, 880, person('schoolchild'), 1.05);
+    return {
+      ground: g.join(''),
+      figures: rankU.map(ride).join('') + turnU.map(ride).join('') + folkU,
+      dimension: '',
+      tailpipes: [...rankU, ...turnU].map((q) => ({ x: q.x + TAILPIPE.x * k, y: q.y + TAILPIPE.y * k })),
+      people: { x: 244, y: P.kerb + 4, w: 300, h: 150 },
+    };
+  }
   const figures =
     rank.map((s) => scooterTop(s.x, s.y)).join('') +
     turn.map((s) => scooterTop(s.x, s.y)).join('') +

@@ -10,11 +10,12 @@
  *
  *   刺鼻的氣體：聞得到  at the wisps that reach the nose (top left, above the head)
  *   苯：聞不出來        into the thinner fume near the head (the air that is breathed)
- *   微粒：小到看不到    into the fume low behind the pipe (no darker patch: a reader must not
- *                       see a visible smudge beside the words "too small to see")
+ *   微粒：小到看不到    into the fume just behind the tailpipe (no darker patch: a reader must
+ *                       not see a visible smudge beside the words "too small to see")
  *
- * The labels stand clear of both faces and grow into the picture with 字大: the top one from the
- * top edge down, the two on the road from the bottom edge up.
+ * The labels stand clear of both faces. The top one grows from the top edge down; the two lower
+ * ones sit just under the haze, on their plates, and grow down into the road with 字大, so their
+ * lines stay short (x-layout-2). The particles' line runs up left of the rear wheel.
  *
  * The three are never ranked; they are placed by where the eye finds the fume, not by harm.
  *
@@ -43,8 +44,9 @@ interface Props {
 }
 const { locale, tag = false, id, class: cls } = Astro.props;
 
-// a band of road under the scooter holds two of the three labels
-const VB: Box = { x: -200, y: -266, w: 390, h: 380 };
+// a band of road under the scooter holds two of the three labels, with room for them to grow with
+// 字大 (two lines at 特大) and no empty road under that
+const VB: Box = { x: -200, y: -266, w: 390, h: 350 };
 const upp = unitsPerPx(VB.w);
 const at = { x: 4, y: 0 };
 const M = { x: at.x + TAILPIPE.x, y: TAILPIPE.y }; // the tailpipe mouth
@@ -65,11 +67,11 @@ const ribbons = [-7, 0, 7]
 //   vapour  the wisps just in front of the nose
 //   benzene the fume in front of the face, below the wisps (the air that is breathed)
 //   pm      the fume right behind the tailpipe
-const BOTTOM = VB.y + VB.h - 6;
+const UNDER = 6; // the top of the two lower labels: just under the haze, on the road
 const L = {
   vapour: { x: -192, y: VB.y + 6, to: { x: NOSE.x + 16, y: NOSE.y - 3 }, from: { x: NOSE.x + 14, y: VB.y + 16 } },
-  benzene: { x: -192, y: BOTTOM, to: { x: HEAD.x + 12, y: HEAD.y + 8 }, from: { x: -150, y: BOTTOM - 10 } },
-  pm: { x: 184, y: BOTTOM, to: { x: M.x - 20, y: M.y + 22 }, from: { x: 100, y: BOTTOM - 10 } },
+  benzene: { x: -192, y: UNDER, to: { x: HEAD.x + 12, y: HEAD.y + 8 }, from: { x: -150, y: UNDER + 4 } },
+  pm: { x: -2, y: UNDER, to: { x: M.x - 22, y: M.y + 8 }, from: { x: 6, y: UNDER + 4 } },
 };
 const leaders = Object.values(L).map((l) => leader(l.from.x, l.from.y, l.to.x, l.to.y, upp)).join('');
 
@@ -89,7 +91,7 @@ const alt = sceneAlt(locale, art.tailpipe.alt[locale], { kind: 'plain' });
   <Fragment set:html={scene} />
   <Fragment slot="labels">
     <SceneLabel box={VB} x={L.vapour.x} y={L.vapour.y} anchor="start top" max={52} plate class="fume-label">{art.fume.inSmell[locale]}</SceneLabel>
-    <SceneLabel box={VB} x={L.benzene.x} y={L.benzene.y} anchor="start bottom" max={47} plate class="fume-label">{art.fume.inBenzene[locale]}</SceneLabel>
-    <SceneLabel box={VB} x={L.pm.x} y={L.pm.y} anchor="end bottom" max={47} plate class="fume-label">{art.fume.inPm[locale]}</SceneLabel>
+    <SceneLabel box={VB} x={L.benzene.x} y={L.benzene.y} anchor="start top" max={44} plate class="fume-label">{art.fume.inBenzene[locale]}</SceneLabel>
+    <SceneLabel box={VB} x={L.pm.x} y={L.pm.y} anchor="start top" max={48} plate class="fume-label">{art.fume.inPm[locale]}</SceneLabel>
   </Fragment>
 </SceneFrame>

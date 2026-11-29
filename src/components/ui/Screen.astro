@@ -52,7 +52,7 @@
  *   id            anchor (default `s-${n}`)
  *   chapter       the short name the rail shows: 排出什麼
  *   phase         'red' (default) | 'green' — the rail's lamp while this screen is in view
- *   headline      '|' marks the phrase boundaries where a line may break: '那個味道，|你也聞過'
+ *   headline      '|' marks the phrase boundaries where a line may break: '民主的味道，|每個紅燈免費試香'
  *   as            'h2' (default) | 'h1' (a question page's one screen)
  *   body          the body text; or slot `body` when it needs markup (it is counted the same)
  *   quiet         the quiet line; or slot `quiet`
@@ -64,9 +64,21 @@
  *   how           id of the sheet in the `sheet` slot (default `how-${n}`)
  *   next          { label, href?, primary? } — the question the next screen answers.
  *                 href defaults to `#s-${n + 1}`. Omit on the last screen
+ *   headlineFirst true = the words come before the picture in one column (a phone, a tablet held
+ *                 upright), and the chips, 怎麼知道的？ and the next button after it: for a screen
+ *                 whose picture is a chart, not a drawing (the two money screens of the home page).
+ *                 Two columns keep the picture on the left. Drawings stay picture-first.
  * Slots
- *   picture (required) · above · controls · box · body · quiet · chips · actions · sheet
+ *   picture (required) · above · controls · box · body · quiet · chips · actions · sheet · band
  *   default: rare extra content after the quiet line
+ *   band: a band of its own directly after the screen (not a numbered screen: no picture, no
+ *         headline), lined up with the screen's words at every width: under them in one column, in
+ *         the words' column in two. The screen's next button moves under the band's content, so
+ *         the reader goes screen → band → next button → next screen. The band is
+ *         div.screen-band[data-screen-band], id `${id}-band`; site check 9 caps its height. It takes
+ *         the screen's --pic-ar (inline); a screen that sets its own --pic-extra by id in a page's
+ *         CSS must set it on `#${id}-band` too. Not with headlineFirst. (Home screen 9: the signed
+ *         IARC card, merge ruling M24.)
  *
  * The <article> carries data-screen, data-n, data-chapter, data-phase (read by ScreenRail) and
  * data-pick-scope (the scope of any <Segmented> inside it).
@@ -100,9 +112,10 @@ interface Props {
   illustration?: boolean | 'body';
   how?: string;
   next?: { label: string; href?: string; primary?: boolean };
+  headlineFirst?: boolean;
   class?: string;
 }
-const { locale, n, total = 15, chapter, phase = 'red', headline, as: Heading = 'h2', illustration = false, next, class: cls } = Astro.props;
+const { locale, n, total = 15, chapter, phase = 'red', headline, as: Heading = 'h2', illustration = false, next, headlineFirst = false, class: cls } = Astro.props;
 const id = Astro.props.id ?? `s-${n}`;
 if (!Astro.slots.has('picture')) throw new Error(`Screen ${id}: every screen has a picture (slot "picture").`);
 if (!headline?.trim()) throw new Error(`Screen ${id}: no headline.`);
@@ -132,11 +145,15 @@ const how = Astro.props.how ?? `how-${n}`;
 const hasChips = Astro.slots.has('chips');
 const hasAbove = Astro.slots.has('above');
 const hasControls = Astro.slots.has('controls');
+const hasBand = Astro.slots.has('band');
+if (hasBand && headlineFirst) throw new Error(`Screen ${id}: a band after a headlineFirst screen is not supported.`);
+// with a band, the next button sits under the band's content, not at the screen's foot
+const footNext = hasBand ? undefined : next;
 const phaseWord = phase === 'green' ? screenText.green[locale] : screenText.red[locale];
 const position = fill(screenText.position, locale, { n, total });
 ---
 
-<article class:list={['screen', `screen--${phase}`, cls]} id={id} data-screen data-n={n} data-chapter={chapter} data-phase={phase} data-solo={total === 1 ? '' : undefined} data-pick-scope aria-labelledby={`${id}-h`} style={picAr ? `--pic-ar:${picAr}` : undefined}>
+<article class:list={['screen', `screen--${phase}`, headlineFirst && 'screen--headline-first', cls]} id={id} data-screen data-n={n} data-chapter={chapter} data-phase={phase} data-solo={total === 1 ? '' : undefined} data-pick-scope aria-labelledby={`${id}-h`} style={picAr ? `--pic-ar:${picAr}` : undefined}>
   <div class="screen__stage">
     {hasAbove && <div class="screen__above"><slot name="above" /></div>}
     <div class="screen__pic">
@@ -152,7 +169,7 @@ const position = fill(screenText.position, locale, { n, total });
     {total > 1 && (
       <p class="screen__kicker" data-nojs-only>
         <span class="screen__lamp" aria-hidden="true"></span>
-        <span class="screen__phase">{phaseWord}</span><span aria-hidden="true">｜</span><span>{chapter}</span>
+        <span class="screen__phase">{phaseWord}</span><span aria-hidden="true">{locale === 'en' ? ' · ' : '｜'}</span><span>{chapter}</span>
         <span class="screen__pos" aria-hidden="true">{position}</span>
         <span class="vh">{fill(screenText.positionSr, locale, { n, total })}</span>
       </p>
@@ -160,30 +177,68 @@ const position = fill(screenText.position, locale, { n, total });
     <Heading class="screen__headline" id={`${id}-h`}><Phrased text={typeset(headline, locale)} locale={locale} /></Heading>
     {Astro.slots.has('box') && <div class="screen__box"><slot name="box" /></div>}
     {bodyHtml && <BodyTag class="screen__body" set:html={bodyHtml} />}
+    {/* slot afterBody (MERGE-RULINGS M52): a line that belongs with the body, printed right under it
+        and before the quiet line (question pages only; not counted in the body's limit) */}
+    {Astro.slots.has('afterBody') && <slot name="afterBody" />}
     {quietHtml && <QuietTag class="screen__quiet" set:html={quietHtml} />}
     <slot />
 
-    {(hasChips || hasSheet) && (
+    {!headlineFirst && (hasChips || hasSheet) && (
       <div class="screen__foot">
         <div class="screen__chips">{hasChips && <slot name="chips" />}</div>
         {hasSheet && <HowButton locale={locale} sheet={how} />}
       </div>
     )}
-    {(Astro.slots.has('actions') || next) && (
+    {!headlineFirst && (Astro.slots.has('actions') || footNext) && (
       <div class="screen__go">
         <slot name="actions" />
-        {next && (
-          <NextButton href={next.href ?? `#s-${n + 1}`} variant={next.primary ? 'primary' : 'next'}>{next.label}</NextButton>
+        {footNext && (
+          <NextButton href={footNext.href ?? `#s-${n + 1}`} variant={footNext.primary ? 'primary' : 'next'}>{footNext.label}</NextButton>
         )}
       </div>
     )}
   </div>
+  {/* words first: the chips, 怎麼知道的？ and the next button come after the picture, so the reader
+      meets the question, then its answer (the chart), then where to go next */}
+  {headlineFirst && (
+    <div class="screen__after">
+      {(hasChips || hasSheet) && (
+        <div class="screen__foot">
+          <div class="screen__chips">{hasChips && <slot name="chips" />}</div>
+          {hasSheet && <HowButton locale={locale} sheet={how} />}
+        </div>
+      )}
+      {(Astro.slots.has('actions') || next) && (
+        <div class="screen__go">
+          <slot name="actions" />
+          {next && (
+            <NextButton href={next.href ?? `#s-${n + 1}`} variant={next.primary ? 'primary' : 'next'}>{next.label}</NextButton>
+          )}
+        </div>
+      )}
+    </div>
+  )}
 
   {hasSheet && <div class="screen__sheet"><slot name="sheet" /></div>}
 </article>
+{hasBand && (
+  <div class="screen-band" id={`${id}-band`} data-screen-band style={picAr ? `--pic-ar:${picAr}` : undefined}>
+    <div class="screen-band__words">
+      <slot name="band" />
+      {next && (
+        <div class="screen-band__go">
+          <NextButton href={next.href ?? `#s-${n + 1}`} variant={next.primary ? 'primary' : 'next'}>{next.label}</NextButton>
+        </div>
+      )}
+    </div>
+  </div>
+)}
 
 <style>
-  .screen {
+  /* .screen-band (slot `band`) takes the same column rules as .screen, so its words line up with
+     the screen's words at every width; where it differs, a rule of its own follows. */
+  .screen,
+  .screen-band {
     --pad: var(--gutter);
     /* the layout rule (see the top of this file). --pic-ar: the drawing's width over its height;
        9 (no drawing) never narrows anything. --chrome: the sticky header and screen rail. */
@@ -199,12 +254,32 @@ const position = fill(screenText.position, locale, { n, total });
     scroll-margin-block-start: -1rem;
   }
   @supports (height: 100svh) {
-    .screen {
+    .screen,
+    .screen-band {
       --win: calc(100svh - var(--chrome));
     }
   }
-  .screen + :global(.screen) {
+  .screen + :global(.screen),
+  .screen-band + :global(.screen) {
     border-block-start: 1px solid var(--line);
+  }
+  /* the band keeps the page's own scroll padding (a screen undoes it to land flush under the rail) */
+  .screen-band {
+    scroll-margin-block-start: 0;
+  }
+  /* the band: its content, then the screen's next button, in the words' column */
+  .screen-band__words {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-3);
+    align-content: start;
+    min-inline-size: 0;
+    padding-inline: var(--pad);
+  }
+  .screen-band__go {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin-block-start: var(--sp-2);
   }
 
   /* ---- the picture ---- */
@@ -351,6 +426,39 @@ const position = fill(screenText.position, locale, { n, total });
     display: none;
   }
 
+  /* ---- words first (headlineFirst): in one column the words come above the picture, and the
+     chips, 怎麼知道的？ and the next button (.screen__after) under it; in two columns the picture
+     stays on the left, beside the words and then the controls ---- */
+  .screen__after {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-3);
+    align-content: start;
+    min-inline-size: 0;
+    padding: var(--sp-3) var(--pad) 0;
+  }
+  @media (max-width: 59.99em) and (orientation: portrait), (max-width: 42.99em) {
+    .screen--headline-first > .screen__text {
+      order: -1;
+      padding-block-end: var(--sp-2);
+    }
+  }
+  @media (min-width: 60em), (min-width: 43em) and (orientation: landscape) {
+    .screen--headline-first > .screen__stage {
+      grid-row: 1 / span 2;
+    }
+    .screen--headline-first > .screen__text {
+      grid-column: 2;
+      align-self: end;
+    }
+    .screen--headline-first > .screen__after {
+      grid-column: 2;
+      align-self: start;
+      gap: var(--sp-4);
+      padding-block-start: var(--sp-4);
+    }
+  }
+
   /* ---- one column (a phone): the picture above the words ----
      When the window is too short for the whole picture (the drawing, plus --pic-extra for what
      its box holds besides: the tag, a key, a number box, a switch) and 7rem under it (the
@@ -358,7 +466,8 @@ const position = fill(screenText.position, locale, { n, total });
      words narrow together and keep the same edges. Never below 24rem, so a phone held upright
      is never narrowed: there the picture runs edge to edge. */
   @media (max-width: 42.99em) {
-    .screen {
+    .screen,
+    .screen-band {
       max-inline-size: max(24rem, calc((var(--win) - 7rem - var(--pic-extra, 3rem)) * var(--pic-ar)));
       margin-inline: auto;
     }
@@ -368,11 +477,15 @@ const position = fill(screenText.position, locale, { n, total });
      the gutters, not edge to edge, and the drawing has rounded corners (the tag's line sits
      under it, so the drawing is rounded, not the box) ---- */
   @media (min-width: 43em) {
-    .screen {
+    .screen,
+    .screen-band {
       --pad: 0px;
       inline-size: min(100% - 2 * var(--gutter), var(--screen-max));
       margin-inline: auto;
       scroll-margin-block-start: -1rem;
+    }
+    .screen-band {
+      scroll-margin-block-start: 0;
     }
     .screen__pic > :global(:first-child) {
       border-radius: var(--radius-3);
@@ -396,17 +509,49 @@ const position = fill(screenText.position, locale, { n, total });
      besides its drawing (the mask switch on /questions/mask/, under the question block) and the
      text enlarged, the rule above would otherwise shrink it to a strip that breaks words. ---- */
   @media (min-width: 43em) and (max-width: 59.99em) and (orientation: portrait) {
-    .screen {
+    .screen,
+    .screen-band {
       --screen-pad: var(--sp-6);
-      --words-room: 8.75rem;
+      /* the air above the words, two headline lines and one body line, at the active text size
+         (SPEC-HOME B-LAYOUT 1), and --foot-room: a quiet line and the row with 怎麼知道的？, so that
+         the button is in the first window too (its "done when") */
+      --foot-room: calc(var(--body-line, 1.6rem) + var(--tap, 3rem) + 2 * var(--sp-4));
+      --words-room: calc(2 * var(--headline-line, 2.6rem) + var(--body-line, 1.6rem) + var(--sp-5) + var(--sp-4) + var(--foot-room));
       --head-room: 5.5rem;
       --stack-h: calc(var(--win) - var(--screen-pad) - var(--pic-extra, 3rem));
       inline-size: min(100% - 2 * var(--gutter), 42rem, max(calc((var(--stack-h) - var(--words-room)) * var(--pic-ar)), min(30rem, 480px, max(400px, calc((var(--stack-h) - var(--head-room)) * var(--pic-ar))))));
       padding-block: var(--screen-pad) var(--sp-7);
     }
+    /* with the text enlarged (大, 特大) the drawing is never more than 55 % of the window tall, so the
+       headline and a first line always fit under it (x-elder-3); never under 400 px wide (check 26) */
+    :global(html[data-text='lg']) .screen,
+    :global(html[data-text='xl']) .screen,
+    :global(html[data-text='lg']) .screen-band,
+    :global(html[data-text='xl']) .screen-band {
+      inline-size: min(100% - 2 * var(--gutter), 42rem, max(400px, calc(0.55 * var(--win) * var(--pic-ar))), max(calc((var(--stack-h) - var(--words-room)) * var(--pic-ar)), min(30rem, 480px, max(400px, calc((var(--stack-h) - var(--head-room)) * var(--pic-ar))))));
+    }
     .screen__text {
       padding-block-start: var(--sp-5);
       gap: var(--sp-4);
+    }
+    /* the band follows the screen's words: no air of its own above it */
+    .screen-band {
+      padding-block-start: 0;
+    }
+    /* a question page's screen (data-solo): its words keep the page's column, level with the
+       question above them (.qp-head), and only the picture is centred, at the width the rules
+       above give the column (SPEC-PAGES §Q0.2) */
+    .screen[data-solo],
+    :global(html[data-text]) .screen[data-solo] {
+      inline-size: min(100% - 2 * var(--gutter), var(--screen-max));
+    }
+    .screen[data-solo] > .screen__stage {
+      justify-self: center;
+      inline-size: min(100%, 42rem, max(calc((var(--stack-h) - var(--words-room)) * var(--pic-ar)), min(30rem, 480px, max(400px, calc((var(--stack-h) - var(--head-room)) * var(--pic-ar))))));
+    }
+    :global(html[data-text='lg']) .screen[data-solo] > .screen__stage,
+    :global(html[data-text='xl']) .screen[data-solo] > .screen__stage {
+      inline-size: min(100%, 42rem, max(400px, calc(0.55 * var(--win) * var(--pic-ar))), max(calc((var(--stack-h) - var(--words-room)) * var(--pic-ar)), min(30rem, 480px, max(400px, calc((var(--stack-h) - var(--head-room)) * var(--pic-ar))))));
     }
   }
 
@@ -418,7 +563,8 @@ const position = fill(screenText.position, locale, { n, total });
      17rem (or 45 %). A window under 30em tall (a phone on its side) has less air around the
      screen. */
   @media (min-width: 60em), (min-width: 43em) and (orientation: landscape) {
-    .screen {
+    .screen,
+    .screen-band {
       --screen-pad: var(--sp-5);
       --pic-col: min(55%, 35rem, max(var(--pic-min, 14rem), calc((var(--win) - 2 * var(--screen-pad) - var(--pic-extra, 3rem)) * var(--pic-ar))));
       grid-template-columns: minmax(0, var(--pic-col)) minmax(min(17rem, 45%), 1fr);
@@ -443,15 +589,25 @@ const position = fill(screenText.position, locale, { n, total });
     .screen__sheet {
       grid-column: 1 / -1;
     }
+    /* the band sits in the words' column, under the screen's words, with the picture column empty */
+    .screen-band {
+      align-items: start;
+      padding-block-start: 0;
+    }
+    .screen-band__words {
+      grid-column: 2;
+    }
   }
   @media (min-width: 43em) and (max-height: 30em) {
-    .screen {
+    .screen,
+    .screen-band {
       --screen-pad: var(--sp-3);
     }
   }
   /* a desktop: more air between and around the two columns */
   @media (min-width: 60em) and (min-height: 37.5em), (min-width: 56.25em) and (min-height: 37.5em) and (orientation: landscape) {
-    .screen {
+    .screen,
+    .screen-band {
       --screen-pad: var(--sp-7);
       column-gap: var(--sp-7);
       scroll-margin-block-start: 0;
@@ -461,7 +617,8 @@ const position = fill(screenText.position, locale, { n, total });
     .screen {
       break-inside: avoid;
     }
-    .screen__go {
+    .screen__go,
+    .screen-band__go {
       display: none;
     }
   }

@@ -11,7 +11,7 @@
  * small block at the left end of a bar that runs to the WHO 15-minute guideline (about 87 ppm).
  *
  * The rules it keeps: measured rows above, the estimate below; solid dots for readings, a
- * hatched band with a dashed edge for the estimate (never a dot or a line); nothing joins them;
+ * pale solid band with a solid edge for the estimate (never a dot or a line); nothing joins them;
  * the estimate is plotted as a total (added plus what the street holds) and says so; no row is
  * ever empty. Every figure comes from src/data/estimate.ts.
  *
@@ -39,7 +39,7 @@ import { href as link, type Locale } from '@/i18n';
 import type { ScenarioKey } from '@/data/estimate';
 import { uid as makeId } from '@/components/uid';
 import { mveModel } from './core/estimateCharts';
-import { chipHtml, guides, hatchDef, pc } from './core/html';
+import { chipHtml, guides, estimateFillDef, pc } from './core/html';
 import { tableHtml } from './core/shared';
 import { chartText } from './strings';
 
@@ -74,7 +74,7 @@ const whoLabel = m.who.label.split(' ');
       m.rows.map((r) => {
         const plot = (
           <svg class="hc-plot" width="100%" height={H} aria-hidden="true" focusable="false">
-            {r.band && <Fragment set:html={hatchDef(`${u}-h`)} />}
+            {r.band && <Fragment set:html={estimateFillDef(`${u}-h`)} />}
             <rect class="hc-track" x="0" y={H / 2 - 9} width="100%" height="18" rx="2" />
             <Fragment set:html={guides(tickXs, H)} />
             {r.dots?.map((v) => <Fragment><circle class="hc-ring hc-p" cx={pc(x(v))} cy={H / 2} r="8.5" /><circle class="hc-dot hc-p" data-mark="measured" cx={pc(x(v))} cy={H / 2} r="6.5" /></Fragment>)}
@@ -162,7 +162,7 @@ const whoLabel = m.who.label.split(' ');
     </li>
     <li>
       <svg width="26" height="16" aria-hidden="true" focusable="false">
-        <Fragment set:html={hatchDef(`${u}-k`)} />
+        <Fragment set:html={estimateFillDef(`${u}-k`)} />
         <rect class="hc-band" x="1" y="1" width="24" height="14" rx="2" fill={`url(#${u}-k)`} />
       </svg>
       {m.legend.estimated}

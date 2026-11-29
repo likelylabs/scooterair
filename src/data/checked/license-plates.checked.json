@@ -1,0 +1,24 @@
+{
+  "topic": "license-plates",
+  "checkedOn": "2026-11-28",
+  "method": "Re-downloaded law.moj.gov.tw K0040013 (LawAll and LawSingle flno=3) and the ws.thb.gov.tw plate table PDF myself; every quoted line was matched against the downloaded text. www.thb.gov.tw (and tmvso/tpcmv subdomains) return a 212-byte Incapsula bot page; www.mvdis.gov.tw resets the connection; www.gov.tw returns 403. Not worked around.",
+  "verdicts": {
+    "license-plates-1": "confirmed",
+    "license-plates-2": "confirmed",
+    "license-plates-3": "confirmed (note: grammatical scope of the 45 km/h condition is the reader's interpretation)",
+    "license-plates-4": "confirmed",
+    "license-plates-5": "confirmed",
+    "license-plates-6": "confirmed",
+    "license-plates-7": "confirmed",
+    "license-plates-8": "confirmed",
+    "license-plates-9": "confirmed-with-correction (26*14 is the 一車一號 frame size cell for the electric scooter rows; 2017 table)",
+    "license-plates-10": "confirmed",
+    "license-plates-11": "confirmed",
+    "license-plates-12": "confirmed",
+    "license-plates-13": "confirmed",
+    "license-plates-14": "confirmed",
+    "license-plates-15": "confirmed"
+  },
+  "extraFacts": ["license-plates-x1 (168.motc.gov.tw, Taichung release 108-04-03: plates issued from 107-01-01 carry 電動車)", "license-plates-x2 (Art. 17-1 anti-theft code certificate)"],
+  "blockedHosts": ["www.thb.gov.tw", "tmvso.thb.gov.tw", "www.mvdis.gov.tw", "www.gov.tw"]
+}

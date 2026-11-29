@@ -54,6 +54,8 @@ interface Props {
   box: Box;
   alt: string;
   tag?: false | 'street' | 'body';
+  /** The picture's own tag text, printed where `tag` would be (e.g. the measurement plan, SPEC-PAGES §E7). */
+  tagText?: string;
   scenario?: AirScenario;
   drift?: boolean;
   arrive?: boolean;
@@ -61,7 +63,7 @@ interface Props {
   class?: string;
   [key: `data-${string}`]: string | number | boolean | undefined;
 }
-const { locale, box, alt, tag = false, scenario, drift = false, arrive = false, id, class: cls, ...rest } = Astro.props;
+const { locale, box, alt, tag = false, tagText, scenario, drift = false, arrive = false, id, class: cls, ...rest } = Astro.props;
 assertSceneAlt(alt, locale);
 // the long closing sentence (estimate / street's own air) is read once per page: later scenes end
 // with the short 「這是示意圖。」 (still says 示意圖: check 17) — see ./alt-once.client.ts. The tag stays visible.
@@ -87,7 +89,7 @@ const n = (v: number) => +v.toFixed(2);
     </svg>
     {Astro.slots.has('labels') && <div class="scene__labels"><slot name="labels" /></div>}
   </div>
-  {tag && <p class="scene__tag"><IllustrationTag locale={locale} kind={tag} /></p>}
+  {(tag || tagText) && <p class="scene__tag"><IllustrationTag locale={locale} kind={tag || undefined} text={tagText} /></p>}
 </figure>
 {/* Before first paint: hold the parts that will arrive at their starting look, but only when
     motion is welcome. If the script that plays the arrival never loads, show the resting state. */}

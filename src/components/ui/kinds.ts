@@ -5,8 +5,9 @@
  * Plain data, no Astro: loadable from Node scripts.
  *
  *   measured    實測      solid dot
- *   estimate    推估      hatched dot with a dashed outline
+ *   estimate    推估      pale solid disc with a solid edge (no hatching, no dashes: SPEC-R3A M75)
  *   official    官方      solid square
+ *   survey      調查      clipboard (SPEC-R3A M78)
  *   study       研究      open book
  *   derived     本站計算   plus sign
  *   market      業者公布   price tag (money pages only)
@@ -18,9 +19,10 @@ import type { ChipKind } from '../../i18n/ui.ts';
 export const chipGlyphs: Record<ChipKind, string> = {
   measured: '<circle cx="8" cy="8" r="5.2" fill="currentColor"/>',
   estimate:
-    '<circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.3 1.95"/>' +
-    '<path d="M3.5 9.6 9.6 3.5M4.6 11.4l6.8-6.8M6.4 12.5l6.1-6.1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>',
+    '<circle cx="8" cy="8" r="6.2" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="1.4"/>',
   official: '<rect x="3" y="3" width="10" height="10" fill="currentColor"/>',
+  survey:
+    '<path d="M5.6 3H3.4v11.4h9.2V3h-2.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><rect x="5.6" y="1.8" width="4.8" height="2.6" rx="0.6" fill="currentColor"/><path d="M5.4 7.6h5.2M5.4 10.4h5.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
   study:
     '<path d="M8 4.3C6.4 3.2 4.4 2.9 2 3.1v9.1c2.4-.2 4.4.1 6 1.2 1.6-1.1 3.6-1.4 6-1.2V3.1c-2.4-.2-4.4.1-6 1.2zM8 4.3v9.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>',
   derived: '<path d="M8 2.6v10.8M2.6 8h10.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',

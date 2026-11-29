@@ -43,6 +43,8 @@ interface Props {
 const { locale, title, description = site.description[locale], canonical = true, bare = false, share } = Astro.props;
 const card = share ? shareCard(share, locale) : null;
 const abs = (p: string) => absUrl(p, Astro.site);
+// the same head tags as Base.astro: og:locale with its alternate (r3b finding 94)
+const ogLocale = { 'zh-TW': 'zh_TW', en: 'en_US' } as const;
 // Keep the range in step with UNICODE_RANGE in scripts/display-font.mjs (as Base.astro does).
 const cjkHeadlineFace = `@font-face{font-family:'Noto Sans TC Headline';font-style:normal;font-weight:900;font-display:swap;src:url(${cjkHeadlineUrl}) format('woff2');unicode-range:U+00B7,U+2000-2BFF,U+2E80-FFEF}`;
 ---
@@ -61,6 +63,7 @@ const cjkHeadlineFace = `@font-face{font-family:'Noto Sans TC Headline';font-sty
         <Fragment>
           <link rel="canonical" href={abs(Astro.url.pathname)} />
           {locales.map((l) => <link rel="alternate" hreflang={htmlLang[l]} href={abs(switchLocalePath(Astro.url.pathname, l))} />)}
+          <link rel="alternate" hreflang="x-default" href={abs(switchLocalePath(Astro.url.pathname, 'zh-TW'))} />
         </Fragment>
       )
     }
@@ -76,7 +79,13 @@ const cjkHeadlineFace = `@font-face{font-family:'Noto Sans TC Headline';font-sty
           <meta property="og:image:width" content="1200" />
           <meta property="og:image:height" content="630" />
           <meta property="og:image:alt" content={card.alt} />
+          <meta property="og:locale" content={ogLocale[locale]} />
+          <meta property="og:locale:alternate" content={ogLocale[locale === 'en' ? 'zh-TW' : 'en']} />
           <meta name="twitter:card" content="summary_large_image" />
+          <meta name="twitter:title" content={title} />
+          <meta name="twitter:description" content={description} />
+          <meta name="twitter:image" content={abs(asset(card.wide))} />
+          <meta name="twitter:image:alt" content={card.alt} />
         </Fragment>
       )
     }

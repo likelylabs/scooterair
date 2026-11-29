@@ -162,6 +162,8 @@ export function sourceUses(): Map<SourceId, SourceUse> {
     if (l && !u.links.includes(l)) u.links.push(l);
   };
   for (const f of factList) {
+    // a held fact (`hold`) is not a use: its source row stays on /sources/ with its other uses
+    if (f.hold) continue;
     for (const src of f.sources) {
       const u = m.get(src)!;
       if (!u.facts.includes(f.id)) u.facts.push(f.id);

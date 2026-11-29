@@ -2,7 +2,8 @@
 /**
  * /about/ — 關於 / About (redesign brief 7.8).
  *
- *   #who          who made the site (the owner's own words: components/pages/action/owner.ts)
+ *   #who          who made the site: the credit 「製作：@kchau（X）」 and its X link only
+ *                 (components/pages/action/owner.ts); nothing else is said until the owner supplies it
  *   #chips        the five chips, with their shapes (KindChip) and what each means
  *   #estimate     K1; 本站沒有自己去量；我們推估，並把算法攤開; a link to /estimate/
  *   #rules        the wording table and the editorial rules (brief 4.2, 4.6); the promise
@@ -27,12 +28,14 @@ import { corrections } from '@/components/pages/action/corrections';
 import { OWNER } from '@/components/pages/action/owner';
 import { href, localeFromParam, localeStaticPaths } from '@/i18n';
 import { chips, kSentences, readerText } from '@/i18n/ui';
-import { confidenceLabels, facts, readerKinds, type FactId } from '@/data';
+import { confidenceLabels, facts, isHeld, readerKinds, type FactId } from '@/data';
+import { questionNumbers } from '@/components/pages/questions/q';
 import { formatDate, snapshot, STALE_DAYS } from '@/lib/site-state.data';
 import about from '@/i18n/pages/about';
 import { fill, localize } from '@/i18n/pages/_copy';
 import SimText from '@/components/pages/estimate/SimText.astro';
 import { sim } from '@/data/simulation';
+import { dropSaid } from '@/lib/sentences';
 
 export const getStaticPaths = localeStaticPaths;
 const locale = localeFromParam(Astro.params.lang);
@@ -44,9 +47,14 @@ const nowText = t.corrections.nowText as Record<string, string>;
 const D = (id: FactId, key: string) => (facts[id].data as Record<string, { value: number }>)[key].value;
 const pct = (v: number) => `${new Intl.NumberFormat(locale === 'en' ? 'en' : 'zh-TW', { maximumFractionDigits: 2 }).format(v)}%`;
 // every number in the plain-words entries comes from the registry
+const nf = (v: number) => new Intl.NumberFormat(locale === 'en' ? 'en' : 'zh-TW', { maximumFractionDigits: 0 }).format(v);
+const qn = questionNumbers(locale);
 const tokens = {
   pm25: lf('teds13-mc-pm25-share', locale).display,
-  per100: lf('fleet-density-per-100', locale).display,
+  // the number only (63): the sentence carries "for every 100 people" itself (SPEC-PAGES §AB.1)
+  per100: nf(Math.round(D('fleet-density-per-100', 'perHundred'))),
+  minutes: qn.minutes,
+  hours: qn.hours,
   y1: 'target2035'.slice('target'.length),
   t1: pct(D('netzero-ev-sales-targets', 'target2035')),
   y2: 'target2040'.slice('target'.length),
@@ -56,10 +64,15 @@ const tokens = {
   lo: sim.benzene.emissionUncertain.lo,
   hi: sim.benzene.emissionUncertain.hi,
 };
+// The hour-stayers' benzene card carries everything wherever it is printed (SPEC-PAGES §A.7): its own
+// caveat (the 6-hour basis, the 5-10-fold doubt), then the rest, without a sentence said twice.
+const stayers = facts['sim-benzene-stayers-1h'];
+const stayersCarry = dropSaid(t.corrections.stayersCarry, [readerText(stayers.statement[locale]), readerText(stayers.caveat?.[locale] ?? '')], locale);
 const log = corrections
   .map((c) => {
-    const facts = ('own' in c ? c.facts : (c.facts ?? rule(c.rule, locale).facts)) as FactId[];
-    return { key: c.key, date: c.date, said: claims[c.key], wrong: fill(wrongText[c.key], tokens), now: fill(nowText[c.key], tokens), facts, own: 'own' in c };
+    // a held fact (facts.ts `hold`) is not printed anywhere, its basis card included
+    const facts = (('own' in c ? c.facts : (c.facts ?? rule(c.rule, locale).facts)) as FactId[]).filter((f) => !isHeld(f));
+    return { key: c.key, date: c.date, said: claims[c.key], wrong: fill(wrongText[c.key], tokens), now: fill(nowText[c.key], tokens), facts, own: 'own' in c, structure: 'structure' in c && c.structure === true, hazardLink: 'hazardLink' in c && c.hazardLink === true };
   })
   .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 /** The log grouped by date, newest first. */
@@ -169,20 +182,26 @@ const days = [...new Set(log.map((e) => e.date))].map((date) => ({ date, items: 
               <li class="log__item" id={`correction-${e.key}`}>
                 <p class="log__tag">{e.own ? t.corrections.ours : t.corrections.common}</p>
                 <div class="log__row log__said">
-                  <span class="log__label">{t.corrections.said}</span>
-                  <p><span class="vh">{t.corrections.saidSr}</span><s>{e.said}</s></p>
+                  <span class="log__label">{e.structure ? t.corrections.saidDo : t.corrections.said}</span>
+                  <p><span class="vh">{e.structure ? t.corrections.saidDoSr : e.own ? t.corrections.saidSr : t.corrections.saidSrCommon}</span><s>{e.said}</s></p>
                 </div>
                 <div class="log__row log__wrong">
                   <span class="log__label">{t.corrections.wrong}</span>
                   <p>{e.wrong}</p>
                 </div>
                 <div class="log__row log__now">
-                  <span class="log__label">{t.corrections.now}</span>
+                  <span class="log__label">{e.structure ? t.corrections.nowDo : t.corrections.now}</span>
                   {/\{(range|times)\}/.test(e.now) ? <SimText locale={locale} text={e.now} slots={{ range: 'sim.co.oneRed15', times: 'sim.benzene.stay1hTimes' }} /> : <p>{e.now}</p>}
                 </div>
                 <Details summary={t.corrections.basis}>
                   <div class="log__why">
-                    {e.facts.map((f) => <Claim locale={locale} facts={[f]} size="sm" />)}
+                    {e.facts.map((f) => (
+                      <Fragment>
+                        <Claim locale={locale} facts={[f]} size="sm" />
+                        {f === 'sim-benzene-stayers-1h' && stayersCarry && <p class="log__carry">{stayersCarry}</p>}
+                      </Fragment>
+                    ))}
+                    {e.hazardLink && <p class="log__more"><a href={href('/evidence/#iarc-group1-three', locale)}>{t.corrections.hazardLink}<Icon name="arrow-right" size="1.05em" /></a></p>}
                   </div>
                 </Details>
               </li>
@@ -392,5 +411,21 @@ const days = [...new Set(log.map((e) => e.date))].map((date) => ({ date, items: 
     display: grid;
     gap: var(--sp-3);
     font-size: var(--fs-base);
+  }
+  .log__more {
+    margin: 0;
+    font-size: var(--fs-sm);
+  }
+  .log__more a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    min-height: 44px;
+  }
+  .log__carry {
+    margin: calc(-1 * var(--sp-2)) 0 0;
+    font-size: var(--fs-sm);
+    line-height: var(--lh-read, 1.6);
+    color: var(--ink);
   }
 </style>

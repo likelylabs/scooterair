@@ -1,27 +1,29 @@
 ---
 /**
- * /questions/beside-me/ — 站遠一點有用嗎？ (brief 7.5, amendment 12.3)
- *   1  G3, the junction from above. The answer is qualitative: further from the tailpipe is
- *      usually thinner, and no metres are printed. The one measurement (the Institute of
- *      Transportation's set-back waiting area) is the quiet line, with its caveat in the sheet.
- *   2  G4, the kerb, with home screen 4's box: how much benzene there is when the exhaust from
- *      the scooters beside you is just noticeable (seconds-long, statements-smell), its body,
- *      quiet line and sheet.
+ * /questions/beside-me/ — 站遠一點有用嗎？ (brief 7.5, amendment 12.3; SPEC-PAGES §Q4)
+ *   1  G3, the intersection from above. The answer is qualitative: farther from the tailpipe is
+ *      usually thinner, and no meters are printed. The body gives the stand-back line with the smell
+ *      as the cue, and the line under it says that no smell does not mean clean air. The one
+ *      measurement (the Institute of Transportation's set-back waiting areas) is the quiet line,
+ *      with its caveat (one site slightly higher) in the sheet.
+ *   2  #more  the quieter street (wu2021-quiet-route), with the /evidence/ link 2 chart and its
+ *      caveats (off-peak could be chance; a narrow route read higher; riders, not pedestrians).
  */
 import type { Locale } from '@/i18n';
 import { href } from '@/i18n';
+import { chipWhere, readerText } from '@/i18n/ui';
 import Screen from '@/components/ui/Screen.astro';
 import HowSheet from '@/components/ui/HowSheet.astro';
 import KindChip from '@/components/ui/KindChip.astro';
 import ApproachPlan from '@/components/art/ApproachPlan.astro';
-import KerbScene from '@/components/art/KerbScene.astro';
-import SmellBenzeneBox from '@/components/pages/home/SmellBenzeneBox.astro';
-import SmellSheet from '@/components/pages/home/SmellSheet.astro';
-import { simChipWhere } from '@/data/simulation';
-import home from '@/i18n/pages/home';
+import SeriesFigure from '@/components/pages/evidence/SeriesFigure.astro';
+import { seriesView } from '@/components/pages/evidence/figures';
+import evidenceCopy from '@/i18n/pages/evidence';
+import { localize } from '@/i18n/pages/_copy';
 import { fact } from '@/data/facts';
 import questions from '@/i18n/pages/questions';
 import { filler } from './q';
+import QNext from './QNext.astro';
 
 interface Props {
   locale: Locale;
@@ -32,21 +34,49 @@ const f = filler(locale);
 const s1 = questions.besideMe.s1;
 const s2 = questions.besideMe.s2;
 const setback = fact('iot-setback-measured');
+const route = fact('wu2021-quiet-route');
+// the /evidence/ link 2 chart, with that page's own title, subtitle and reading line (evidence.ts v32)
+const E = localize(evidenceCopy, locale);
+const routeView = seriesView('wu2021-quiet-route', locale, E);
 ---
 
 <Screen locale={locale} n={1} total={1} id="answer" how="how-1" chapter={s1.chapter[locale]} headline={s1.headline[locale]} body={f(s1.body[locale])} quiet={f(s1.quiet[locale])} illustration>
   <ApproachPlan slot="picture" locale={locale} />
+  <p slot="afterBody" class="q-cue">{s1.cue[locale]}</p>
   <KindChip slot="chips" locale={locale} of={setback} />
-  <HowSheet slot="sheet" id="how-1" locale={locale} kind="measured" facts="iot-setback-measured" primary={{ href: href('/evidence/#link-3', locale) }}>
+  <HowSheet slot="sheet" id="how-1" locale={locale} kind="measured" where={chipWhere.taiwan[locale]} facts="iot-setback-measured" primary={{ href: href('/evidence/#iot-setback-measured', locale) }}>
     <p slot="block1">{f(s1.sheet.b1[locale])}</p>
     <p slot="block2">{f(s1.sheet.b2[locale])}</p>
     <p slot="block3">{f(s1.sheet.b3[locale])}</p>
   </HowSheet>
 </Screen>
 
-<Screen locale={locale} n={2} total={1} id="more" how="how-2" chapter={s2.chapter[locale]} headline={s2.headline[locale]} body={home.s4.body[locale]} quiet={home.s4.quiet[locale]} illustration next={next} class="q-smellbox">
-  <SmellBenzeneBox slot="box" locale={locale} sheet="how-2" />
-  <KerbScene slot="picture" locale={locale} scenario="dozen" />
-  <KindChip slot="chips" locale={locale} kind="estimate" where={simChipWhere[locale]} fact="smell-benzene-just-smellable" />
-  <SmellSheet slot="sheet" locale={locale} id="how-2" />
+<slot name="words" />
+
+<Screen locale={locale} n={2} total={1} id="more" how="how-2" chapter={s2.chapter[locale]} headline={s2.headline[locale]} body={f(s2.body[locale])} quiet={f(s2.quiet[locale])}>
+  <div slot="picture" class="q-plate q-route"><SeriesFigure brief level={3} badge={false} anchor={false} locale={locale} view={routeView} title={E.v32.title} subtitle={E.v32.subtitle} caption={E.v32.caption} /></div>
+  <KindChip slot="chips" locale={locale} of={route} />
+  <HowSheet slot="sheet" id="how-2" locale={locale} kind="study" where={chipWhere.taiwan[locale]} facts="wu2021-quiet-route" caveats={['wu2021-quiet-route']} primary={{ href: href('/evidence/#wu2021-quiet-route', locale) }}>
+    <p slot="block2">{readerText(route.statement[locale])}</p>
+  </HowSheet>
 </Screen>
+
+<slot name="act" />
+<QNext next={next} />
+
+<style>
+  /* SeriesFigure with badge={false} still prints the foot's "Source" label with nothing after it
+     (the sources are in its fold): leave the empty foot out here */
+  .q-route :global(.fig__source:not(:has(.ev-wrap, a))),
+  .q-route :global(.fig__caption:empty) {
+    display: none;
+  }
+  /* screen 1: no-smell-not-clean, right under the body that uses the smell as a cue, in body type */
+  .q-cue {
+    margin: var(--sp-2) 0 0;
+    max-inline-size: 40rem;
+    font-size: var(--fs-base);
+    line-height: var(--lh-read);
+    color: var(--ink);
+  }
+</style>

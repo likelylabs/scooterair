@@ -1,19 +1,18 @@
 ---
 /**
- * BodyPins — the sentences behind the numbered pins of <BodyFigure>, as a list
- * under the picture. It is the whole content without scripting (each pin in
- * the picture links to its sentence); with scripting, the sentence of the pin
- * the reader tapped is marked.
+ * BodyPins — the sentences behind the three named places of <BodyFigure>, as a plain list
+ * under the picture, always shown (no numbers, nothing to tap: Update 5, D6). Each sentence
+ * starts with the place's name, as the picture writes it.
  *
  * Props
  *   locale  Locale
  *   items   { pin: 'nose' | 'lungs' | 'blood'; text: string }[] — in the same
  *           order as BodyFigure's `pins`. The host writes the sentences and
- *           leaves out a pin whose registry fact is not verified.
+ *           leaves out a place whose registry fact is not verified.
  *   idPrefix  default 'body-pin' (ids: body-pin-nose …)
  *   class
  *
- *   <BodyPins locale={locale} items={pins.map((pin) => ({ pin, text: t.s6.pins[pin][locale] }))} />
+ *   <BodyPins locale={locale} items={pins.map((pin) => ({ pin, text: t.s6.pins[pin] }))} />
  */
 import '@/styles/art.css';
 import type { Locale } from '@/i18n';
@@ -28,13 +27,12 @@ interface Props {
 const { items, idPrefix = 'body-pin', class: cls } = Astro.props;
 ---
 
-<ol class:list={['body-pins', cls]}>
+<ul class:list={['body-pins', cls]}>
   {
-    items.map((it, i) => (
+    items.map((it) => (
       <li class="body-pins__item" id={`${idPrefix}-${it.pin}`} data-pin-item={it.pin}>
-        <span class="body-pins__n" aria-hidden="true">{i + 1}</span>
-        <span class="body-pins__text">{it.text}</span>
+        {it.text}
       </li>
     ))
   }
-</ol>
+</ul>

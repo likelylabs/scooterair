@@ -1,10 +1,10 @@
 ---
 import { absUrl } from '../../lib/abs-url.ts';
 /**
- * /act/ — 我能做什麼 / What I can do (redesign brief 7.6, amendment 12.2).
+ * /act/ — 我能做什麼 / What you can do (redesign brief 7.6, amendment 12.2; SPEC-PAGES §T).
  *
- * Five cards by who you are, each with ONE action on top (先做這一件) and a short list below:
- *   #walk · #parents · #ride · #community · #policy
+ * Six cards by who you are, each with ONE action on top (先做這一件) and a short list below:
+ *   #walk · #parents · #work · #ride · #community · #policy
  * then the measurement card (#measure → /estimate/#measure) and the letters (#letters:
  * #letter to a councillor, #committee note). The EV-share chart lives on the policy card.
  *
@@ -14,18 +14,25 @@ import { absUrl } from '../../lib/abs-url.ts';
 import Base from '@/layouts/Base.astro';
 import Phrased from '@/components/ui/Phrased.astro';
 import KindChip from '@/components/ui/KindChip.astro';
-import Cite from '@/components/ui/Cite.astro';
 import Icon from '@/components/ui/Icon.astro';
 import Figure from '@/components/ui/Figure.astro';
 import WordHelp from '@/components/ui/WordHelp.astro';
 import EvShareChart from '@/components/pages/action/EvShareChart.astro';
 import Composer from '@/components/pages/action/Composer.astro';
+import SimText from '@/components/pages/estimate/SimText.astro';
+import { sim, simChipWhere } from '@/data/simulation';
+import { shortCitation } from '@/data/sources';
 import { datum, lf, num, requiredCaveats, sourcesOf } from '@/components/pages/action/ev';
 import { href, localeFromParam, localeStaticPaths } from '@/i18n';
-import { chipWhere, kSentences, readerDate, site } from '@/i18n/ui';
+import { chipWhere, kSentences, readerDate } from '@/i18n/ui';
 import { est, formatEstimate } from '@/data/estimate';
-import { facts, localizeSeries, type FactId } from '@/data';
+import { facts, localizeSeries, sourceUrl, type FactId } from '@/data';
+import { checkedDates, checkedLines } from '@/data/lines-checked';
+import { forScale } from '@/lib/for-scale';
+import { phoneText } from '@/components/pages/electric/opening-view';
 import { snapshot } from '@/lib/site-state.data';
+import { econData } from '@/data/econ';
+import EvidenceBadge from '@/components/ui/EvidenceBadge.astro';
 import act from '@/i18n/pages/act';
 import { fill, localize } from '@/i18n/pages/_copy';
 
@@ -44,14 +51,29 @@ const quiet = { benzene: abs(datum('wu2021-quiet-route', 'benzene')), pm25: abs(
 const child = formatEstimate('child.airPerKg', locale);
 const top10 = formatEstimate('inspect.top10share', locale);
 const twoStrokeN = datum('two-stroke-remaining', 'y2024');
+// the rider card's older-scooters line (SPEC-PAGES §T8): every number from the registry
+const older = {
+  n: num(locale, datum('phase-ratios-tsai2017', 'scooters'), 0),
+  hc: num(locale, datum('phase-ratios-tsai2017', 'hcPhase5VsPhase3'), 2),
+  y: String(datum('inspection-2025', 'twoStrokeBuiltBy')),
+  pct: num(locale, datum('inspection-2025', 'twoStrokeAttendance'), 2),
+};
+// the work card's carry (SPEC-PAGES §T2, §A.7)
+const workCare = { h: num(locale, sim.benzene.referenceBasis_h, 0), eLo: num(locale, sim.benzene.emissionUncertain.lo, 0), eHi: num(locale, sim.benzene.emissionUncertain.hi, 0) };
 const twoStroke = { year: 2024, count: fill(t.fmt.wan, { n: en ? num(locale, twoStrokeN, 0) : num(locale, twoStrokeN / 10000, 1) }) };
 const per100 = { passed: datum('inspection-2025-per-100', 'passed'), failed: datum('inspection-2025-per-100', 'failed'), absent: datum('inspection-2025-per-100', 'absent') };
 const per100Total = per100.passed + per100.failed + per100.absent;
 const evYear = yearOf('ev-share-2025');
 const evTargetKey = `target${evYear}`;
 const evShare = { year: evYear, share: num(locale, datum('ev-share-2025', 'share'), 1), target: num(locale, datum('netzero-ev-sales-targets', evTargetKey), 0) };
-const deadline = en ? readerDate(snapshot.yearEnd, locale).replace(/ \d{4}$/, '') : readerDate(snapshot.yearEnd, locale).replace(/^\d{4}\s*\S\s*/, '');
+const deadline = en ? readerDate(snapshot.yearEnd, locale).replace(/, \d{4}$/, '') : readerDate(snapshot.yearEnd, locale).replace(/^\d{4}\s*\S\s*/, '');
 const askVars = { nextYear, deadline, total: per100Total, absent: per100.absent, ...evShare };
+// SPEC-MONEY §16.1: ask 1 and the policy card's reason, one variant per money phase (data-money-when)
+const checkedOn = readerDate(snapshot.checkedOn, locale);
+const phaseVars = { nextYear: String(nextYear), deadline, checked: checkedOn };
+// SPEC-MONEY §16.2: the inspection line's figures from the fee data
+const insp = econData.fees.inspection;
+const inspectLine = fill(t.ride.inspect, { age: insp.gasolineFromAgeYears, fine: fill(t.fmt.ntd, { n: num(locale, insp.fineNtd, 0) }) });
 const askFacts: FactId[][] = [[], [], ['inspection-2025-per-100', 'two-stroke-remaining'], ['ev-share-2025', 'netzero-ev-sales-targets'], ['marking-rules-turn-box'], []];
 const fact = (id: FactId) => facts[id];
 
@@ -80,12 +102,18 @@ const chartCaveats = requiredCaveats(['ev-share-2025', 'netzero-ev-sales-targets
 
 // ---- the forwarded message
 const siteUrl = absUrl(href('/', locale), Astro.site);
-const lineText = fill(t.walk.line, { sentence: site.sentence[locale], url: siteUrl });
+const lineText = fill(t.walk.line, { url: siteUrl });
+// /en/act/ also offers the Chinese message, with the Chinese site's address (SPEC-PAGES §T5)
+const lineZh = en ? fill(act.walk.line['zh-TW'], { url: absUrl(href('/', 'zh-TW'), Astro.site) }) : undefined;
+const posterZh = en ? href('/print/poster/', 'zh-TW') : undefined;
+/** The letters on /en/act/ are sent in Chinese, with the English shown under them to read. */
+const zhLetter = localize(act, 'zh-TW');
 const composerLabels = { subject: t.composer.subject, copied: t.composer.copied, failed: t.composer.failed, mail: t.composer.mail, noStore: t.composer.noStore };
 
 const cards = [
   { id: 'walk', jump: t.walk.jump },
   { id: 'parents', jump: t.parents.jump },
+  { id: 'work', jump: t.work.jump },
   { id: 'ride', jump: t.ride.jump },
   { id: 'community', jump: t.community.jump },
   { id: 'policy', jump: t.policy.jump },
@@ -94,6 +122,41 @@ const cards = [
 const quietRoute = lf('wu2021-quiet-route', locale);
 const guo = lf('mj-cohort-mortality-guo2021', locale);
 const idle = lf('idle-stop-mixed-evidence', locale);
+const olderFact = lf('phase-ratios-tsai2017', locale);
+const workMaskCaveats = requiredCaveats(['mask-niosh-no-gas', 'mask-ilosh-taiwan'], locale);
+
+// ---- SPEC-FACTS §2: the checked research in its places. Every number, phone, date and link from src/data.
+const ntd = (v: number) => fill(t.fmt.ntd, { n: num(locale, v, 0) });
+const tel = (phone: string) => `tel:${phone.replace(/\D/g, '')}`;
+// the report-a-smoky-scooter how-to (report-smoky): the national site, what to send, the rewards
+const reportDays = { taipei: datum('report-smoky-taipei', 'withinDays'), kaohsiung: datum('report-smoky-kaohsiung', 'withinDays') };
+if (reportDays.taipei !== reportDays.kaohsiung) throw new Error('[act] the reward line names one time limit for Taipei and Kaohsiung; they now differ');
+const reportVars = { mb: num(locale, datum('report-smoky-what-to-send', 'maxVideoMb'), 0), days: num(locale, datum('report-smoky-how-to', 'workingDays'), 0) };
+const reportSteps = t.walk.report.steps.map((s) => fill(s, reportVars));
+const rewardLine = fill(t.walk.report.reward, { taipei: ntd(datum('report-smoky-taipei', 'reward')), kaohsiung: ntd(datum('report-smoky-kaohsiung', 'reward')), days: num(locale, reportDays.taipei, 0) });
+const reportSite = sourceUrl('moenv-polcar-home');
+const penghuPhone = checkedLines.penghuSmoky.phone;
+const reportCaveats = requiredCaveats(['report-smoky-how-to', 'report-smoky-what-to-send', 'report-smoky-local-rules', 'report-smoky-taipei', 'report-smoky-kaohsiung'], locale);
+const rewardCare = lf('report-smoky-local-rules', locale).caveat;
+// the how-to's own caveats (the site's phones are not reporting lines; moving footage is a reward condition)
+const howToCares = (['report-smoky-how-to', 'report-smoky-what-to-send'] as const).map((id) => lf(id, locale).caveat).filter((c): c is string => Boolean(c));
+// the inspection finders (report-smoky-19 to -21)
+const stationFinder = sourceUrl('moenv-motor-station-search');
+const emailNotice = sourceUrl('moenv-e-notice-service');
+// the idling rule at the school gate, honestly (idling-school); the 1999 lines of the five confirmed cities
+const idleVars = { min: num(locale, datum('idling-regulation', 'minutes'), 0), hot: num(locale, datum('idling-regulation', 'hotDay'), 0), lo: ntd(datum('apca-idling-fine', 'fineMin')), hi: ntd(datum('apca-idling-fine', 'fineMax')) };
+const idleFact = lf('idling-regulation', locale);
+const line1999 = checkedLines.city1999.phone;
+// the school letter: sent in Chinese, with the poster's address (both languages print the Chinese poster)
+const posterUrl = absUrl(href('/print/poster/', 'zh-TW'), Astro.site);
+const schoolVars = { min: idleVars.min, hot: idleVars.hot, poster: posterUrl };
+const schoolVarsZh = { min: num('zh-TW', datum('idling-regulation', 'minutes'), 0), hot: num('zh-TW', datum('idling-regulation', 'hotDay'), 0), poster: posterUrl };
+// two confirmed council list pages, and the end of the council term (idling-school-20, -21)
+const councils = { kaohsiung: sourceUrl('kaohsiung-council-contacts'), taichung: sourceUrl('taichung-council-list') };
+const termEnd = readerDate(checkedDates.councilTermEnd.date, locale);
+// the English page's "for scale" line, after the first NT$ amount (the rewards)
+const scale = forScale();
+const scaleLine = fill(t.walk.scale, { ntd: ntd(scale.ntd), usd: num(locale, scale.usd, 0), date: readerDate(scale.day, locale) });
 ---
 
 <Base locale={locale} title={t.meta.title} description={t.meta.description} share="act" money>
@@ -141,8 +204,24 @@ const idle = lf('idle-stop-mixed-evidence', locale);
             <div class="more__why has-chip"><p>{t.walk.keepWalkingWhy}</p><KindChip locale={locale} kind="study" where={chipWhere.taiwan[locale]} size="sm" /></div>
             {guo.caveat && <details class="careful" data-sheet open data-shut-with-js><summary>{t.careful}</summary><p>{guo.caveat}</p></details>}
           </li>
-          <li>
-            <p class="more__do">{t.walk.smoky}</p>
+          <li class="report" id="report" data-fact="report-smoky-how-to report-smoky-what-to-send report-smoky-local-rules report-smoky-taipei report-smoky-kaohsiung">
+            <div class="more__do has-chip"><p>{t.walk.smoky}</p><KindChip locale={locale} of={fact('apca-inspection-and-reporting')} size="sm" /></div>
+            <h4 class="report__t">{t.walk.report.title}</h4>
+            <ol class="report__steps">
+              {reportSteps.map((s) => <li>{s}</li>)}
+            </ol>
+            <a class="card__link card__link--primary" href={reportSite} rel="noopener" target="_blank" hreflang="zh-Hant-TW">{t.walk.report.link}<Icon name="arrow-right" size="1.05em" /></a>
+            <div class="more__why has-chip"><p>{rewardLine}</p><KindChip locale={locale} of={fact('report-smoky-local-rules')} size="sm" /></div>
+            {penghuPhone && <p class="more__why">{t.walk.report.penghu}</p>}
+            {penghuPhone && <a class="card__link" href={tel(penghuPhone)}>{phoneText(locale, penghuPhone)}<Icon name="arrow-right" size="1.05em" /></a>}
+            {en && <p class="more__why report__scale">{scaleLine}</p>}
+            {(reportCaveats.length > 0 || rewardCare || howToCares.length > 0) && (
+              <details class="careful" data-sheet open data-shut-with-js>
+                <summary>{t.careful}</summary>
+                {[...new Set([...howToCares, ...reportCaveats.map((c) => c.text), ...(rewardCare ? [rewardCare] : [])])].map((c) => <p>{c}</p>)}
+              </details>
+            )}
+            <a class="card__link" href={href('/evidence/#apca-inspection-and-reporting', locale)}>{t.walk.smokyLink}<Icon name="arrow-right" size="1.05em" /></a>
           </li>
           <li>
             <p class="more__do">{t.walk.share}</p>
@@ -155,6 +234,7 @@ const idle = lf('idle-stop-mixed-evidence', locale);
                 body={lineText}
                 labels={{ copy: t.walk.copy, copied: t.composer.copied, failed: t.composer.failed }}
                 share={{ href: `https://line.me/R/share?text=${encodeURIComponent(lineText)}`, label: t.walk.lineShare }}
+                alt={lineZh ? { label: t.walk.copyZh, text: lineZh } : undefined}
               />
             </div>
           </li>
@@ -174,14 +254,65 @@ const idle = lf('idle-stop-mixed-evidence', locale);
           <li>
             <p class="more__do">{t.parents.poster}</p>
             <a class="card__link" href={href('/print/poster/', locale)}>{t.parents.posterLink}<Icon name="arrow-right" size="1.05em" /></a>
+            {posterZh && <a class="card__link" href={posterZh} hreflang="zh-Hant-TW">{t.parents.posterZh}<Icon name="arrow-right" size="1.05em" /></a>}
           </li>
           <li>
             <p class="more__do">{t.parents.film}</p>
             <a class="card__link" href={href('/90/', locale)}>{t.parents.filmLink}<Icon name="arrow-right" size="1.05em" /></a>
           </li>
           <li>
+            <p class="more__do">{t.walk.share}</p>
+            <div class="msg">
+              <h4 class="msg__t">{t.walk.lineTitle}</h4>
+              <Composer
+                locale={locale}
+                id="line-message-parents"
+                title={t.walk.lineTitle}
+                body={lineText}
+                labels={{ copy: t.walk.copy, copied: t.composer.copied, failed: t.composer.failed }}
+                share={{ href: `https://line.me/R/share?text=${encodeURIComponent(lineText)}`, label: t.walk.lineShare }}
+                alt={lineZh ? { label: t.walk.copyZh, text: lineZh } : undefined}
+              />
+            </div>
+          </li>
+          <li class="lesson" id="lesson">
+            <h4 class="lesson__t">{t.parents.classTitle}</h4>
+            <p class="more__do">{t.parents.class}</p>
+            <div class="more__why has-chip"><p>{fill(t.parents.classAnswer, { cm: tailpipeCm })}</p><KindChip locale={locale} of={fact('iot-exhaust-height-assumption')} size="sm" /></div>
+            <p class="more__why">{t.parents.takeHome}</p>
+          </li>
+          <li>
+            <p class="more__do">{t.parents.school}</p>
+            <a class="card__link" href="#school">{t.parents.schoolLink}<Icon name="arrow-down" size="1.05em" /></a>
+          </li>
+          <li>
             <p class="more__do">{t.parents.child}</p>
             <a class="card__link" href={href('/questions/my-child/', locale)}>{t.parents.childLink}<Icon name="arrow-right" size="1.05em" /></a>
+          </li>
+        </ul>
+      </section>
+
+      <!-- ============================================================ WORK -->
+      <section class="card" id="work" aria-labelledby="work-t">
+        <h2 class="card__t" id="work-t">{t.work.title}</h2>
+        <p class="card__sub">{t.work.sub}</p>
+        <div class="first">
+          <p class="first__kicker">{t.first}</p>
+          <p class="first__do">{t.work.top}</p>
+          <!-- topCare directly under topWhy (SPEC-PAGES §T2); the stamp chip closes the box -->
+          <SimText class="first__why" locale={locale} text={t.work.topWhy} slots={{ times: 'sim.benzene.stay1hTimes' }} />
+          <p class="first__care">{fill(t.work.topCare, workCare)}</p>
+          <div class="has-chip"><KindChip locale={locale} kind="estimate" where={simChipWhere[locale]} size="sm" /></div>
+        </div>
+        <h3 class="more__t">{t.more}</h3>
+        <ul class="more">
+          <li>
+            <div class="more__do has-chip"><p>{fill(t.work.more[0], { people: num(locale, datum('mask-ilosh-taiwan', 'subjects'), 0), n95: num(locale, datum('mask-ilosh-taiwan', 'headbandN95'), 1), medical: num(locale, datum('mask-ilosh-taiwan', 'medical'), 1) })}</p><KindChip locale={locale} of={fact('mask-niosh-no-gas')} size="sm" /><KindChip locale={locale} of={fact('mask-ilosh-taiwan')} size="sm" /></div>
+            {workMaskCaveats.length > 0 && <details class="careful" data-sheet open data-shut-with-js><summary>{t.careful}</summary>{workMaskCaveats.map((c) => <p>{c.text}</p>)}</details>}
+          </li>
+          <li>
+            <p class="more__do">{t.work.more[1]}</p>
+            <a class="card__link" href="#letters">{t.letters.title}<Icon name="arrow-down" size="1.05em" /></a>
           </li>
         </ul>
       </section>
@@ -192,6 +323,12 @@ const idle = lf('idle-stop-mixed-evidence', locale);
         <div class="first">
           <p class="first__kicker">{t.first}</p>
           <p class="first__do">{t.ride.top}</p>
+          <div class="first__why has-chip"><p>{inspectLine}</p><EvidenceBadge locale={locale} kind="official-tw" /></div>
+          <div class="first__why" data-fact="scooter-inspection-finders scooter-inspection-rules"><p>{t.ride.inspectFind}</p></div>
+          <div class="first__links" data-fact="scooter-inspection-finders">
+            <a class="card__link" href={stationFinder} rel="noopener" target="_blank" hreflang="zh-Hant-TW">{t.ride.inspectFindLink}<Icon name="arrow-right" size="1.05em" /></a>
+            <a class="card__link" href={emailNotice} rel="noopener" target="_blank" hreflang="zh-Hant-TW">{t.ride.inspectNoticeLink}<Icon name="arrow-right" size="1.05em" /></a>
+          </div>
           <div class="first__why has-chip"><p>{fill(t.ride.topWhy, { share: top10.text })}</p><KindChip locale={locale} kind="derived" size="sm" /></div>
           <a class="card__link card__link--primary" href={href('/electric/', locale)}>{t.ride.calcLink}<Icon name="arrow-right" size="1.05em" /></a>
         </div>
@@ -203,6 +340,11 @@ const idle = lf('idle-stop-mixed-evidence', locale);
           <li>
             <div class="more__do has-chip"><p>{t.ride.idle}</p><KindChip locale={locale} of={fact('idle-stop-mixed-evidence')} size="sm" /></div>
             {idle.caveat && <details class="careful" data-sheet open data-shut-with-js><summary>{t.careful}</summary><p>{idle.caveat}</p></details>}
+          </li>
+          <li>
+            <div class="more__do has-chip"><p>{fill(t.ride.older, older)}</p><KindChip locale={locale} kind="study" where={chipWhere.taiwan[locale]} size="sm" /></div>
+            {olderFact.caveat && <details class="careful" data-sheet open data-shut-with-js><summary>{t.careful}</summary><p>{olderFact.caveat}</p></details>}
+            <a class="card__link" href={href('/electric/', locale)}>{t.ride.olderLink}<Icon name="arrow-right" size="1.05em" /></a>
           </li>
           <li>
             <p class="more__do">{t.ride.rider}</p>
@@ -218,6 +360,7 @@ const idle = lf('idle-stop-mixed-evidence', locale);
           <p class="first__kicker">{t.first}</p>
           <p class="first__do">{t.community.top}</p>
           <a class="card__link card__link--primary" href={href('/print/poster/', locale)}>{t.community.topLink}<Icon name="arrow-right" size="1.05em" /></a>
+          {posterZh && <a class="card__link" href={posterZh} hreflang="zh-Hant-TW">{t.parents.posterZh}<Icon name="arrow-right" size="1.05em" /></a>}
         </div>
         <h3 class="more__t">{t.more}</h3>
         <ul class="more">
@@ -228,6 +371,14 @@ const idle = lf('idle-stop-mixed-evidence', locale);
           <li>
             <p class="more__do">{t.community.crossing}</p>
             <div class="more__why has-chip"><p>{fill(t.community.crossingWhy, { gap: turnGapCm })}</p><KindChip locale={locale} of={fact('marking-rules-turn-box')} size="sm" /></div>
+            <div class="more__why has-chip" data-fact="city-1999-lines"><p>{fill(t.community.city1999, { line: line1999 })}</p><KindChip locale={locale} of={fact('city-1999-lines')} size="sm" /></div>
+            <a class="card__link" href={tel(line1999)}>{fill(t.community.call1999, { line: line1999 })}<Icon name="arrow-right" size="1.05em" /></a>
+          </li>
+          <li id="idling" data-fact="idling-regulation apca-idling-fine apca-school-heavier-fines">
+            <p class="more__do">{t.community.idleDo}</p>
+            <div class="more__why has-chip"><p>{fill(t.community.idle, idleVars)}</p><KindChip locale={locale} of={fact('idling-regulation')} size="sm" /></div>
+            {idleFact.caveat && <details class="careful" data-sheet open data-shut-with-js><summary>{t.careful}</summary><p>{idleFact.caveat}</p></details>}
+            <a class="card__link" href="#school">{t.community.idleLink}<Icon name="arrow-down" size="1.05em" /></a>
           </li>
           <li>
             <p class="more__do">{t.community.notice}</p>
@@ -242,7 +393,10 @@ const idle = lf('idle-stop-mixed-evidence', locale);
           <p class="first__kicker">{t.first}</p>
           <p class="first__do">{fill(t.policy.top, { nextYear })}</p>
           <p class="first__why">
-            {fill(t.policy.topWhy, { nextYear })}
+            <span data-money-when="static">{fill(t.policy.topWhy.static, phaseVars)}</span>
+            <span data-money-when="A">{fill(t.policy.topWhy.A, phaseVars)}</span>
+            <span data-money-when="B C">{fill(t.policy.topWhy.BC, phaseVars)}</span>
+            <span data-money-when="D">{fill(t.policy.topWhy.D, phaseVars)}</span>
           </p>
         </div>
 
@@ -254,7 +408,16 @@ const idle = lf('idle-stop-mixed-evidence', locale);
               <span class="ask__n" aria-hidden="true">{i + 1}</span>
               <div class="ask__body">
                 <div class="ask__text has-chip">
-                  <p>{fill(a.ask, askVars)}</p>
+                  {i === 0 ? (
+                    <p>
+                      <span data-money-when="static">{fill(a.ask, askVars)}</span>
+                      <span data-money-when="A">{fill(t.policy.askFirst.A, phaseVars)}</span>
+                      <span data-money-when="B C">{fill(t.policy.askFirst.BC, phaseVars)}</span>
+                      <span data-money-when="D">{fill(t.policy.askFirst.D, phaseVars)}</span>
+                    </p>
+                  ) : (
+                    <p>{fill(a.ask, askVars)}</p>
+                  )}
                   {askFacts[i].length > 0 && <KindChip locale={locale} of={fact(askFacts[i][0])} size="sm" />}
                 </div>
                 <p class="ask__label">
@@ -280,7 +443,7 @@ const idle = lf('idle-stop-mixed-evidence', locale);
             names={{ actual: t.policy.chart.actual, target: t.policy.chart.target, year: t.policy.chart.year }}
           />
           <Fragment slot="caption">{chartCaveats.map((c, i) => <>{i > 0 && <br />}{c.text}</>)}</Fragment>
-          <Fragment slot="source">{chartCites.map((c) => <Cite locale={locale} id={c.id} n={c.n} variant="chip" />)}</Fragment>
+          <Fragment slot="source">{chartCites.map((c) => <a class="cite-chip ev-src" href={href(`/sources/#${c.id}`, locale)}>{shortCitation(c.id, locale)}<span class="ev-src__n">{c.n}</span></a>)}</Fragment>
         </Figure>
         <a class="card__link" href="#letter">{t.letter.title}<Icon name="arrow-down" size="1.05em" /></a>
       </section>
@@ -302,19 +465,49 @@ const idle = lf('idle-stop-mixed-evidence', locale);
       <div class="letter" id="letter">
         <h3 class="letter__t">{t.letter.title}</h3>
         <p>{t.letter.lead}</p>
+        {en && <p class="letter__send">{t.letter.sendChinese}</p>}
+        <p class="letter__find">{t.letter.find}</p>
+        <div data-fact="council-contact-pages">
+          <p class="letter__find">{fill(t.letter.findExamples, { date: termEnd })}</p>
+          <div class="first__links letter__councils">
+            <a class="card__link" href={councils.kaohsiung} rel="noopener" target="_blank" hreflang="zh-Hant-TW">{t.letter.findKaohsiung}<Icon name="arrow-right" size="1.05em" /></a>
+            <a class="card__link" href={councils.taichung} rel="noopener" target="_blank" hreflang="zh-Hant-TW">{t.letter.findTaichung}<Icon name="arrow-right" size="1.05em" /></a>
+          </div>
+        </div>
         <Composer
           locale={locale}
           id="councillor-letter"
           title={t.letter.title}
           fields={[
             { key: 'name', label: t.letter.name },
-            { key: 'city', label: t.letter.city, hint: t.letter.cityHint, autocomplete: 'address-level1' },
+            { key: 'city', label: t.letter.city, hint: en ? t.letter.cityHintSend : t.letter.cityHint, autocomplete: 'address-level1' },
             { key: 'sender', label: t.letter.sender, autocomplete: 'name' },
             { key: 'contact', label: t.letter.contact, autocomplete: 'email' },
           ]}
-          subject={fill(t.letter.subject, { nextYear })}
-          body={fill(t.letter.body, { nextYear, sites: est.meas.iot.sites.value })}
-          labels={{ ...composerLabels, copy: t.letter.copy, fields: t.letter.fields }}
+          subject={fill((en ? zhLetter : t).letter.subject, { nextYear })}
+          body={fill((en ? zhLetter : t).letter.body, { nextYear, sites: est.meas.iot.sites.value })}
+          sendLocale="zh-TW"
+          reading={en ? { title: t.letter.readingTitle, subject: fill(t.letter.subject, { nextYear }), subjectLabel: t.composer.subject, body: fill(t.letter.body, { nextYear, sites: est.meas.iot.sites.value }) } : undefined}
+          labels={{ ...composerLabels, subject: zhLetter.composer.subject, copy: en ? t.letter.copyZh : t.letter.copy, mail: en ? t.letter.mailZh : composerLabels.mail, fields: t.letter.fields }}
+        />
+      </div>
+
+      <div class="letter" id="school">
+        <h3 class="letter__t">{t.school.title}</h3>
+        <p class="letter__honest">{fill(t.school.lead, schoolVars)}</p>
+        <Composer
+          locale={locale}
+          id="school-letter"
+          title={t.school.title}
+          fields={[
+            { key: 'school', label: t.school.schoolName, hint: en ? t.school.schoolHint : undefined },
+            { key: 'sender', label: t.school.sender, autocomplete: 'name' },
+          ]}
+          subject={(en ? zhLetter : t).school.subject}
+          body={fill((en ? zhLetter : t).school.body, en ? schoolVarsZh : schoolVars)}
+          sendLocale="zh-TW"
+          reading={en ? { title: t.school.readingTitle, subject: t.school.subject, subjectLabel: t.composer.subject, body: fill(t.school.body, schoolVars) } : undefined}
+          labels={{ ...composerLabels, subject: zhLetter.composer.subject, copy: en ? t.school.copyZh : t.school.copy, mail: en ? t.school.mailZh : composerLabels.mail, fields: t.school.fields }}
         />
       </div>
 
@@ -329,9 +522,11 @@ const idle = lf('idle-stop-mixed-evidence', locale);
             { key: 'building', label: t.note.building },
             { key: 'name', label: t.note.name, autocomplete: 'name' },
           ]}
-          subject={t.note.subject}
-          body={t.note.body}
-          labels={{ ...composerLabels, copy: t.note.copy, fields: t.note.fields }}
+          subject={(en ? zhLetter : t).note.subject}
+          body={(en ? zhLetter : t).note.body}
+          sendLocale="zh-TW"
+          reading={en ? { title: t.note.readingTitle, subject: t.note.subject, subjectLabel: t.composer.subject, body: t.note.body } : undefined}
+          labels={{ ...composerLabels, subject: zhLetter.composer.subject, copy: en ? t.note.copyZh : t.note.copy, mail: en ? t.note.mailZh : composerLabels.mail, fields: t.note.fields }}
         />
       </div>
     </section>
@@ -457,6 +652,70 @@ const idle = lf('idle-stop-mixed-evidence', locale);
     font-size: 1.3125rem;
     font-weight: var(--fw-black);
     line-height: 1.45;
+  }
+  .first__care {
+    font-size: var(--fs-base);
+    line-height: var(--lh-read, 1.6);
+    color: var(--ink);
+  }
+  .card__sub {
+    font-size: var(--fs-base);
+    color: var(--ink-2);
+    font-weight: var(--fw-bold);
+  }
+  .lesson__t {
+    margin: 0;
+    font-size: var(--fs-base);
+    font-weight: var(--fw-black);
+  }
+  .letter__send {
+    font-weight: var(--fw-bold);
+  }
+  /* SPEC-FACTS §2: the report-a-smoky-scooter how-to, a numbered list in the walker card */
+  .report__t {
+    margin: var(--sp-3) 0 var(--sp-1);
+    font-size: var(--fs-base);
+    font-weight: var(--fw-black);
+  }
+  .report__steps {
+    margin: 0 0 var(--sp-2);
+    padding-inline-start: 1.6em;
+    display: grid;
+    gap: var(--sp-2);
+    line-height: var(--lh-read, 1.6);
+  }
+  .report__steps > li::marker {
+    font-weight: var(--fw-black);
+  }
+  .first__links {
+    display: grid;
+    justify-items: start;
+    gap: var(--sp-3);
+    margin: 0;
+  }
+  .first__links.letter__councils {
+    margin-block: var(--sp-3) var(--sp-4);
+  }
+  .ev-src {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    min-block-size: var(--tap, 3rem);
+    margin: 4px;
+    padding: 0 0.85em;
+    border: 1.5px solid currentColor;
+    border-radius: var(--radius-pill);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-bold);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .ev-src__n {
+    padding: 0 0.3em;
+    border-radius: var(--radius-1);
+    background: var(--bg-sunken);
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
   }
   .first__why,
   .first__mask,

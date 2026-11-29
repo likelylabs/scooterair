@@ -102,8 +102,14 @@ test('Yilan: NT$19,000 press headline (low income, heavy, new) reproduces exactl
 
 test('Chiayi City: press NT$24,300 from dataset amounts', () => {
   assert.equal(sum('chiayi-city-swap', 'moea-new-7000', 'moea-scrap-1000', 'moenv-carbon-moea', 'moenv-air-moea-south', 'moenv-recycling-300'), 24300);
+  // The city's own money stopped on 2026-08-14 (Update 5, county-phones-9: 「補助經費新臺幣900萬元已
+  // 全數核配完畢，自即日起停止受理申請」), so the press figure is reproduced on the day before; from that
+  // day the calculator counts no Chiayi City line and government money is 12,000 less.
+  const before = evaluate(situation({ jurisdiction: 'chiayi-city', electricModel: 'gogoro-ezzy-500', energyPlan: 'gogoro-888', scrap: fourStroke2012, date: '2026-08-13' }));
+  assert.equal(government(before), 24600); // TSMC 2,100 and STSP 2,200 are the best options still open
   const e = evaluate(situation({ jurisdiction: 'chiayi-city', electricModel: 'gogoro-ezzy-500', energyPlan: 'gogoro-888', scrap: fourStroke2012 }));
-  assert.equal(government(e), 24600); // TSMC 2,100 and STSP 2,200 are the best options still open
+  assert.equal(government(e), 12600);
+  assert.ok(e.electric.purchase.excluded.some((x) => x.id === 'chiayi-city-swap'));
 });
 
 test('Gasoline promotions reproduce the manufacturers\' printed prices', () => {

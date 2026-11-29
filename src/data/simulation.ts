@@ -22,6 +22,7 @@ import type { EstRange } from './estimate.ts';
 import type { L10n } from './types.ts';
 import { t } from './types.ts';
 import { simData } from './simulation-data.ts';
+import { readerDate } from '../i18n/ui.ts';
 
 const S = simData.statements;
 
@@ -31,7 +32,7 @@ const SC = simData.smellChemicals;
 export const simMeta = {
   signed: simData.signed,
   /** Printed on every simulation sheet in place of the 90-second estimate's stamp. */
-  stamp: t(`推估・電腦算的一個紅燈・${simData.signed}`, `Estimate · one red light, simulated · ${simData.signed}`),
+  stamp: t(`推估‧電腦模擬的一個紅燈‧${readerDate(simData.signed, 'zh-TW')}`, `Estimate · one simulated red light · ${readerDate(simData.signed, 'en')}`),
   files: {
     answer: 'research/simulation/ANSWER.md',
     method: 'research/simulation/METHOD.md',
@@ -119,6 +120,9 @@ const pc = (x: number) => Math.round(x * 100);
 export function simSmellShares(locale: 'zh-TW' | 'en') {
   const C = SC;
   return {
+    /** the just-noticeable pair, as the signed words have it (2 and 15; the EstimateValue sim.smell.benzeneJust), never the fact's central6800 (1.7) */
+    justLo: nfLoc(C.just.wordsLo, locale),
+    justHi: nfLoc(C.just.wordsHi, locale),
     lo: nfLoc(C.just.wordsRangeLo, locale),
     hi: nfLoc(C.just.wordsRangeHi, locale),
     about: nfLoc(C.seconds.wordsAbout, locale),
@@ -182,7 +186,7 @@ export const simAbove = {
 
 export const simStamp: L10n = simMeta.stamp;
 /** The words after the 推估 chip wherever the simulation is shown beside the older 90-second estimate. */
-export const simChipWhere: L10n = t('電腦算的一個紅燈', 'one red, simulated');
+export const simChipWhere: L10n = t('電腦模擬的一個紅燈', 'one simulated red light');
 
 /**
  * Screen 5's `far` headline (「…等一個紅燈，仍低於指引值」) and the one-page brief's print only while

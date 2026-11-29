@@ -1,22 +1,32 @@
 ---
 /**
- * /questions/rider/ — 騎車的人呢？ (brief 7.5; home screen 9)
+ * /questions/rider/ — 騎車的人呢？ (brief 7.5; SPEC-PAGES §Q6; home screen 5)
  *   1  G9, the rider in the second row. 這不是誰的錯. Riders are never said to breathe "the
- *      most": scooter and walking did not differ significantly.
- *   2  The five commute bars, labelled 平均・各種來源・早上一小時.
+ *      most": scooter and walking did not differ significantly. The quiet line is site.sentence's
+ *      claim (one tailpipe fewer for the person behind you).
+ *   2  The five commute bars, labeled 平均・各種來源・早上一小時.
+ *   +  #inspection  passing the inspection is not "no exhaust" (idle-test-limits, inspection-2025)
+ *   +  #engine      switching off at a red light: we do not ask it; at the school gate, please do
+ *                   (idle-stop-mixed-evidence, without its Poland carbon-monoxide figure)
+ *   +  #cars        cars, factories and power stations: the emissions inventory's shares, labeled
+ *                   as emissions, the power stations (Hsieh 2018) and electric scooters' road dust.
+ *                   No ranking of sources; the power stations' 2.3 % of ambient PM2.5 is not printed.
+ * None of the three names carbon monoxide or ppm (site check 27(a) reads every text on the page).
  */
 import type { Locale } from '@/i18n';
 import { href } from '@/i18n';
+import { chipWhere, readerText } from '@/i18n/ui';
 import Screen from '@/components/ui/Screen.astro';
 import HowSheet from '@/components/ui/HowSheet.astro';
 import HowButton from '@/components/ui/HowButton.astro';
 import KindChip from '@/components/ui/KindChip.astro';
-import NextButton from '@/components/ui/NextButton.astro';
+import Phrased from '@/components/ui/Phrased.astro';
 import RiderScene from '@/components/art/RiderScene.astro';
 import CommuteBars from './CommuteBars.astro';
 import { fact } from '@/data/facts';
 import questions from '@/i18n/pages/questions';
 import { filler, questionNumbers } from './q';
+import QNext from './QNext.astro';
 
 interface Props {
   locale: Locale;
@@ -27,24 +37,120 @@ const f = filler(locale);
 const nums = questionNumbers(locale);
 const s1 = questions.rider.s1;
 const s2 = questions.rider.s2;
+const ins = questions.rider.inspection;
+const eng = questions.rider.engine;
+const cars = questions.rider.cars;
 const chuang = fact('commute-scooter-vs-subway-chuang2020');
+const sp = locale === 'en' ? ' ' : '';
+/** A registry fact's own statement, printed after a lead-in (never retyped here). */
+const statement = (id: Parameters<typeof fact>[0]) => readerText(fact(id).statement[locale]);
 ---
 
 <Screen locale={locale} n={1} total={1} id="answer" how="how-1" chapter={s1.chapter[locale]} headline={s1.headline[locale]} body={f(s1.body[locale])} quiet={f(s1.quiet[locale])} illustration>
   <RiderScene slot="picture" locale={locale} />
   <KindChip slot="chips" locale={locale} of={chuang} />
-  <HowSheet slot="sheet" id="how-1" locale={locale} kind="measured" facts="commute-scooter-vs-subway-chuang2020" primary={{ href: href('/evidence/#link-6', locale) }}>
+  <HowSheet slot="sheet" id="how-1" locale={locale} kind="measured" where={chipWhere.taiwan[locale]} facts="commute-scooter-vs-subway-chuang2020" primary={{ href: href('/evidence/#commute-scooter-vs-subway-chuang2020', locale) }}>
     <p slot="block1">{f(s1.sheet.b1[locale], { year: nums.chuangYear })}</p>
     <p slot="block2">{f(s1.sheet.b2[locale])}</p>
     <p slot="block3">{f(s1.sheet.b3[locale])}</p>
   </HowSheet>
 </Screen>
 
-<Screen locale={locale} n={2} total={1} id="more" chapter={s2.chapter[locale]} headline={s2.headline[locale]} body={f(s2.body[locale])} quiet={f(s2.quiet[locale])} next={next}>
+<slot name="words" />
+
+<Screen locale={locale} n={2} total={1} id="more" chapter={s2.chapter[locale]} headline={s2.headline[locale]} body={f(s2.body[locale])} quiet={f(s2.quiet[locale])}>
   <CommuteBars slot="picture" locale={locale} class="q-plate" />
   <Fragment slot="chips">
     <KindChip locale={locale} of={chuang} />
     <HowButton locale={locale} sheet="how-1" />
   </Fragment>
-  <NextButton slot="actions" href={href('/act/#ride', locale)} arrow="right">{s2.act[locale]}</NextButton>
 </Screen>
+
+<section class="q-also" id="inspection" aria-labelledby="inspection-h">
+  <h2 class="q-also__q" id="inspection-h"><Phrased text={ins.q[locale]} locale={locale} /></h2>
+  <p class="q-also__a">{ins.answer[locale]}</p>
+  <div class="q-also__foot">
+    <KindChip locale={locale} of={fact('inspection-2025')} where={chipWhere.taiwan[locale]} />
+    <HowButton locale={locale} sheet="how-2" />
+  </div>
+  <HowSheet id="how-2" locale={locale} kind="official" where={chipWhere.taiwan[locale]} facts={['idle-test-limits', 'inspection-2025']} primary={{ href: href('/evidence/#inspection-2025', locale) }}>
+    <p slot="block1">{ins.sheet.b1[locale]}</p>
+    <p slot="block2">{f(ins.sheet.b2[locale])}</p>
+    <p slot="block3">{f(ins.sheet.b3[locale])}</p>
+  </HowSheet>
+</section>
+
+<section class="q-also" id="engine" aria-labelledby="engine-h">
+  <h2 class="q-also__q" id="engine-h"><Phrased text={eng.q[locale]} locale={locale} /></h2>
+  <p class="q-also__a">{eng.answer[locale]}</p>
+  <div class="q-also__foot">
+    {/* MERGE-RULINGS M54: 研究 with no place; the sheet rests on a Taiwanese test and on studies abroad */}
+    <KindChip locale={locale} kind="study" fact="idle-stop-mixed-evidence" />
+    <HowButton locale={locale} sheet="how-3" />
+  </div>
+  <HowSheet id="how-3" locale={locale} kind="study" facts="idle-stop-mixed-evidence" primary={{ href: href('/evidence/#idle-stop-mixed-evidence', locale) }}>
+    <p slot="block2">{f(eng.sheet.b2[locale])}</p>
+  </HowSheet>
+</section>
+
+<section class="q-also" id="cars" aria-labelledby="cars-h">
+  <h2 class="q-also__q" id="cars-h"><Phrased text={cars.q[locale]} locale={locale} /></h2>
+  <div class="q-also__lines">
+    <p class="q-also__a">{cars.lines[0][locale]}</p>
+    <p class="q-also__a">{f(cars.lines[1][locale])}</p>
+    <p class="q-also__a">{cars.lines[2][locale]}{sp}{statement('ev-vs-gasoline-ef-hsieh2018')}</p>
+    <p class="q-also__a">{cars.lines[3][locale]}</p>
+  </div>
+  <div class="q-also__foot">
+    <KindChip locale={locale} of={fact('teds13-mc-nmhc-share')} where={chipWhere.taiwan[locale]} />
+    <HowButton locale={locale} sheet="how-4" />
+  </div>
+  <HowSheet id="how-4" locale={locale} kind="official" where={chipWhere.taiwan[locale]} facts={['teds13-mc-nmhc-share', 'teds13-mc-pm25-share', 'ev-vs-gasoline-ef-hsieh2018', 'teds13-electric-mc-pm25']} primary={{ href: href('/evidence/#teds13-mc-nmhc-share', locale) }}>
+    <p slot="block3">{cars.sheet.b3[locale]}</p>
+  </HowSheet>
+</section>
+
+<slot name="act" />
+<QNext next={next} />
+
+<style>
+  /* the questions after the two screens: cards in the same column as the screens above them (as on
+     /questions/my-child/#back-seat) */
+  .q-also {
+    display: grid;
+    gap: var(--sp-3);
+    inline-size: min(100% - 2 * var(--gutter), var(--screen-max));
+    margin: var(--sp-5) auto 0;
+  }
+  .q-also__q {
+    margin: 0;
+    padding-block-start: var(--sp-5);
+    border-block-start: 1px solid var(--line);
+    font-family: var(--font-heading);
+    font-size: clamp(1.375rem, 6.9vw, var(--fs-headline));
+    font-weight: var(--fw-black);
+    line-height: var(--lh-headline);
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+  .q-also__lines {
+    display: grid;
+    gap: var(--sp-2);
+    max-inline-size: 40rem;
+  }
+  .q-also__a {
+    margin: 0;
+    max-inline-size: 40rem;
+    font-size: var(--fs-base);
+    line-height: var(--lh-read);
+    color: var(--ink);
+  }
+  .q-also__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--tap-gap) var(--sp-3);
+    max-inline-size: 40rem;
+  }
+</style>

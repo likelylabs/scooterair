@@ -4,7 +4,7 @@
  * Boxes joined by operators where the arithmetic really computes
  * (約 15 公克 ÷ 40 ＝ 約 0.4 公克), or boxes joined by arrows and NO operator signs where it does
  * not (the kerb estimate is a simulation run 30,000 times, so it is drawn as a flow).
- * The result sits in a dashed ochre box when it is an estimate, in a solid ink box otherwise.
+ * The result sits in the ochre estimate box (pale fill, solid edge) when it is an estimate, in a solid ink box otherwise.
  *
  * On a phone the boxes stack, with the operator in a left-hand column as in written sums; in a
  * wide container they run left to right.
@@ -41,7 +41,7 @@ export interface WorkingSumProps {
   result: {
     value: string;
     label?: string;
-    /** 'estimate' draws the dashed ochre box and the 推估 chip; any other kind a solid box with its chip */
+    /** 'estimate' draws the ochre estimate box and the 推估 chip; any other kind a solid box with its chip */
     kind?: ReaderKind;
   };
   /** the chart's accessible name (default 算式 / The working) */
@@ -54,7 +54,9 @@ export function renderWorkingSum(p: WorkingSumProps): string {
   const { locale, mode = 'sum' } = p;
   const T = chartText.working;
   const opCell = (glyph: string, said: string) => `<span class="hc-sum__op"><span aria-hidden="true">${glyph}</span><span class="vh">${esc(said)}</span></span>`;
-  const sign = (op: WorkingOp) => (op === '+' ? '＋' : op === '−' ? '－' : op === '×' ? '×' : '÷');
+  // zh prints the full-width signs ＋ － ＝; en the ASCII plus and equals and a true minus (U+2212).
+  const en = locale === 'en';
+  const sign = (op: WorkingOp) => (op === '+' ? (en ? '+' : '＋') : op === '−' ? (en ? '−' : '－') : op === '×' ? '×' : '÷');
   const box = (value: string, label: string | undefined, chip: ReaderKind | undefined, cls = '') =>
     `<div class="hc-sum__box${cls}"><strong class="hc-sum__v">${esc(value)}</strong>${chip ? chipHtml(chip, locale) : ''}${label ? `<span class="hc-sum__l">${esc(label)}</span>` : ''}</div>`;
   const items = p.steps.map((s, i) => {
@@ -62,7 +64,7 @@ export function renderWorkingSum(p: WorkingSumProps): string {
     return `<li class="hc-sum__step">${lead}${box(s.value, s.label, s.chip)}</li>`;
   });
   const kind = p.result.kind;
-  const resLead = mode === 'flow' ? opCell(ARROW, T.op['→'][locale]) : opCell('＝', T.op['='][locale]);
+  const resLead = mode === 'flow' ? opCell(ARROW, T.op['→'][locale]) : opCell(en ? '=' : '＝', T.op['='][locale]);
   items.push(`<li class="hc-sum__step hc-sum__step--result">${resLead}${box(p.result.value, p.result.label, kind, ` hc-sum__box--result${kind === 'estimate' ? ' hc-sum__box--estimate' : ''}`)}</li>`);
   return `<ol class="hc-sum hc-sum--${mode}" role="list">${items.join('')}</ol>`;
 }
@@ -137,7 +139,7 @@ export function workingBusiest(locale: Loc): WorkingSumProps {
 
 /**
  * Hours a year at red lights (brief 3.2 screen 7): reds a day × 60 to 90 seconds × 365 days.
- * Our arithmetic (本站計算), so the result box is solid.
+ * Our calculation (本站計算), so the result box is solid.
  */
 export function workingHoursPerYear(reds: RedsPerDay, locale: Loc): WorkingSumProps {
   const T = chartText.working;

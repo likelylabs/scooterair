@@ -1,0 +1,79 @@
+{
+ "topic": "delivery-riders",
+ "summary": "All nine facts were re-opened at their official addresses on 2026-11-28. Tainan, Yilan and MOTC PDFs were downloaded and read with pdftotext. Taoyuan and Gogoro pages were read from the raw HTML. Every quoted line was found and the numbers match. Two small corrections. Fact 4: the order-count point holds for the page text only; two of the page's three images are plain photos with no text, and the third could not be downloaded (connection reset). Fact 6: the NT$1 million cap covers the project subsidies only (delivery, rental, government, battery-to-battery), not all projects. The scrap-only project has its own NT$1.5 million cap. Extra fact: Taoyuan applicants must be 18 or older and registered in Taoyuan by 2024-12-31. The Taoyuan 更新日期 115-11-27 sits in the site footer and may be site-wide, not the article's own date.",
+ "verdicts": [
+  {
+   "id": "delivery-riders-1",
+   "verdict": "confirmed",
+   "note": "Found in the Tainan PDF (ModDate 2026-07-24), in both the 修正規定 and 現行規定(114.12.22公告) columns. The text: 專案三（外送員）：A. 本專案以購車發票日期往前計算 1 年起至 115 年 12 月 31 日止需提供外送完成接單至少 100 筆之紀錄。 Clause B also requires that, when old and new owners differ, the new owner be a spouse or lineal relative registered in Tainan.",
+   "quoteSeen": "(3) 專案三（外送員）： A. 本專案以購車發票日期往前計算 1 年起至 115 年 12 月 31 日止需提供外送完成接單至少 100 筆之紀錄。"
+  },
+  {
+   "id": "delivery-riders-2",
+   "verdict": "confirmed",
+   "note": "Item (四)1 reads: 符合第二項所指自然人，換/新購電動機車車主每輛加碼 3,000 元. Projects 1-4 are 幼幼, 青年, 外送員 and 天然災害災損戶, and the 附表 row groups 物流/外送員 with them at 3,000 元. In the amended text, item 4 reads 上揭專案僅可擇一申請，補助加碼金額不得疊加計算, which also covers the new 專案五 高齡繳回駕照 (5,000 元, micro e-bikes or e-assist bicycles only) and 專案六 物流業 (for businesses). The top-up applies to 電動機車 (heavy or light), not to micro e-bikes. The claim stays within this.",
+   "quoteSeen": "符合第二項所指自然人，換/新購電動機車車主每輛加碼 3,000 元，條件如下： ... 4. 上揭專案僅可擇一申請，補助加碼金額不得疊加計算。"
+  },
+  {
+   "id": "delivery-riders-3",
+   "verdict": "confirmed",
+   "note": "Exact sentence found in the raw HTML. 上版日期：115-01-02. The 更新日期 115-11-27 appears in the site footer block and may be the site's update date, not the article's.",
+   "quoteSeen": "外送服務人員可申請「外送騎士」補助3,000元，名額1,000名；"
+  },
+  {
+   "id": "delivery-riders-4",
+   "verdict": "confirmed-with-correction",
+   "note": "The sentence is verbatim in the raw HTML. The full page text has no order count (no 筆 or 單 threshold) and does not name the documents. Of the three 相關圖片 JPGs, two were downloaded and are plain photos with no text: a rider at a battery-swap station, and a mother and child on a scooter. The third (22920e82...jpg) could not be downloaded (connection reset). So 'no minimum' holds for the page text only and must not be stated as a programme rule.",
+   "correctedClaimEn": "Taoyuan 2026: the page says the new delivery-rider and neighbourhood-watch projects only need the relevant proof documents. The page text does not say which documents and states no minimum number of orders. The full programme rules were not found.",
+   "correctedClaimZh": "桃園市115年：新聞頁面表示新增「外送騎士」與「守望相助隊」專案僅需檢附相關證明文件即可申請；頁面文字未列明文件種類，也未提及接單筆數門檻（未取得完整計畫規定）。",
+   "quoteSeen": "新增的「外送騎士」與「守望相助隊」專案，僅需檢附相關證明文件即可申請。"
+  },
+  {
+   "id": "delivery-riders-5",
+   "verdict": "confirmed",
+   "note": "Item 2(5)A of the Yilan 115年度 plan PDF (PDF CreationDate 2026-03-25; no date printed in the text). Exact text found. It is limited to 電動機車 and to applicants meeting items (1)-(2): age 18 or older for electric scooters.",
+   "quoteSeen": "A.外送員：符合第(1)~(2)項規定之對象換購或新購電動機車，須提供以購車發票日期往前計算 1 年內需提供外送完成接單至少 1,000 筆之紀錄，外送地點限於宜蘭縣內。"
+  },
+  {
+   "id": "delivery-riders-6",
+   "verdict": "confirmed-with-correction",
+   "note": "The table in 4(2)C was checked: 外送員專案、機車租賃業專案（表 1） scrap-and-buy 11,000 (重型) / 9,000 (輕型及小型輕型); new purchase 9,000 / 8,000. The general-public rates are 10,000/8,000 and 8,000/7,000. Correction: the NT$1 million cap in 4(1)B covers the 專案補助 only (外送員、租賃業、公務機關及以電換電等), not all projects. The scrap-only project has a separate NT$1.5 million cap (4(1)C), and the general public has NT$7.5 million. Item 4(1)D also lets the bureau cut the project budget if general-public spending passes NT$7.5 million.",
+   "correctedClaimEn": "Yilan 2026: the delivery-rider and scooter-rental projects pay NT$11,000 (heavy) or NT$9,000 (light or small-light) for scrapping an old scooter and buying an electric one, and NT$9,000 or NT$8,000 for a new purchase. These are the project's own rates, not a top-up. Project subsidies (delivery riders, rental firms, government bodies and battery-to-battery swaps) share a cap of NT$1 million.",
+   "correctedClaimZh": "宜蘭縣115年度外送員專案、機車租賃業專案：淘汰老舊機車並新購電動機車重型11,000元、輕型及小型輕型9,000元；新購電動二輪車重型9,000元、輕型及小型輕型8,000元。專案補助（外送員、租賃業、公務機關及以電換電等）補助總額上限100萬元。",
+   "quoteSeen": "B.專案補助（即外送員、租賃業、公務機關及以電換電等）補助總額上限 100 萬元，倘本項已達補助總額上限得不予補助。 ... 外送員專案、 淘汰老舊機車並新購電動二輪車 11,000 9,000 / 機車租賃業專案（表 1） 新購電動二輪車 9,000 8,000"
+  },
+  {
+   "id": "delivery-riders-7",
+   "verdict": "confirmed",
+   "note": "Cover: 交通部統計處編印, 中華民國 114 年 11 月; 資料時間 113 年 1 月至 12 月. 表A12 total 是 1.3. The city figures match: 新北 2.0, 臺北 2.3, 桃園 1.4, 臺中 1.5, 臺南 1.0, 高雄 1.0 (宜蘭 1.6). 表6 說明 2: '113 年新增「外送服務」選項。'",
+   "quoteSeen": "表A12 機車是否兼做外送服務使用 單位：% 總計 是 否 總計 100.0 1.3 98.7"
+  },
+  {
+   "id": "delivery-riders-8",
+   "verdict": "confirmed",
+   "note": "Rows checked under 表A24/A25/A26 (機車最主要用途). The 外送服務 row averages are 5.4 days, 3.9 times and 60.4 min. In 表6, 113 年 外送服務 is 0.3% as main use. The report gives km only for commuting (平均一次通勤(學)行駛里程 35.7 公里), none by delivery use. The caveats are correct.",
+   "quoteSeen": "外送服務 100.0 - 4.8 4.9 6.9 6.8 16.0 23.7 37.0 5.4 / 外送服務 100.0 20.5 17.6 7.3 2.2 6.8 45.5 3.9 / 外送服務 100.0 - 10.4 28.1 7.0 19.9 5.0 14.7 14.9 60.4"
+  },
+  {
+   "id": "delivery-riders-9",
+   "verdict": "confirmed",
+   "note": "Exact text is in the raw HTML. The two conditions are joined by 且, so both must hold. The page shows no date and points to Fetnet's page and a separate announcement for the offer period, so it may not be open now. The general page network.gogoro.com/tw/riding-plans/ is rendered by script, and the term could not be found in its HTML. This is a contract threshold and should be presented only as one.",
+   "quoteSeen": "1）每月總里程超過 1,600 公里達連續 2 個月；且 2）用於包括：快遞、物流、租賃 (長租 / 短租)、客運載客、旅館 / 民宿、餐飲外送等服務時 Gogoro Network 得將使用者移出「騎到飽方案」，使用者不得拒絕"
+  }
+ ],
+ "extraFacts": [
+  {
+   "id": "delivery-riders-x1",
+   "claimEn": "Taoyuan 2026: applicants (delivery-rider project included) must be 18 or older and Republic of China nationals registered in Taoyuan by 31 December 2024, or residence-permit holders living in Taoyuan who meet the spouse-registration condition. Purchases count from 1 January to 31 December 2026, and applications close on 10 January 2027.",
+   "claimZh": "桃園市115年電動機車補助（含外送騎士）：補助對象須年滿18歲，並於113年12月31日前設籍桃園市之中華民國國民，或持居留證且居住於桃園市並符合配偶設籍條件；補助期間115年1月1日至12月31日，最晚申請期限116年1月10日。",
+   "url": "https://tydep.tycg.gov.tw/News_Content.aspx?n=20082&s=1601461",
+   "publisher": "桃園市政府環境保護局 (Taoyuan City Department of Environmental Protection)",
+   "pageTitle": "115年桃園電動機車補助六都第一 最高補助44,000元　外送騎士、守望相助隊加碼上路",
+   "pageDate": "上版日期 115-01-02",
+   "quote": "補助對象須年滿18歲，並於113年12月31日前設籍桃園市之中華民國國民，或持居留證且居住於桃園市並符合配偶設籍條件；新增的「外送騎士」與「守望相助隊」專案，僅需檢附相關證明文件即可申請。 / 補助期間自115年1月1日起至12月31日止，最晚申請期限至116年1月10日",
+   "accessed": "2026-11-28",
+   "confidence": "high",
+   "caveat": "This is a news release, not the full programme text."
+  }
+ ]
+}

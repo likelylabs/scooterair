@@ -4,23 +4,23 @@ import type { Programme } from '../types.ts';
 import { age, builtBetween, builtBy, fixed, heavy, lightOrSmall, lowIncome, notPreviouslySubsidised, quota, residency, rocNational, scrap, scrapAge, t } from './helpers.ts';
 
 const PAYER = t('新北市政府環境保護局', 'New Taipei City Environmental Protection Department');
-const STATUS_2027 = t('截至 2026 年 11 月 25 日未公布 2027 年計畫；金額每年不同。', 'No 2027 plan published as of 25 November 2026; amounts change every year.');
-const APPLY = t('第一階段線上申請至 2026 年 12 月 31 日，第二階段補件至 2027 年 1 月 10 日；逾期不受理。', 'Stage 1 online by 31 December 2026, stage 2 documents by 10 January 2027; late applications are not accepted.');
+const STATUS_2027 = t('截至 2026 年 11 月 25 日未公布 2027 年計畫；金額每年不同。', 'No 2027 plan published as of November 25, 2026; amounts change every year.');
+const APPLY = t('第一階段線上申請至 2026 年 12 月 31 日，第二階段補件至 2027 年 1 月 10 日；逾期不受理。', 'Stage 1 online by December 31, 2026, stage 2 documents by January 10, 2027; late applications are not accepted.');
 
 const general = [residency(1), age(18), notPreviouslySubsidised, rocNational];
-const GENERAL = '設籍新北市滿1年（以發票日為準）、年滿18歲的中華民國國民，向新北市登記的經銷商購車並在新北市領牌；曾受環保局補助者不得再申請，補助總額不超過購車金額。';
+const GENERAL = '設籍新北市滿 1 年（以發票日為準）、年滿 18 歲的中華民國國民，向新北市登記的經銷商購車並在新北市領牌；曾受環保局補助者不得再申請，補助總額不超過購車金額。';
 const GENERAL_EN =
   'An ROC national aged 18+ registered in New Taipei for at least a year at the invoice date, buying from a New Taipei-registered dealer and plating the scooter in New Taipei; anyone who has had a bureau subsidy before is excluded, and payouts never exceed the purchase price.';
-const OLD = '要報廢的機車須是新北市籍、2015 年（民國 104 年）12 月 31 日以前出廠且滿10年的燃油機車，於補助年度內報廢並回收。';
-const OLD_EN = 'The scooter you scrap must be a New Taipei-registered gasoline scooter built by 31 December 2015 and at least 10 years old, scrapped and recycled within the year.';
+const OLD = '要報廢的機車須是新北市籍、2015 年（民國 104 年）12 月 31 日以前出廠且滿 10 年的燃油機車，於補助年度內報廢並回收。';
+const OLD_EN = 'The scooter you scrap must be a New Taipei-registered gasoline scooter built by December 31, 2015, and at least 10 years old, scrapped and recycled within the year.';
 const oldScooter = [scrap, scrapAge(10), builtBy('2015-12-31'), { kind: 'scrap-registered-locally' as const }];
 
-const newSlots = quota('limited', '2026-11-25', t('新購限額7,000名；首頁顯示剩餘6,604（標示為加碼剩餘名額，是否即基本名額未說明）。', '7,000 new-purchase places; the home page shows 6,604 left (labelled as add-on places; whether this is the base quota is not stated).'), {
+const newSlots = quota('limited', '2026-11-25', t('新購限額 7,000 名；首頁顯示剩餘 6,604（標示為加碼剩餘名額，是否即基本名額未說明）。', '7,000 new-purchase spots; the home page shows 6,604 left (labeled as add-on spots; whether this is the base quota is not stated).'), {
   total: 7000,
   remaining: 6604,
   sources: ['ntpc-motor-home'],
 });
-const replaceSlots = quota('limited', '2026-11-25', t('換購限額8,000名；首頁各類別顯示剩餘3,358（標示為加碼剩餘名額）。', '8,000 replacement places; the home page shows 3,358 left per category (labelled as add-on places).'), {
+const replaceSlots = quota('limited', '2026-11-25', t('換購限額 8,000 名；首頁各類別顯示剩餘 3,358（標示為加碼剩餘名額）。', '8,000 replacement spots; the home page shows 3,358 left per category (labeled as add-on spots).'), {
   total: 8000,
   remaining: 3358,
   sources: ['ntpc-motor-home'],
@@ -35,7 +35,7 @@ const p = (x: Partial<Programme> & Pick<Programme, 'id' | 'name' | 'amount' | 'c
   cap: 'local-total-at-most-price',
   validFrom: '2026-01-01',
   validTo: '2026-12-31',
-  validToRule: t('購車（以發票日為準）須在這天以前完成；第一階段線上申請也在這天截止，逾期不受理（第二階段補件至 2027 年 1 月 10 日）。', 'Buy by this date (the invoice date counts); stage 1 of the online application also closes that day and late applications are refused (stage 2 documents by 10 January 2027).'),
+  validToRule: t('購車（以發票日為準）須在這天以前完成；第一階段線上申請也在這天截止，逾期不受理（第二階段補件至 2027 年 1 月 10 日）。', 'Buy by this date (the invoice date counts); stage 1 of the online application also closes that day and late applications are refused (stage 2 documents by January 10, 2027).'),
   // ntpc-deadline: stage 1 online to 2026-12-31, stage 2 documents to 2027-01-10; late = refused.
   applicationDeadline: '2026-12-31',
   documentsDeadline: '2027-01-10',
@@ -50,13 +50,13 @@ const p = (x: Partial<Programme> & Pick<Programme, 'id' | 'name' | 'amount' | 'c
 const replaceRow = (id: string, cls: 'heavy' | 'light', phase: [string, string], built: ReturnType<typeof builtBy>, value: number, research: string) =>
   p({
     id,
-    name: t(`新北市：淘汰${phase[0]}機車，換購電動${cls === 'heavy' ? '重型' : '輕型或小型輕型'}`, `New Taipei: scrap a ${phase[1]} and buy a ${cls === 'heavy' ? 'heavy-class' : 'light or small light-class'} electric`),
+    name: t(`新北市：淘汰${phase[0]}機車，換購電動${cls === 'heavy' ? '重型' : '輕型或小型輕型'}`, `New Taipei: scrap a ${phase[1]} and buy a ${cls === 'heavy' ? 'heavy-class' : 'light-class or small light-class'} electric scooter`),
     amount: fixed(value),
     conditions: [...general, cls === 'heavy' ? heavy : lightOrSmall, ...oldScooter, built],
     conditionText: t(`${GENERAL}${OLD}`, `${GENERAL_EN} ${OLD_EN}`),
     exclusiveGroups: ['ntpc-base'],
     quota: replaceSlots,
-    validToRule: t('購車（以發票日為準）與要報廢機車的報廢回收須在這天以前完成；第一階段線上申請也在這天截止，逾期不受理（第二階段補件至 2027 年 1 月 10 日）。', 'Buy (the invoice date counts) and scrap and recycle the scooter you scrap by this date; stage 1 of the online application also closes that day and late applications are refused (stage 2 documents by 10 January 2027).'),
+    validToRule: t('購車（以發票日為準）與要報廢機車的報廢回收須在這天以前完成；第一階段線上申請也在這天截止，逾期不受理（第二階段補件至 2027 年 1 月 10 日）。', 'Buy (the invoice date counts) and have the scooter you are replacing scrapped and recycled by this date; stage 1 of the online application also closes that day and late applications are refused (stage 2 documents by January 10, 2027).'),
     research: [`new-taipei#${research}`, 'new-taipei#ntpc-old-scooter-age', 'new-taipei#ntpc-cap-purchase-price', 'new-taipei#ntpc-deadline'],
   });
 
@@ -102,7 +102,7 @@ export const newTaipeiProgrammes: Programme[] = [
     exclusiveGroups: ['ntpc-lowincome-vs-earlybird', 'ntpc-lowincome-vs-double'],
     quota: quota('unlimited', '2026-11-25', t('不限名額。', 'No quota.')),
     research: ['new-taipei#ntpc-new-heavy-lowincome', 'new-taipei#ntpc-replace-lowincome-topup'],
-    note: t('計畫表列的是含基本補助的中低收入戶金額（例如新購重型14,000元），與一般金額相差10,000元，計算以加碼10,000元呈現。', 'The plan prints low-income amounts including the base (e.g. NT$14,000 for a new heavy scooter), NT$10,000 above the general rows; we show it as a NT$10,000 top-up.'),
+    note: t('計畫表列的是含基本補助的中低收入戶金額（例如新購重型 14,000 元），與一般金額相差 10,000 元，計算以加碼 10,000 元呈現。', 'The plan prints low-income amounts including the base (e.g. NT$14,000 for a new heavy scooter), NT$10,000 above the general rows; we show it as a NT$10,000 top-up.'),
   }),
   p({
     id: 'ntpc-earlybird-addon',
@@ -110,9 +110,9 @@ export const newTaipeiProgrammes: Programme[] = [
     kind: 'top-up',
     amount: fixed(10000),
     conditions: [...general, ...oldScooter],
-    conditionText: t('限換購電動機車，名額4,500名。', 'Replacement purchases only; 4,500 places.'),
+    conditionText: t('限換購電動機車，名額 4,500 名。', 'Replacement purchases only; 4,500 spots.'),
     exclusiveGroups: ['ntpc-lowincome-vs-earlybird', 'ntpc-earlybird-vs-double'],
-    quota: quota('exhausted', '2026-10-29', t('2026 年 10 月 29 日已全數額滿，僅能列入備取。', 'Fully subscribed on 29 October 2026; waiting list only.'), {
+    quota: quota('exhausted', '2026-10-29', t('2026 年 10 月 29 日已全數額滿，僅能列入備取。', 'Fully subscribed on October 29, 2026; waiting list only.'), {
       total: 4500,
       remaining: 0,
       sources: ['ntpc-motor-earlybird-full', 'ntpc-motor-home'],
@@ -126,9 +126,9 @@ export const newTaipeiProgrammes: Programme[] = [
     kind: 'top-up',
     amount: fixed(9000),
     conditions: [...general, ...oldScooter, { kind: 'scrap-second-scooter' }],
-    conditionText: t('同一件換購申請再淘汰第二輛符合條件的新北市籍老舊機車；限量1,000名。', 'Scrap a second qualifying New Taipei-registered scooter in the same replacement application; 1,000 places.'),
+    conditionText: t('同一件換購申請再淘汰第二輛符合條件的新北市籍老舊機車；限量 1,000 名。', 'Scrap a second qualifying New Taipei-registered scooter in the same replacement application; 1,000 spots.'),
     exclusiveGroups: ['ntpc-lowincome-vs-double', 'ntpc-earlybird-vs-double'],
-    quota: quota('nearly-exhausted', '2026-11-25', t('2026 年 11 月 25 日首頁顯示剩餘187名（共1,000名）。', 'On 25 November 2026 the home page showed 187 of 1,000 places left.'), {
+    quota: quota('nearly-exhausted', '2026-11-25', t('2026 年 11 月 25 日首頁顯示剩餘 187 名（共 1,000 名）。', 'On November 25, 2026, the home page showed 187 of 1,000 spots left.'), {
       total: 1000,
       remaining: 187,
       sources: ['ntpc-motor-home'],

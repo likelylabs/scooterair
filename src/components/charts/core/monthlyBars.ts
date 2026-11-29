@@ -10,7 +10,8 @@
  * Pure: draws at build time and redraws in the browser when the reader changes the distance.
  *
  *   import { monthlyBarsFromCase, renderMonthlyBars } from '@/components/charts/core/monthlyBars';
- *   const html = renderMonthlyBars(monthlyBarsFromCase(homeMoney().month[300], locale));
+ *   const html = renderMonthlyBars(monthlyBarsFromCase(monthCase(300), locale));   // monthCase: src/lib/home-money.ts
+ *   // the home screen: renderMonthlyBars(V.monthlyBarsProps(P, table, km)) (src/components/pages/home/money-view.ts)
  */
 import { about, chartText, fill, yuan, yuanRange } from '../strings.ts';
 import type { ChartTable } from './shared.ts';
@@ -62,7 +63,7 @@ export interface MonthCaseLike {
 export function monthlyBarsFromCase(m: MonthCaseLike, locale: Loc, extra: Partial<MonthlyBarsProps> = {}): MonthlyBarsProps {
   // registry names reach a reader here: 台 not 臺, and a space between a figure and a Chinese word
   const tidy = (t: string) => (locale === 'en' ? t : t.replaceAll('臺', '台').replace(/(\d)([\u4e00-\u9fff])/g, '$1 $2'));
-  const one = (o: OptionLike): MonthBar => ({ lo: o.monthly.typical, hi: o.monthly.typical, note: tidy([o.name[locale], o.planName?.[locale]].filter(Boolean).join(locale === 'en' ? ', ' : '・')) });
+  const one = (o: OptionLike): MonthBar => ({ lo: o.monthly.typical, hi: o.monthly.typical, note: tidy([o.name[locale], o.planName?.[locale]].filter(Boolean).join(locale === 'en' ? ', ' : '‧')) });
   const homeNames = [...new Set((m.home.options ?? []).map((o) => o.name[locale]))];
   return {
     locale,

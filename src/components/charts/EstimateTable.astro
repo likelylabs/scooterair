@@ -13,7 +13,9 @@
  *
  * Props
  *   locale   Locale
- *   zhuyin   true prints 苯（ㄅㄣˇ） (first use on the page). Default true
+ *   zhuyin   true prints 苯（ㄅㄣˇ）. Default false: a table cell carries no zhuyin (SPEC-GLOSSARY §8)
+ *   order    the pollutants top to bottom (default carbon monoxide, benzene, PM2.5)
+ *   names    a pollutant's row name where the page labels it (/estimate/: 一氧化碳（我們拿來算的指標）)
  *   id, class
  *
  *   <EstimateTable locale={locale} id="numbers-table" />
@@ -23,7 +25,7 @@
  */
 import '@/styles/charts.css';
 import type { Locale } from '@/i18n';
-import { est, estimateText } from '@/data/estimate';
+import { est, estimateText, type Pollutant } from '@/data/estimate';
 import { estText } from '@/i18n/ui';
 import { chipHtml } from './core/html';
 import { estimateTable } from './core/estimateCharts';
@@ -32,11 +34,13 @@ import { chartText, fill } from './strings';
 interface Props {
   locale: Locale;
   zhuyin?: boolean;
+  order?: Pollutant[];
+  names?: Partial<Record<Pollutant, string>>;
   id?: string;
   class?: string;
 }
-const { locale, zhuyin = true, id, class: cls } = Astro.props;
-const groups = estimateTable(locale, { zhuyin });
+const { locale, zhuyin = false, order, names, id, class: cls } = Astro.props;
+const groups = estimateTable(locale, { zhuyin, order, names });
 const T = chartText.bands;
 const colon = locale === 'en' ? ': ' : '：';
 ---

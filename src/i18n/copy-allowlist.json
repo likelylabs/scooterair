@@ -7,14 +7,6 @@
   ],
   "entries": [
     {
-      "id": "ui.chain.summary.3.text",
-      "rule": "benzene-not-the-smell",
-      "locale": "en",
-      "reason": "Line 4 of the seven lines says the reader CANNOT smell the benzene, which is what the rule requires; it does not name benzene as the smell.",
-      "reviewedBy": "system (blueprint text)",
-      "reviewedOn": "2026-11-25"
-    },
-    {
       "id": "evidence.link5.ruler",
       "rule": "associations-not-causes-tw",
       "reason": "The honesty statement for link 5: it says the TAIWANESE studies show association, not cause. 'Cause' appears otherwise only for the three international statements that use causal wording themselves (HEI SR17 'sufficient evidence for a causal relationship', ATS 'a cause of childhood asthma', AHA 'consistent with a causal relationship'; facts hei-sr17-asthma-exacerbation, ats-2020-childhood-asthma, aha-2010-pm25-cardiovascular), each said to mean air or traffic pollution in general, not scooters.",
@@ -111,6 +103,14 @@
       "reviewedOn": "2026-11-25"
     },
     {
+      "id": "about.corrections.claims.densest",
+      "rule": "not-worlds-highest",
+      "locale": "en",
+      "reason": "The English of the same struck-through claim as the zh-TW entry above. It was always written with the typographic apostrophe (world’s), which the pattern did not match until the round 3 fix pass widened it to [’']; same exception, same reason.",
+      "reviewedBy": "Round 3 part A fix pass; signed off by the lead (merge ruling M93)",
+      "reviewedOn": "2026-11-29"
+    },
+    {
       "id": "about.corrections.claims.child-44",
       "rule": "no-taiwan-child-height-data",
       "reason": "A widely repeated claim shown STRUCK THROUGH in the /about/#corrections log, refused by this rule; the entry beneath it gives the rule's own \"instead\" and \"why\" from the claims policy. The rule's own wording of the pram figures (usually 5–15%, 59% one US study, 44% \"up to\") follows it.",
@@ -152,14 +152,6 @@
       "locale": "zh-TW",
       "reason": "A letter a reader sends to a city councillor: 您 is the register a constituent uses to an elected official. Site copy addressed to the reader still uses 你.",
       "reviewedBy": "P action builder (needs editor countersign)",
-      "reviewedOn": "2026-11-25"
-    },
-    {
-      "id": "electric.head.lead",
-      "rule": "econ-electric-not-always-cheaper-to-run",
-      "locale": "zh-TW",
-      "reason": "Blueprint 4.3 page lead, verbatim: it says going electric is NOT necessarily cheaper (「不一定比較省」), which is exactly what the rule asks the site to say; the match is on the negated phrase.",
-      "reviewedBy": "electric workstream (E)",
       "reviewedOn": "2026-11-25"
     },
     {
@@ -316,9 +308,17 @@
       "id": "estimate.simulation.height.0",
       "rule": "sim-heights-qualified",
       "locale": "zh-TW",
-      "reason": "Statement 5, first line of the /estimate/#simulation heights block: 推估, wind from the scooters, about the same to twice. The next two lines of the same block say \"more right behind a tailpipe\", \"not in every wind\" and that this is not children breathing twice the carbon monoxide.",
+      "reason": "Statement 5, first line of the /estimate/#simulation heights block: 推估, 風從機車吹來時, 一到兩倍左右, 排氣管正後方又幾乎沒風時更多 and 換風向就不一定, all in this one line (statement 5 mustCarry). The next line of the block says this is not children breathing twice the carbon monoxide.",
       "reviewedBy": "simulation site job",
       "reviewedOn": "2026-11-27"
+    },
+    {
+      "id": "estimate.simulation.height.0",
+      "rule": "sim-heights-qualified",
+      "locale": "en",
+      "reason": "carries Estimate, when the wind blows from the scooters, more right behind a tailpipe in still air, and it depends on the wind (statement 5 mustCarry)",
+      "reviewedBy": "glossary lane, Update 5",
+      "reviewedOn": "2026-11-28"
     },
     {
       "id": "estimate.simulation.pushchair.3",
@@ -331,13 +331,6 @@
       "id": "estimate.simulation.stayers.1",
       "rule": "sim-stayers-benzene-qualified",
       "reason": "Line 2 of the statement-8 block on /estimate/#simulation: the block carries 推估, an hour at a junction, the wind always from the scooters, 1 to 4 times (EstimateValue), the 6-hour basis, the five- to ten-fold emission uncertainty and \"not about someone waiting one red\". No risk wording.",
-      "reviewedBy": "simulation site job",
-      "reviewedOn": "2026-11-27"
-    },
-    {
-      "id": "home.s7.sheet.stayers.1",
-      "rule": "sim-stayers-benzene-qualified",
-      "reason": "Line 2 of the statement-8 block in home screen 7's sheet: the block carries 推估, an hour at a junction, the wind always from the scooters, 1 to 4 times, the 6-hour basis, the five- to ten-fold emission uncertainty and \"not about someone waiting one red\".",
       "reviewedBy": "simulation site job",
       "reviewedOn": "2026-11-27"
     },
@@ -431,6 +424,22 @@
       "reviewedOn": "2026-11-27"
     },
     {
+      "id": "questions.items.smell.share",
+      "rule": "benzene-not-the-smell",
+      "locale": "zh-TW",
+      "reason": "Says benzene is NOT what you smell, or that benzene comes WITH the smell: the rule's own point. It is the signed allowed statement smell-comes-with-benzene (statements-smell.json), with its condition (身旁機車的廢氣), 推估, the older-engines mix line and no-smell-not-clean in the same share text (SPEC-PAGES §Q0.4, §K.2).",
+      "reviewedBy": "Update 5 question pages (SPEC-PAGES §K.2)",
+      "reviewedOn": "2026-11-28"
+    },
+    {
+      "id": "questions.items.smell.meta.description",
+      "rule": "benzene-not-the-smell",
+      "locale": "zh-TW",
+      "reason": "Says benzene is NOT what you smell, or that benzene comes WITH the smell: the rule's own point. It is the signed allowed statement smell-comes-with-benzene (statements-smell.json), with its condition (身旁機車的廢氣), 推估, the older-engines mix line and no-smell-not-clean in the same description (SPEC-PAGES §Q0.5, §K.2).",
+      "reviewedBy": "Update 5 question pages (SPEC-PAGES §K.2)",
+      "reviewedOn": "2026-11-28"
+    },
+    {
       "id": "estimate.smell.withTitle",
       "rule": "benzene-not-the-smell",
       "locale": "zh-TW",
@@ -451,13 +460,6 @@
       "rule": "benzene-not-the-smell",
       "locale": "zh-TW",
       "reason": "Says benzene is NOT what you smell, or that benzene comes WITH the smell: the rule's own point. It is the signed allowed statement smell-comes-with-benzene (statements-smell.json), shown with its 推估, its condition and no-smell-not-clean in the same view.",
-      "reviewedBy": "smell-chemicals site update (statements-smell.json, signed 2026-11-27)",
-      "reviewedOn": "2026-11-27"
-    },
-    {
-      "id": "questions.smell.s1.body",
-      "rule": "no-arcade-or-idling-measurements",
-      "reason": "'Idling' / 怠速 describes the scooters, in the signed statements-smell wording ('the idling scooters beside you'). No Taiwanese red-light idle emission rate is cited and no arcade comparison is made; what was measured at idle is the share of each chemical in the exhaust (older scooters in Taiwan 2008, India and Nepal), named as such.",
       "reviewedBy": "smell-chemicals site update (statements-smell.json, signed 2026-11-27)",
       "reviewedOn": "2026-11-27"
     },
@@ -504,18 +506,10 @@
       "reviewedOn": "2026-11-27"
     },
     {
-      "id": "home.s2.sheet.hazard",
+      "id": "questions.smell.labels.body",
       "rule": "associations-not-causes-tw",
       "locale": "en",
-      "reason": "IARC's own name for Group 1 ('causes cancer in humans'), quoted with what the groups mean (strength of evidence, not risk) and with petrol-engine exhaust's own Group 2B, as the signed hazard-labels statement requires. It is not a claim about Taiwanese studies.",
-      "reviewedBy": "smell-chemicals site update (statements-smell.json, signed 2026-11-27)",
-      "reviewedOn": "2026-11-27"
-    },
-    {
-      "id": "questions.smell.s1.hazard",
-      "rule": "associations-not-causes-tw",
-      "locale": "en",
-      "reason": "IARC's own name for Group 1 ('causes cancer in humans'), quoted with what the groups mean (strength of evidence, not risk) and with petrol-engine exhaust's own Group 2B, as the signed hazard-labels statement requires. It is not a claim about Taiwanese studies.",
+      "reason": "IARC's own name for Group 1 ('causes cancer in humans'), quoted with what the groups mean (strength of evidence, not risk) and with petrol-engine exhaust's own Group 2B, as the signed hazard-labels statement requires. It is not a claim about Taiwanese studies. (Moved from questions.smell.s1.hazard to the page's #labels section, SPEC-PAGES §Q1, §K.2.)",
       "reviewedBy": "smell-chemicals site update (statements-smell.json, signed 2026-11-27)",
       "reviewedOn": "2026-11-27"
     },
@@ -550,17 +544,10 @@
       "reviewedOn": "2026-11-28"
     },
     {
-      "id": "home.s6.sheet.hazard",
+      "id": "home.s6.hazard",
       "rule": "associations-not-causes-tw",
       "locale": "en",
-      "reason": "IARC's own name for Group 1 ('causes cancer in humans'), quoted with what the groups mean (strength of evidence, not risk) and with petrol-engine exhaust's own Group 2B, as the signed hazard-labels statement requires, in its own paragraph. It is not a claim about Taiwanese studies.",
-      "reviewedBy": "u4 pages step (carbon monoxide off the main path)",
-      "reviewedOn": "2026-11-28"
-    },
-    {
-      "id": "home.s12.sheet.used",
-      "rule": "main-path-no-co",
-      "reason": "The one sheet sentence on the main path that names the gas: the inspection readings the top-tenth share is worked out from are carbon monoxide readings, and the method cannot be told without saying so; it points to the method page (decision 2026-11-28).",
+      "reason": "IARC's own name for Group 1 ('causes cancer in humans'), quoted with what the groups mean (strength of evidence, not risk) and with gasoline-engine exhaust's own Group 2B, as the signed hazard-labels statement requires, in a card of its own on home screen 9 (Update 5, D6: no smell word on that screen). It is not a claim about Taiwanese studies.",
       "reviewedBy": "u4 pages step (carbon monoxide off the main path)",
       "reviewedOn": "2026-11-28"
     },
@@ -593,6 +580,87 @@
       "reason": "The corrections log names statement 8 with its whole mustCarry in the same sentence: 推估, an hour at a junction, the wind always from the scooters, the range as an EstimateValue (1 to 4 times), the reference set from 6-hour data, the five- to ten-fold doubt in scooter benzene, the rare held wind, not proof of harm, and \"not about someone waiting one red\". No risk wording.",
       "reviewedBy": "u4 pages step (carbon monoxide off the main path)",
       "reviewedOn": "2026-11-28"
+    },
+    {
+      "id": "evidence.links.3.title",
+      "rule": "benzene-not-the-smell",
+      "locale": "zh-TW",
+      "reason": "Says benzene is NOT what you smell, or that benzene comes WITH the smell: the rule's own point. It is the signed allowed statement smell-comes-with-benzene (statements-smell.json), shown with its 推估, its condition and no-smell-not-clean in the same view.",
+      "reviewedBy": "u5 back-pages lane (SPEC-PAGES §K.2)",
+      "reviewedOn": "2026-11-28"
+    },
+    {
+      "id": "ui.chain.summary.3.text",
+      "rule": "benzene-not-the-smell",
+      "locale": "zh-TW",
+      "reason": "Says benzene is NOT what you smell, or that benzene comes WITH the smell: the rule's own point. It is the signed allowed statement smell-comes-with-benzene (statements-smell.json), shown with its 推估, its condition and no-smell-not-clean in the same view.",
+      "reviewedBy": "u5 back-pages lane (SPEC-PAGES §K.2)",
+      "reviewedOn": "2026-11-28"
+    },
+    {
+      "id": "evidence.key.link3",
+      "rule": "sim-stayers-benzene-qualified",
+      "reason": "Statement 8 with every mustCarry in the same box: 推估, an hour, held wind (rare), 1 to 4 times (EstimateValue), 6-hour basis, 5–10-fold emission doubt, the range from below to several times above, the same simulated red light, not one red light, not proof of harm, older engines (`evidence.key.link3Carry`).",
+      "reviewedBy": "u5 back-pages lane (SPEC-PAGES §K.2)",
+      "reviewedOn": "2026-11-28"
+    },
+    {
+      "id": "act.work.topWhy",
+      "rule": "sim-stayers-benzene-qualified",
+      "reason": "Statement 8 with every mustCarry: 推估, an hour, held wind (rare), 1 to 4 times (EstimateValue), not one red light in this string; the 6-hour basis, the 5–10-fold emission doubt, the range from below to several times above, the same simulated red light, older engines and not proof of harm in act.work.topCare, printed visibly directly under it.",
+      "reviewedBy": "u5 back-pages lane (SPEC-PAGES §K.2)",
+      "reviewedOn": "2026-11-28"
+    },
+    {
+      "id": "ui.chain.summary.0.text",
+      "rule": "r7-emission-shares-labelled",
+      "reason": "labeled as emissions, with the emissions-vs-breathed sentence (「這些是排放量，不是你吸到的空氣。」 / “These are emissions, not the air you breathe.”); the shares are the registry's TEDS 13.0 figures, filled at build time.",
+      "reviewedBy": "u5 back-pages lane (SPEC-PAGES §K.2)",
+      "reviewedOn": "2026-11-28"
+    }
+  ],
+  "glossaryMoney": [
+    {
+      "id": "src/lib/calc/running.ts:使用牌照稅",
+      "word": "牌照稅",
+      "reason": "The fee-table row for the licence tax itself, which prints its amount as 0 元 for both scooters (SPEC-MONEY §5.3 exception).",
+      "reviewedBy": "u5 money lane (SPEC-MONEY §5.3)",
+      "reviewedOn": "2026-11-28"
+    },
+    {
+      "id": "src/lib/calc/running.ts:使用牌照稅",
+      "word": "licence tax",
+      "reason": "The fee-table row for the license tax itself, which prints NT$0 for both scooters (SPEC-MONEY §5.3 exception). The en spelling is the American-English pass's.",
+      "reviewedBy": "u5 money lane (SPEC-MONEY §5.3)",
+      "reviewedOn": "2026-11-28"
+    },
+    {
+      "id": "econ.fees.licenceTax.note",
+      "word": "牌照稅",
+      "reason": "The note of that same 0 元 row: it says the tax is 0 元 for both a 125cc and an electric scooter (SPEC-MONEY §5.3 exception).",
+      "reviewedBy": "u5 money lane (SPEC-MONEY §5.3)",
+      "reviewedOn": "2026-11-28"
+    },
+    {
+      "id": "econ.fees.licenceTax.note",
+      "word": "licence tax",
+      "reason": "The note of that same NT$0 row: it says the tax is zero for both (SPEC-MONEY §5.3 exception).",
+      "reviewedBy": "u5 money lane (SPEC-MONEY §5.3)",
+      "reviewedOn": "2026-11-28"
+    },
+    {
+      "id": "data/facts-economics.economics.econ-fixed-fees.statement",
+      "word": "牌照稅",
+      "reason": "The fixed-fees fact says the tax is 0 元 for both a 125cc and an electric scooter, which is the SPEC-MONEY §5.3 exception; it came into the pass when SPEC-R3A B5 widened it to facts-economics.ts.",
+      "reviewedBy": "u5 round 3 part A (SPEC-R3A B5); signed off by the lead (merge ruling M93)",
+      "reviewedOn": "2026-11-29"
+    },
+    {
+      "id": "data/facts-economics.economics.econ-fixed-fees.statement",
+      "word": "licence tax",
+      "reason": "The same fact in English: both pay zero license tax (SPEC-MONEY §5.3 exception; in the pass since SPEC-R3A B5).",
+      "reviewedBy": "u5 round 3 part A (SPEC-R3A B5); signed off by the lead (merge ruling M93)",
+      "reviewedOn": "2026-11-29"
     }
   ],
   "inlineCopyAllowed": [

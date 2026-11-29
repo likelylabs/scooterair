@@ -9,12 +9,16 @@
 
 /* ---- the frame, tuned for fifteen screens on a phone (the page's length is budgeted: brief 9.3, check 9) ---- */
 @media (max-width: 42.99em) {
-  .h-home article.screen {
+  .h-home article.screen,
+  .h-home .screen-band {
     padding-block-end: var(--sp-4);
   }
   .h-home article .screen__text {
     gap: 0.5rem;
     padding-block-start: var(--sp-3);
+  }
+  .h-home article .screen__after {
+    gap: 0.5rem;
   }
   .h-home article .screen__foot {
     margin-block-start: 0;
@@ -30,8 +34,7 @@
    To re-measure a screen: scroll it to its top, then take the height of .screen__stage less the
    height of the drawing (.screen__pic svg.scene__art), in Chinese and in English, at 標準; keep
    the larger and round up to the next half rem. */
-.h-home #s-6,
-.h-home #s-12 { --pic-extra: 5.5rem; }
+.h-home #s-14 { --pic-extra: 6.5rem; } /* the fix button */
 .h-home #s-10,
 .h-home #s-11 { --pic-extra: 15.5rem; } /* the masks; the switch */
 .h-home:lang(en) #s-1 { --pic-extra: 9rem; } /* the English key under the first picture */
@@ -108,6 +111,53 @@
   }
 }
 
+/* ---- screen 1 (SPEC-HERO §1): the opener's headline breaks after its comma, never inside a phrase,
+   and the sheet's block "Why the joke" (the dated record, each item with what it is not) ---- */
+.screen--hero .screen__headline {
+  text-wrap: balance;
+}
+.screen--hero .h-sentence {
+  display: inline-block;
+}
+:lang(zh) .screen--hero .h-sentence {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.h-why {
+  margin-block-start: var(--sp-4);
+  padding-block-start: var(--sp-3);
+  border-block-start: 1px solid var(--line);
+}
+.h-why > p {
+  margin: 0 0 var(--sp-2);
+}
+.h-why__h {
+  margin: 0 0 var(--sp-2);
+}
+.h-why__list {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-3);
+  padding: 0;
+  list-style: none;
+}
+.h-why__care {
+  color: var(--ink-2);
+}
+.h-why__close {
+  font-weight: var(--fw-bold);
+}
+/* each item's link to its entry on /evidence/: a 48 px target on its own row under the item (inline, it
+   would stretch the item's last line) */
+.h-why__src {
+  display: flex;
+  align-items: center;
+  inline-size: fit-content;
+  min-block-size: 48px;
+  min-inline-size: 48px;
+  font-weight: var(--fw-bold);
+}
+
 /* ---- quiet action buttons: the film, LINE, the two onward links (48 px or taller) ---- */
 .h-act {
   display: flex;
@@ -154,31 +204,37 @@
   inline-size: auto;
 }
 
-/* ---- screen 5: the words after the body and quiet line (what the reference level is) ---- */
+/* ---- screens 6 and 7: the words after the body and quiet line (the confidence; what the reference level is) ---- */
 .h-caption {
   margin: 0;
   font-size: var(--fs-sm);
-  line-height: var(--lh-read);
+  line-height: 1.5;
   color: var(--ink-2);
 }
 
-/* ---- screen 6: with scripting the pins' sentences show one at a time, in a box that keeps its height ---- */
-.h-pins {
-  min-block-size: calc(2 * var(--lh-read) * var(--fs-sm) + var(--sp-2));
+
+/* ---- screen 9: the signed IARC sentence, verbatim, in a bordered card with its chip and foot line ---- */
+.h-hazard {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border: 2px solid var(--line-strong, var(--ink-2));
+  border-radius: var(--radius-2);
+  background: var(--surface);
 }
-.h-pins__hint {
+.h-hazard__text {
+  margin: 0;
+  font-size: var(--fs-base);
+  line-height: var(--lh-read);
+  color: var(--ink);
+}
+.h-hazard__caveat {
   margin: 0;
   font-size: var(--fs-sm);
-  font-weight: var(--fw-bold);
-  line-height: var(--lh-read);
+  line-height: 1.4;
   color: var(--ink-2);
-}
-html.js .h-s6[data-pick-pin] .h-pins__hint,
-html.js .h-s6:not([data-pick-pin]) .body-pins,
-html.js .h-s6[data-pick-pin='nose'] .body-pins__item:not([data-pin-item='nose']),
-html.js .h-s6[data-pick-pin='lungs'] .body-pins__item:not([data-pin-item='lungs']),
-html.js .h-s6[data-pick-pin='blood'] .body-pins__item:not([data-pin-item='blood']) {
-  display: none;
 }
 
 /* ---- screen 10: four masks in one row; two rows when the text is enlarged on a narrow phone ---- */
@@ -310,7 +366,7 @@ html.js .h-pick__fixed {
   color: var(--ink);
 }
 /* another place's case, folded behind one plain line (money-view worstFold) */
-/* on screen 13 it follows the strip directly: its 48 px line already has air above its words */
+/* on screen 12 it follows the strip directly: its 48 px line already has air above its words */
 .h-home .h-worstwrap {
   margin-block-start: -0.5rem;
 }
@@ -359,7 +415,7 @@ html.js .h-pick__fixed {
 .h-deadline-note__checked {
   font-weight: var(--fw-regular, 400);
 }
-/* on home the dashed key is said by each bar's own line (「定價…，扣掉…」 beside the same dashed mark) */
+/* on home the key is said by each bar's own line (「原價…，扣掉…」 beside a swatch of the same paler shade; M44) */
 .h-home .hc-pricebars .hc-keyline {
   display: none;
 }
@@ -409,6 +465,31 @@ html.js .h-pick__fixed {
 .h-end {
   display: grid;
   gap: var(--tap-gap);
+}
+.h-end__two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--tap-gap);
+}
+.h-home .h-end__two > a.next {
+  inline-size: auto;
+  block-size: 100%;
+}
+/* the share and the measuring ask, one line of two plain links under the two buttons (r3b finding 79) */
+.h-end__also {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.h-end__also a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap);
+  font-weight: var(--fw-bold);
 }
 .h-end__grid {
   display: grid;
@@ -537,11 +618,11 @@ html.js .h-pick__fixed {
   border-block-end: 0;
 }
 
-/* ---- screens 2 and 5: one idea per line in the body ---- */
+/* ---- screen 2: one idea per line in the body ---- */
 .h-lines {
   display: grid;
   /* one idea per line: each short sentence starts its own line; the reading line height spaces them
-     (no extra gap, so screen 5 keeps the page inside its budget, check 9) */
+     (no extra gap, so the page keeps inside its budget, check 9) */
   gap: 0;
 }
 
@@ -550,10 +631,13 @@ html.js .h-pick__fixed {
 .h-pic--sim {
   padding-block-start: var(--sp-3);
 }
-/* screen 5's exception line links to its full answer; it reads as a sentence, underlined */
-.h-inlink {
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.25em;
+
+/* past the days the money figures were worked out for (money-view staleOn): the figures, the bars and
+   their notes give way to the line that sends the reader to /electric/ (r3b finding 82) */
+[data-hm-old] :is(.h-fig, #hm-price, #hm-month, [data-hm-promo], [data-hm-date], [data-hm-moea], [data-hm-under], [data-hm-body14]) {
+  display: none;
+}
+.h-stale {
+  margin: 0;
+  font-weight: var(--fw-bold);
 }

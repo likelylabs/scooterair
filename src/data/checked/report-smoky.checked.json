@@ -1,0 +1,178 @@
+{
+ "topic": "report-smoky",
+ "summary": "All 21 facts were re-checked against freshly downloaded raw HTML of the official pages (saved in work/report-smoky/check/). 20 are confirmed. One needs a correction: report-smoky-9 overstates what MOENV says about idling and night footage. Upgrades: the 21-county list (fact 6) and the polcar link (fact 1) were checked in raw HTML. The Kaohsiung 法規沿革 tab shows only the 2019 enactment (effective 108-01-01) and no amendment. Corrections to the first researcher's summary: Kaohsiung does not refuse anonymous reports outright, it only pays no reward for them, while Taipei refuses to accept them. In epa2.aspx, the 新竹縣 and 南投縣 links lead to an EPB Q&A page and a draft-opinion page, not to rule texts. Three extra facts were added: the Act's definition that 汽車 includes 機車, Kaohsiung's phone and in-person reporting, and the full scooter inspection fine table. Reward amounts for other counties could not be added: law.tycg.gov.tw (Taoyuan) and law01.tainan.gov.tw (Tainan) reset the connection (curl 35), and I did not try to get around this. No app was found and no national reporting phone line exists, which agrees with the first researcher. No facts came from memory.",
+ "verdicts": [
+  {
+   "id": "report-smoky-1",
+   "verdict": "confirmed",
+   "note": "Raw HTML of https://mobile.moenv.gov.tw/ has <a href=\"https://polcar.moenv.gov.tw/\" title=\"烏賊車檢舉網站(另開新視窗)\"> with text 烏賊車檢舉網站. curl -I on polcar.moenv.gov.tw gives 301 Location: https://mobile.moenv.gov.tw/polcar/. Verified from raw text, so confidence can be high.",
+   "quoteSeen": "烏賊車檢舉網站"
+  },
+  {
+   "id": "report-smoky-2",
+   "verdict": "confirmed",
+   "note": "Home page shows 我要檢舉 and the footer line exactly as quoted. 資料異動日期 2026/10/07. Caveat holds: the numbers are labelled 諮詢服務 and 公害陳情專線, not a reporting line.",
+   "quoteSeen": "諮詢服務：(02)2339-3250#682或(02)2311-7722#6314 公害陳情專線：0800-066666"
+  },
+  {
+   "id": "report-smoky-3",
+   "verdict": "confirmed",
+   "note": "Raw HTML: '115年通知檢測烏賊車數量<span>1,139</span>輛', read 2026-11-28. Footer date 資料異動日期 2026/10/07 may not reflect counter updates. Keep the live-counter caveat and the read date.",
+   "quoteSeen": "115年通知檢測烏賊車數量 1,139 輛"
+  },
+  {
+   "id": "report-smoky-4",
+   "verdict": "confirmed",
+   "note": "Item 一 on Step0.aspx matches verbatim.",
+   "quoteSeen": "一、107年8月1日空氣污染防制法修正公布，授權直轄市、縣（市）主管機關訂定「檢舉及獎勵辦法」，故檢舉案件辦理及獎勵金核撥，皆由發現車輛排煙污染地點之環保機關權責辦理。"
+  },
+  {
+   "id": "report-smoky-5",
+   "verdict": "confirmed",
+   "note": "Matches verbatim. The page also gives the URL https://www.phepb.gov.tw/home.jsp?id=82.",
+   "quoteSeen": "（澎湖縣政府尚未公告檢舉及獎勵辦法，民眾欲檢舉澎湖縣轄內排煙污染車輛，請逕洽澎湖縣政府環保局，聯絡電話：06-9221778"
+  },
+  {
+   "id": "report-smoky-6",
+   "verdict": "confirmed",
+   "note": "Raw HTML checked. epa2.aspx lists exactly 21 local rules (臺北市 … 基隆市), none for 澎湖縣, plus 使用中汽車排放空氣污染物檢舉及獎勵辦法（已廢止）, which links to oaout.moenv.gov.tw. Confidence can be high. Note: 2 of the 21 links do not lead to a rule text. 新竹縣 links to an EPB Q&A page and 南投縣 to a DraftOpinion page. Titles also vary, e.g. 屏東縣民眾檢舉汽機車排放空氣污染物獎勵辦法 and 臺東縣民眾檢舉汽車排放空氣污染物獎勵辦法.",
+   "quoteSeen": "使用中汽車排放空氣污染物檢舉及獎勵辦法（已廢止）"
+  },
+  {
+   "id": "report-smoky-7",
+   "verdict": "confirmed",
+   "note": "Item 三 matches verbatim.",
+   "quoteSeen": "針對評定、通知檢驗及核撥獎勵金等作業，一般約為45個工作天【視直轄市、縣（市）主管機關實際作業時間而定】"
+  },
+  {
+   "id": "report-smoky-8",
+   "verdict": "confirmed",
+   "note": "Items 五(二)1 and 2 match verbatim.",
+   "quoteSeen": "直轄市、縣（市）主管機關審查人員不會放大或調整您所拍攝之照片或影片來辨識車號，因此務必提供車號清晰的照片或影片。"
+  },
+  {
+   "id": "report-smoky-9",
+   "verdict": "confirmed-with-correction",
+   "note": "The quote is verbatim, but the claim is stronger than the page. The MOENV page says two things. First, for people seeking a reward, bureaus in practice do not judge smoke in rain, at night or on wet roads. Second, footage must show the vehicle moving to qualify, and people are advised not to film idling or pulling away. It does not flatly say such footage 'does not qualify'. The Taipei rule (Art. 5 item 4) does exclude such footage from notification, but that rule applies to Taipei only.",
+   "quoteSeen": "(1)欲領取獎勵金者，由於下雨天、夜間或路面潮濕等狀況會影響判煙的準確性，為避免爭議，環保局於實務上針對此類狀況不執行目測判煙的工作。 (2)另須提供可證明車輛「行進中」的照（影）片，才會將怠速停等排除、起步或發動等情況排除在可領取獎勵金條件之外，故建議盡量不要拍攝怠速或起步的照（影）片",
+   "correctedClaimEn": "When a reward is sought, environmental bureaus in practice do not judge smoke from footage taken at night, in rain or on wet roads. To qualify for a reward the footage must show the vehicle moving, and MOENV advises against filming vehicles that are idling or pulling away.",
+   "correctedClaimZh": "欲領取獎勵金者，環保局實務上不對夜間、下雨或路面潮濕時拍攝之照（影）片進行目測判煙；須提供可證明車輛「行進中」的照（影）片，並建議勿拍攝怠速或起步情形。"
+  },
+  {
+   "id": "report-smoky-10",
+   "verdict": "confirmed",
+   "note": "Items 七 and 八 match.",
+   "quoteSeen": "每則影片檔案不能超過50MB … 於查證時可能要求您提供其他足資識別之個人資料，以確認您真實身分。"
+  },
+  {
+   "id": "report-smoky-11",
+   "verdict": "confirmed",
+   "note": "Art. 94 paragraphs 1, 2 and 4 match verbatim. The page shows 修正日期：民國 107 年 08 月 01 日. Art. 3(3) defines 汽車 as including 機車 (see extraFact report-smoky-x1).",
+   "quoteSeen": "第 94 條人民或團體得敘明事實或檢具證據資料，向直轄市、縣（市）主管機關檢舉公私場所違反本法規定之行為，或使用中汽車排放空氣污染物情形。前項檢舉及獎勵之辦法，由直轄市、縣（市）主管機關定之。"
+  },
+  {
+   "id": "report-smoky-12",
+   "verdict": "confirmed",
+   "note": "Art. 46(2) sentence matches verbatim.",
+   "quoteSeen": "人民得向各級主管機關檢舉使用中汽車排放空氣污染物情形，被檢舉之車輛經各級主管機關通知者，應於指定期限內至指定地點接受檢驗。"
+  },
+  {
+   "id": "report-smoky-13",
+   "verdict": "confirmed",
+   "note": "Art. 3(3) covers 機車排煙污染情形嚴重者, and Art. 4 matches. The 沿革 line shows only the 108-03-06 訂定 (全文12條), with no amendment.",
+   "quoteSeen": "第 4 條人民或團體檢舉有污染之虞車輛，應自發現之日起十五日內，以書面、網路或電子郵件記載及檢附下列資料 … 二、匿名檢舉。"
+  },
+  {
+   "id": "report-smoky-14",
+   "verdict": "confirmed",
+   "note": "Art. 7 matches. The page also has a condition 二: the name, address, phone or email must not be false. The claim leaves it out but does not misstate anything.",
+   "quoteSeen": "環保局應每案核發獎勵金新臺幣三百元予檢舉人"
+  },
+  {
+   "id": "report-smoky-15",
+   "verdict": "confirmed",
+   "note": "Art. 5 matches. Its exceptions include item 四 (footage taken while idling, pulling away, starting, at night, in rain or on wet roads) and item 五 (opacity below the standard).",
+   "quoteSeen": "第 5 條環保局受理檢舉案件，除經查證有下列情形之一者外，應依本法第四十六條第二項規定通知被檢舉車輛所有人至指定地點檢驗"
+  },
+  {
+   "id": "report-smoky-16",
+   "verdict": "confirmed",
+   "note": "Arts. 4, 5 and 7(3) match. The page uses full-width spaces after 條 (第 四 條　　). The 法規沿革 tab (https://outlaw.kcg.gov.tw/LawContentSource.aspx?id=GL001631) shows only the 2019 enactment, effective 108-01-01, and no amendment, so confidence can be high. The summary's 'Both refuse anonymous reports' is wrong for Kaohsiung. Kaohsiung refuses only the reward for anonymous reports (Art. 7 item 3). Taipei refuses to accept them (Art. 4).",
+   "quoteSeen": "中華民國108年6月14日高市府環空字第10836340400號令訂定高雄市使用中汽車排放空氣污染物檢舉及獎勵辦法並自108年1月1日施行"
+  },
+  {
+   "id": "report-smoky-17",
+   "verdict": "confirmed",
+   "note": "Know.aspx (更新日期 2026/10/06) matches verbatim. car1.aspx says the same: 排氣定檢之檢驗期限為行車執照之原發照月份前一個月至次月間.",
+   "quoteSeen": "1.機車出廠滿五年每年應接受排氣定期檢驗一次。 2.排氣定期檢驗之檢驗期限為行車執照原發照月份前後一個月。"
+  },
+  {
+   "id": "report-smoky-18",
+   "verdict": "confirmed",
+   "note": "The fee line is verbatim. The 罰則 table row reads 逾規定期限未實施排放空氣污染物定期檢驗 | 500元, and it should be quoted too, since the NT$500 part is not in the given quote.",
+   "quoteSeen": "逾規定期限未實施排放空氣污染物定期檢驗 500元"
+  },
+  {
+   "id": "report-smoky-19",
+   "verdict": "confirmed",
+   "note": "car1.aspx line matches. ST_search.aspx shows 定檢站查詢 with 縣市 and 鄉鎮市區 selectors, 依地址查詢, and 最新更新日期 2026/11/28. Query_Check.aspx (檢測資料查詢) has a 車牌號碼 input. It makes no due-date claim, as the first researcher noted.",
+   "quoteSeen": "2. 可於機車定期檢驗資訊管理系統(https://mobile.moenv.gov.tw/motor/Index.aspx)查詢離您最近之定檢站地址。"
+  },
+  {
+   "id": "report-smoky-20",
+   "verdict": "confirmed",
+   "note": "car1.aspx matches verbatim.",
+   "quoteSeen": "2. 未接獲定檢通知之車主，仍可持行車執照，至定檢站完成排氣檢驗。"
+  },
+  {
+   "id": "report-smoky-21",
+   "verdict": "confirmed",
+   "note": "NoticeCarMain.aspx (更新日期 2026/10/06) matches, and item 一 supports 'before the window'. The motor news list shows the launch item dated 115.01.21.",
+   "quoteSeen": "一、使用者於訂閱服務前，需先完成 Email 信箱驗證，驗證成功後即可填寫加入訂閱車輛，系統將寄送訂閱結果通知電子郵件，後續在檢驗區間前將配合寄送通知"
+  }
+ ],
+ "extraFacts": [
+  {
+   "id": "report-smoky-x1",
+   "claimEn": "In the Air Pollution Control Act, 'motor vehicle' (汽車) includes scooters, so the Art. 94 reporting route and Art. 46 inspection order apply to scooters.",
+   "claimZh": "空污法所稱「汽車」包括機車，故第94條檢舉及第46條通知檢驗規定適用於機車。",
+   "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=O0020001",
+   "publisher": "法務部全國法規資料庫",
+   "pageTitle": "空氣污染防制法",
+   "pageDate": "2018-08-01 (修正日期 民國107年08月01日)",
+   "accessed": "2026-11-28",
+   "quote": "三、汽車：指在道路上不依軌道或電力架設，而以原動機行駛之車輛，包括機車。",
+   "confidence": "high"
+  },
+  {
+   "id": "report-smoky-x2",
+   "claimEn": "Kaohsiung accepts reports in writing, in person, by phone, fax, email or online. A phone report must then be put on record at a place the bureau names.",
+   "claimZh": "高雄市接受書面、言詞、電話、傳真、電子郵件或網路檢舉；以電話檢舉者，應依主管機關通知至指定處所製作紀錄。",
+   "url": "https://outlaw.kcg.gov.tw/LawContent.aspx?id=GL001631",
+   "publisher": "高雄市政府 (主管法規共用系統)",
+   "pageTitle": "高雄市使用中汽車排放空氣污染物檢舉及獎勵辦法",
+   "pageDate": "2019-06-14 (公發布日; no later amendment in 法規沿革)",
+   "accessed": "2026-11-28",
+   "quote": "以書面、言詞、電話、傳真、電子郵件或網路等方式，向主管機關提供下列事項 … 其以電話檢舉者，應依主管機關通知至指定處所製作紀錄。",
+   "confidence": "high",
+   "caveat": "Applies to Kaohsiung only; no national phone line."
+  },
+  {
+   "id": "report-smoky-x3",
+   "claimEn": "Scooter inspection fines: NT$500 for missing the inspection deadline; NT$1,500 for failing and not being repaired and passing a retest within one month; NT$3,000 if still not inspected or passed 6 months after the due date and not fixed by the deadline the authority sets.",
+   "claimZh": "機車定檢罰則：逾期未定檢500元；不合格未於一個月內修復複驗合格1,500元；逾應檢驗日起6個月仍未定檢或複驗不合格，經通知限期改善屆期未完成3,000元。",
+   "url": "https://mobile.moenv.gov.tw/Motor/Know.aspx",
+   "publisher": "環境部 (機車定期檢驗資訊管理系統)",
+   "pageTitle": "機車車主不可不知及問答集",
+   "pageDate": "2026-10-06",
+   "accessed": "2026-11-28",
+   "quote": "逾規定期限未實施排放空氣污染物定期檢驗 500元 經定期檢驗不符合排放標準，未於檢驗日起一個月內修復並複驗合格，或於期限屆滿後之複驗不合格 1,500元 逾應檢驗日起6個月仍未實施定期檢驗、未依規定申請複驗或複驗仍不合格者，經直轄市、縣（巿）主管機關通知限期改善，屆期未完成改善 3,000元",
+   "confidence": "high",
+   "caveat": "Quote is the 罰則 table read row by row (condition cell then amount cell)."
+  }
+ ],
+ "blockedHosts": [
+  "law.tycg.gov.tw (connection reset)",
+  "law01.tainan.gov.tw (connection reset)"
+ ]
+}

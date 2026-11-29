@@ -1,7 +1,9 @@
 ---
 /**
  * CardPicture — the picture on an index card of /questions/: the same scene that leads the
- * question's own page, at rest. One scene per question (brief 7.5).
+ * question's own page, at rest. One scene per question (brief 7.5). The one-red-light card's
+ * answer is about time (four red lights a day, a year at the curb), so it shows home screen 8's
+ * road: the one "many years" post over the year bar at four red lights a day (Update 5).
  *
  * Props
  *   locale  Locale
@@ -11,23 +13,30 @@ import type { Locale } from '@/i18n';
 import TailpipeMarks from '@/components/art/TailpipeMarks.astro';
 import ApproachPlan from '@/components/art/ApproachPlan.astro';
 import StationScene from '@/components/art/StationScene.astro';
-import BodyFigure from '@/components/art/BodyFigure.astro';
+import RoadOfTime from '@/components/art/RoadOfTime.astro';
 import HeightsScene from '@/components/art/HeightsScene.astro';
 import RiderScene from '@/components/art/RiderScene.astro';
 import MaskScene from '@/components/art/MaskScene.astro';
 import type { Slug } from './q';
+import { homeFigures } from '@/components/pages/home/home-figures';
+import { chipWhere } from '@/i18n/ui';
+import { fill } from '@/i18n/pages/_copy';
+import home from '@/i18n/pages/home';
 
 interface Props {
   locale: Locale;
   slug: Slug;
 }
 const { locale, slug } = Astro.props;
+// the same post as home screen 8 (index.astro), words and chip from the home copy
+const years = home.s7.posts.years;
+const posts = [{ when: years.when[locale], text: fill(years.text[locale], { n: homeFigures(locale).studies }), kind: 'study', where: chipWhere.international[locale] }];
 ---
 
 {slug === 'smell' && <TailpipeMarks locale={locale} />}
 {slug === 'beside-me' && <ApproachPlan locale={locale} legend={false} inset={false} />}
 {slug === 'app' && <StationScene locale={locale} legend={false} />}
-{slug === 'one-red-light' && <BodyFigure locale={locale} pins={[]} />}
+{slug === 'one-red-light' && <RoadOfTime locale={locale} posts={posts} reds={4} />}
 {slug === 'my-child' && <HeightsScene locale={locale} legend={false} />}
 {slug === 'rider' && <RiderScene locale={locale} legend={false} />}
 {slug === 'mask' && <MaskScene locale={locale} says={false} />}

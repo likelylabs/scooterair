@@ -3,14 +3,19 @@ import { absUrl } from '../../../lib/abs-url.ts';
 /**
  * /print/brief/ — 一頁說明 / the one-page brief for a borough chief or a councillor (brief 7.9).
  *
- * One A4 page: home screen 2 (what you smell is not benzene, but benzene comes with it; G2 with its
- * three word labels); home screen 5's words (people who stay an hour at the junction) with the
- * benzene chart against California's 1-hour reference (no picture: the page must stay one A4); G8 with home screen 8's sentence; K1; the ask and the
- * promise; short references. No carbon monoxide (it stays on /estimate/) and no seconds-long level:
- * the only benzene figure is the 1-hour one. Light tokens on paper and no site chrome (PrintPage).
+ * One A4 page (SPEC-HOME §E2): home screen 2 (what you smell is not benzene, but benzene comes
+ * with it; G2 with its three word labels); G8 under home screen 4's headline (the baby in the
+ * stroller is lowest); home screen 7's headline, body, the benzene chart against California's
+ * 1-hour reference, its quiet line and its caption (people who stay an hour at the intersection;
+ * no picture: the page must stay one A4); K1; the two asks (a measurement; the EV share against
+ * the net-zero target, then /act/'s first policy ask) and the promise; short references.
+ * No carbon monoxide (it stays on /estimate/) and no seconds-long level: the only benzene figure
+ * is the 1-hour one. Light tokens on paper and no site chrome (PrintPage). scripts/check-site.mjs
+ * checks, in print media, that the sheet does not overflow its A4 box.
  *
- * Copy: src/i18n/pages/act.ts (`brief`) and home screens 2 and 5 (src/i18n/pages/home.ts).
- * Numbers: src/data/estimate.ts and src/data/simulation.ts.
+ * Copy: src/i18n/pages/act.ts (`brief`, and `policy.asks[0]`) and home screens 2, 4 and 7
+ * (src/i18n/pages/home.ts keys s2, s8 and s5). Numbers: src/data/estimate.ts,
+ * src/data/simulation.ts and the fact registry.
  */
 import PrintPage from '@/components/pages/action/PrintPage.astro';
 import Picture from '@/components/pages/action/Picture.astro';
@@ -20,9 +25,11 @@ import SimText from '@/components/pages/estimate/SimText.astro';
 import Phrased from '@/components/ui/Phrased.astro';
 import KindChip from '@/components/ui/KindChip.astro';
 import { href, localeFromParam, localeStaticPaths } from '@/i18n';
-import { kSentences, site } from '@/i18n/ui';
+import { kSentences, readerDate, site } from '@/i18n/ui';
 import { formatEstimate } from '@/data/estimate';
 import { sim, simMeta } from '@/data/simulation';
+import { datum, lf, num } from '@/components/pages/action/ev';
+import { snapshot } from '@/lib/site-state.data';
 import act from '@/i18n/pages/act';
 import home from '@/i18n/pages/home';
 import { fill, localize } from '@/i18n/pages/_copy';
@@ -37,6 +44,18 @@ const estimatePage = absUrl(href('/estimate/', locale), Astro.site);
 const shortUrl = estimatePage.replace(/^https?:\/\//, '');
 const child = formatEstimate('child.airPerKg', locale);
 const basis = { h: sim.benzene.referenceBasis_h, lo: sim.benzene.emissionUncertain.lo, hi: sim.benzene.emissionUncertain.hi };
+// ask 2, line 1: the EV share of new registrations against the net-zero target for that year
+// (ev-share-2025, netzero-ev-sales-targets), as /act/ reads them
+const evYear = Number(/\d{4}/.exec(lf('ev-share-2025', 'en').period)![0]);
+const evShare = {
+  year: evYear,
+  share: num(locale, datum('ev-share-2025', 'share'), 2),
+  target: num(locale, datum('netzero-ev-sales-targets', `target${evYear}`), 0),
+};
+// ask 2, line 2: /act/'s first policy ask, with the same {deadline} and {nextYear} as act.astro
+const nextYear = Number(snapshot.yearEnd.slice(0, 4)) + 1;
+const deadline = locale === 'en' ? readerDate(snapshot.yearEnd, locale).replace(/ \d{4}$/, '') : readerDate(snapshot.yearEnd, locale).replace(/^\d{4}\s*\S\s*/, '');
+const ask1 = fill(t.policy.asks[0].ask, { nextYear, deadline });
 ---
 
 <PrintPage locale={locale} title={b.metaTitle} description={b.metaDescription} share="brief">
@@ -57,7 +76,7 @@ const basis = { h: sim.benzene.referenceBasis_h, lo: sim.benzene.emissionUncerta
     <div class="sheet__cols">
       <div class="sheet__col">
         <section class="blk">
-          <h2 class="blk__h">{b.smellHead}</h2>
+          <h2 class="blk__h"><Phrased text={b.smellHead} locale={locale} /></h2>
           <div class="pic pic--labels" data-fit><TailpipeMarks locale={locale} tag="street" /></div>
           <div class="blk__p has-chip">
             <p>{h.s2.body[0]}{locale === 'en' ? ' ' : ''}{h.s2.body[1]}</p>
@@ -67,7 +86,7 @@ const basis = { h: sim.benzene.referenceBasis_h, lo: sim.benzene.emissionUncerta
         </section>
 
         <section class="blk">
-          <h2 class="blk__h">{b.heightsHead}</h2>
+          <h2 class="blk__h">{plain(h.s8.headline)}</h2>
           <div class="pic" data-fit><Picture locale={locale} kind="heights" /></div>
           <div class="blk__p has-chip">
             <p>{fill(b.heightsBody, { lo: child.lo, hi: child.hi })}</p>
@@ -79,25 +98,33 @@ const basis = { h: sim.benzene.referenceBasis_h, lo: sim.benzene.emissionUncerta
       <div class="sheet__col">
         <section class="blk">
           <h2 class="blk__h">{plain(h.s5.headline)}</h2>
-          <p class="blk__small">{fill(h.s5.caption, basis)}</p>
           <SimText locale={locale} text={h.s5.body} slots={{ times: 'sim.benzene.stay1hTimes' }} class="blk__p" />
           <SimAbove locale={locale} only="benzene" />
           <p class="blk__small">{h.s5.quiet}</p>
+          <p class="blk__small blk__caption">{h.s5.captionRef}{locale === 'en' ? ' ' : ''}{fill(h.s5.caption, basis)}</p>
         </section>
 
         <section class="blk blk--ask">
           <p class="blk__k1">{kSentences.K1[locale]}</p>
           <h2 class="blk__h">{b.askHead}</h2>
-          <p class="blk__ask">{b.ask}</p>
+          <ol class="blk__asks">
+            <li><div class="blk__ask-lines"><p class="blk__ask">{b.ask}</p></div></li>
+            <li>
+              <div class="blk__ask-lines">
+                <p class="blk__ask">{fill(b.ask2, evShare)}</p>
+                <p class="blk__ask">{ask1}</p>
+              </div>
+            </li>
+          </ol>
           <p class="blk__p">{b.promise}</p>
         </section>
       </div>
     </div>
 
     <footer class="sheet__foot">
-      <p>{fill(b.refs, { stamp: simMeta.stamp[locale] })}</p>
-      <p>{b.more} <span class="sheet__url">{shortUrl}</span></p>
-      <p><b>{site.name[locale]}</b> · {site.tagline[locale]}</p>
+      <p>{fill(b.refs, { date: readerDate(simMeta.signed, locale) })}</p>
+      <p>{b.more}{locale === 'en' ? ' ' : ''}<span class="sheet__url">{shortUrl}</span></p>
+      <p><b>{site.name[locale]}</b>{(locale === 'en' ? ' · ' : '‧')}{site.tagline[locale]}</p>
     </footer>
   </article>
 </PrintPage>
@@ -232,6 +259,22 @@ const basis = { h: sim.benzene.referenceBasis_h, lo: sim.benzene.emissionUncerta
   }
   .blk__ask {
     font-weight: var(--fw-bold);
+  }
+  .blk__asks {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding-inline-start: 1.4em;
+  }
+  /* each ask keeps its number (1, 2): a councilor must see where request 2 starts */
+  .blk__asks li {
+    display: list-item;
+    list-style: decimal outside;
+    font-weight: var(--fw-bold);
+  }
+  .blk__ask-lines {
+    display: grid;
+    gap: 4px;
   }
   .blk__small {
     font-size: var(--fs-xs);
@@ -369,6 +412,17 @@ const basis = { h: sim.benzene.referenceBasis_h, lo: sim.benzene.emissionUncerta
     }
     .sheet__title {
       font-size: 19pt;
+    }
+    /* the asks stay bold, at the size of the small print's neighbours, so the page stays one A4;
+       section 3's caption goes smaller rather than being cut (SPEC-HOME §E2) */
+    .blk__asks li,
+    .blk__asks .blk__ask {
+      font-size: var(--fs-sm);
+      line-height: 1.45;
+    }
+    .blk__caption {
+      font-size: var(--fs-xs);
+      line-height: 1.4;
     }
     /* paper is read at arm's length, not on a phone: the whole sheet at 10pt body */
     :global(html) {

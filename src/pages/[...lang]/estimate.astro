@@ -2,10 +2,17 @@
 /**
  * /estimate/ — 怎麼算的 / How we worked it out (redesign brief 7.2). Replaces /unmeasured/.
  *
- *   top        the answer first: the two-row number box, 這是推估，不是實測 + K1, then G5
- *              (MeasuredVsEstimate) with its sheet (#how-est); the jump list
- *   #numbers   the 3 × 3 table (EstimateTable), K2 + K3 for ultrafine particles, the bands
- *              (EstimateBands) and CSV / JSON downloads
+ * Order (SPEC-PAGES §E1): the current story first, carbon monoxide lower down as something we
+ * also checked, every figure kept. Every old id is kept; eyebrows are numbered in this order.
+ *
+ *   top        the home page's answers as links (no figures), 這是推估，不是實測 + K1 + K2, the contents
+ *   #smell     how long you can smell it, what comes with it, the hazard sentence, #smell-just, the
+ *              seconds chart, what the smell is, #smell-hour (30-minute and 1-hour averages)
+ *   #year      what a year at red lights adds up to (WorkingSum for 4 reds a day, a row each for 2, 4 and 6)
+ *   #co        carbon monoxide: the number box, G5 (MeasuredVsEstimate) with its sheet (#how-est),
+ *              the simulation's carbon-monoxide results and the day's dose
+ *   #numbers   the 3 × 3 table (EstimateTable: benzene, PM2.5, carbon monoxide), K3 for ultrafine
+ *              particles, the bands (EstimateBands) and CSV / JSON downloads
  *   #recipe    the flow (G15), each input with its range, chip and source, the per-scooter result,
  *              the per-red sum and the can
  *   #count     the three scenarios, the busiest junction's sum, the pedestrian wait
@@ -18,7 +25,7 @@
  *   #limits    METHOD §8 in plain bullets, and statement 5 of the simulation for heights
  *   #answers   the thirteen former gaps as AnswerCards (K6 on the pull-away card)
  *   #measure   (also #ask) K1, the measurement plan, the letter, the promise
- *   #version   推估 v1・2026-11-26 and the change log
+ *   #version   推估 v1‧2026 年 11 月 26 日 and the change log
  *
  * Every number comes from src/data/estimate.ts, the registry, the drawing rule (air-slots.ts) or
  * lane D's chart models. Copy: src/i18n/pages/estimate.ts; the estimate's own wording is lane A's
@@ -30,6 +37,7 @@ import Phrased from '@/components/ui/Phrased.astro';
 import KindChip from '@/components/ui/KindChip.astro';
 import EstimateValue from '@/components/ui/EstimateValue.astro';
 import HowSheet from '@/components/ui/HowSheet.astro';
+import HowButton from '@/components/ui/HowButton.astro';
 import ScenarioSwitch from '@/components/ui/ScenarioSwitch.astro';
 import Icon from '@/components/ui/Icon.astro';
 import MeasuredVsEstimate from '@/components/charts/MeasuredVsEstimate.astro';
@@ -43,20 +51,23 @@ import SimAbove from '@/components/charts/SimAbove.astro';
 import SmellBenzene from '@/components/charts/SmellBenzene.astro';
 import SimText from '@/components/pages/estimate/SimText.astro';
 import { mveModel } from '@/components/charts/core/estimateCharts';
-import { workingBusiest, workingKerbFlow, workingPerRed } from '@/components/charts/core/workingSum';
+import { simAboveModel, smellBenzeneModel } from '@/components/charts/core/simCharts';
+import { dropSaid, dropSaidAs } from '@/lib/sentences';
+import { workingBusiest, workingHoursPerYear, workingKerbFlow, workingPerRed } from '@/components/charts/core/workingSum';
 import KerbScene from '@/components/art/KerbScene.astro';
 import MeasurementDiagram from '@/components/art/MeasurementDiagram.astro';
 import { AIR_RULE } from '@/components/art/air-slots';
 import Composer from '@/components/pages/action/Composer.astro';
 import AnswerCard from '@/components/pages/evidence/AnswerCard.astro';
 import { lf, sourceShort } from '@/components/pages/evidence/ev';
+import BackToToc from '@/components/pages/estimate/BackToToc.astro';
 import NumberBox from '@/components/pages/estimate/NumberBox.astro';
 import SpreadBars from '@/components/pages/estimate/SpreadBars.astro';
 import Downloads from '@/components/pages/estimate/Downloads.astro';
 import { asset, href, localeFromParam, localeStaticPaths } from '@/i18n';
-import { estText, kSentences } from '@/i18n/ui';
+import { estText, kSentences, readerDate } from '@/i18n/ui';
 import { answerList, facts, type SourceId } from '@/data';
-import { dose, est, estimateText, formatEstimate, scenarioKeys } from '@/data/estimate';
+import { dose, est, estimateText, formatEstimate, hoursPerYear, redsPerDayOptions, scenarioKeys, waitPerRed_s } from '@/data/estimate';
 import { simData } from '@/data/simulation-data';
 import { sim, simAbove, simSmell, smellFiles } from '@/data/simulation';
 import estimateCopy from '@/i18n/pages/estimate';
@@ -82,10 +93,27 @@ const sheetMeasured = fill(t.sheet.measured, {
 });
 const sheetTitle = fill(t.fmt.sheetTitle, { v: formatEstimate('co.dozen.total', locale).text });
 const mve = mveModel(locale);
-const toc = (['numbers', 'simulation', 'smell', 'recipe', 'count', 'check', 'range', 'drawing', 'limits', 'answers', 'measure'] as const).map((id) => ({
+// SPEC-PAGES §E1: the sections in page order; one name each (the contents label, and the eyebrow's name)
+const order = ['smell', 'year', 'simulation', 'recipe', 'count', 'numbers', 'co', 'check', 'range', 'drawing', 'limits', 'answers', 'measure'] as const;
+const toc = order.map((id) => ({
   id,
   label: id === 'answers' ? fill(t.toc.answers, { n: answerList.length }) : t.toc[id],
 }));
+/** 「{n}　{name}」 / "{n} · {name}" */
+const eyebrow = (id: (typeof order)[number]) => `${order.indexOf(id) + 1}${en ? ' · ' : '　'}${toc.find((x) => x.id === id)!.label}`;
+/** The home page's answers, in home order, as links to where each is worked out: no figures (SPEC-PAGES §E2). */
+const heroAnswers = [
+  { id: 'smell', label: t.hero.answers.smell },
+  { id: 'smell-just', label: t.hero.answers.smellJust },
+  { id: 'smell-hour', label: t.hero.answers.smellHour },
+  { id: 'year', label: t.hero.answers.year },
+  { id: 'co', label: t.hero.answers.co },
+];
+
+// ---- #year ----------------------------------------------------------------------------------
+// the year is the year arithmetic's own: hours a year ÷ (reds × seconds a red) × 3,600
+const daysPerYear = Math.round((hoursPerYear(2).exact.lo * 3600) / (2 * waitPerRed_s.lo));
+const yearLead = fill(t.year.lead, { secLo: waitPerRed_s.lo, secHi: waitPerRed_s.hi, days: daysPerYear });
 
 // ---- #recipe --------------------------------------------------------------------------------
 const srcLink = (id: SourceId) => ({ href: href(`/sources/#${id}`, locale), label: sourceShort(id, locale) });
@@ -125,6 +153,8 @@ const inputs = [
   },
 ];
 const perRedNote = fill(t.recipe.perRedNote, { reds: est.emit.co.perRedSum.reds, red: est.signal.redLength_s });
+// hydrocarbons before and after repair (SPEC-PAGES §E5): {drop} from the registry, percent as printed there
+const repairLine = fill(t.recipe.repair, { drop: `${nf(D('moenv-hc-repair-2025', 'drop'))}%` });
 
 // ---- #count ---------------------------------------------------------------------------------
 const scnCards = scenarioKeys.map((s) => ({
@@ -144,6 +174,14 @@ const crossSentences = estimateText.crossCheck[locale].split(en ? /(?<=\.)\s+/ :
 const observed = fill(t.fmt.ppmRange, { lo: nf(est.xcheck.iot.observed.lo), hi: nf(est.xcheck.iot.observed.hi) });
 const pmMeasured = fill(t.check.pmMeasured, { lo: est.meas.iot.pm25.lo, hi: est.meas.iot.pm25.hi });
 // printed to two decimals, as the station report gives it (0.80)
+// x-chain-7: the Wu 2021 BTEX means from the registry; our 90-second benzene range as its EstimateValue.
+// One sentence per line, so the measured numbers and the estimate never share a sentence.
+// the range phrase with its about-word (one Han character in Chinese): 約 {lo} 到 {hi} ppb / about {lo} to {hi} ppb
+const rangeRe = /(?:\p{Script=Han}|about)\s\{lo\}[^{]*\{hi\}\s?ppb/u;
+const benzeneCheck = fill(t.check.benzene.replace(rangeRe, '{range}'), { scooterLane: nf(D('scooter-lane-btex-wu2021', 'scooterLaneBtex')), cyclist: nf(D('scooter-lane-btex-wu2021', 'cyclistBtex')) })
+  .split(en ? /(?<=\.)\s+/ : /(?<=。)/)
+  .filter(Boolean)
+  .map((x) => ({ parts: x.split('{range}') }));
 const taipei = fill(t.check.taipei, { year: est.meas.taipei.co.year, v: new Intl.NumberFormat(en ? 'en' : 'zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(est.meas.taipei.co.roadside.value) });
 
 // ---- #range ---------------------------------------------------------------------------------
@@ -206,11 +244,23 @@ const smVars = {
   lowDraws: nf(C.share800.drawsAnyLowHigh[0], 0),
 };
 const smSlots = { just: 'sim.smell.benzeneJust', seconds: 'sim.smell.benzeneSeconds' } as const;
+// SPEC-PAGES §E7: a sentence the chart right beside it already prints in its caption is not printed
+// again in the same section (the caption keeps it, next to the bands it describes)
+// The drops are decided once, on the zh-TW line against the zh-TW caption, and the same sentences go in
+// English, so both languages keep the same carries beside the number.
+const smellCaption = [smellBenzeneModel(locale).caption];
+const smellCaptionZh = [smellBenzeneModel('zh-TW').caption];
+const dropBoth = (l: { 'zh-TW': string; en: string }) => dropSaidAs(fill(l[locale], smVars), smellCaption, locale, { text: l['zh-TW'], said: smellCaptionZh });
+const justLines = estimateCopy.smell.just.map(dropBoth).filter(Boolean);
+const secondsLines = estimateCopy.smell.seconds.map(dropBoth).filter(Boolean);
+const aboveModel = simAboveModel(locale);
+const stayerLines = [joinLines(S.stayers[0], S.stayers[1]), ...S.stayers.slice(2)].map((l) => dropSaid(l, [aboveModel.benzene.caption, aboveModel.benzene.summary], locale)).filter(Boolean);
 const refName = (chem: string, body: string) =>
   body.startsWith('California') ? (chem === 'benzene' ? SM.table.refs.californiaBenzene : SM.table.refs.california) : body.startsWith('Taiwan indoor') ? SM.table.refs.taiwanIndoor : /odour/.test(body) ? SM.table.refs.whoOdour : SM.table.refs.who30;
 const verdictText = (chem: string, v: string) => (v === 'yes' ? SM.table.verdict.yes : v === 'in-worst-case-only' ? SM.table.verdict.worst : chem === 'hcn' ? SM.table.verdict.farBelow : SM.table.verdict.no);
 const sep = en ? '; ' : '；';
 const stayTable = {
+  // below 600 px each chemical is a card (x-layout-14): the cells carry their card labels (SM.table.cardLabels)
   head: SM.table.head as string[],
   rows: C.stay.map((s) => {
     const name = (SM.table.names as Record<string, string>)[s.chem];
@@ -221,39 +271,33 @@ const stayTable = {
     const avg = (a: string) => (a === '60min' ? SM.table.avg60 : SM.table.avg30);
     const values = s.rows.map((r) => fill(SM.table.cell, { avg: avg(r.avg), c: nf(r.central), lo: nf(r.low), hi: nf(r.high) }));
     if (s.chem === 'benzene') values.push(fill(SM.table.ppb, { c: nf(C.benzeneStayPpb.central, 0), lo: nf(C.benzeneStayPpb.low, 0), hi: nf(C.benzeneStayPpb.high, 0) }));
-    const refs = s.rows.flatMap((r) => r.refs.map((ref) => fill(SM.table.refCell, { ref: refName(s.chem, ref.body), v: nf(ref.ugm3), verdict: verdictText(s.chem, ref.stay) })));
+    const refs = s.rows.flatMap((r) => r.refs.map((ref) => fill(SM.table.refCell, { ref: refName(s.chem, ref.body), v: nf(ref.ugm3) + (/odour/.test(ref.body) ? SM.table.refs.whoOdourNote : ''), verdict: verdictText(s.chem, ref.stay) })));
     return [nameCell, values.join(sep), refs.join(sep), conf];
   }),
 };
 ---
 
-<Base locale={locale} title={t.meta.title} description={t.meta.description} share="how-much">
-  <!-- ===================================================== THE ANSWER FIRST -->
+<Base locale={locale} title={t.meta.title} description={t.meta.description} share="estimate">
+  <!-- ===================================================== THE HOME PAGE'S ANSWERS FIRST (SPEC-PAGES §E2) -->
   <Section id="top" pad="normal" width="wide" class="es-hero">
     <p class="eyebrow">{t.hero.eyebrow}</p>
     <h1 class="display es-title"><Phrased text={t.hero.title} /></h1>
     <p class="es-lead">{t.hero.lead}</p>
 
-    <NumberBox locale={locale} title={t.hero.boxTitle} sheet="how-est" />
-    <p class="es-where es-note">{est.meta.appliesTo[locale]}</p>
+    <nav class="es-answers-box" aria-labelledby="es-answers-t">
+      <h2 class="es-answers-box__t" id="es-answers-t">{t.hero.answersTitle}</h2>
+      <ul>
+        {heroAnswers.map((a) => (
+          <li><a href={`#${a.id}`}><span>{a.label}</span><Icon name="arrow-down" size="1.05em" /></a></li>
+        ))}
+      </ul>
+    </nav>
 
     <div class="es-k">
       <p class="es-k__strong">{t.hero.notMeasured}</p>
       <p class="es-k__body">{kSentences.K1[locale]}</p>
+      <p class="es-k__body">{kSentences.K2[locale]}</p>
     </div>
-
-    <p class="es-chartlead">{t.hero.chartLead}</p>
-    <MeasuredVsEstimate locale={locale} sheet="how-est" table={false} zoom={false} />
-
-    <HowSheet id="how-est" locale={locale} kind="estimate" title={sheetTitle} pollutant="co" anchor="check" facts={['iot-waiting-area-co-2024', 'moenv-co-stations-2025']}>
-      <p slot="block1">{sheetMeasured}</p>
-      <WorkingSum slot="block2" {...workingKerbFlow(locale)} />
-      <Fragment slot="block3">
-        <p>{t.sheet.care}</p>
-        <p>{estimateText.whoAveraging[locale]}</p>
-      </Fragment>
-      <ChartTable table={mve.table} caption={mve.title} />
-    </HowSheet>
 
     <nav class="es-toc" aria-labelledby="es-toc-t">
       <h2 class="es-toc__t" id="es-toc-t">{t.hero.tocLabel}</h2>
@@ -265,63 +309,101 @@ const stayTable = {
     </nav>
   </Section>
 
-  <!-- ===================================================== 1 NUMBERS -->
-  <Section id="numbers" eyebrow={t.numbers.eyebrow} title={t.numbers.title} lead={t.numbers.lead} width="wide" tone="sunken" rule>
-    <p class="es-p es-gloss">{est.meta.gloss[locale]}</p>
-    <EstimateTable locale={locale} id="numbers-table" />
-    <p class="es-p es-gloss">{estimateText.upperIsTypical[locale]}</p>
-    <p class="es-p es-gloss">{estimateText.unitsGloss[locale]}</p>
-    <p class="es-p">{fill(t.numbers.dose, { pct: dose.dayShare.underPct })}</p>
-    <div class="es-ufp">
-      <h3 class="es-h3"><Phrased text={t.numbers.ultrafineTitle} /></h3>
-      <p class="es-p">{kSentences.K2[locale]}{en ? ' ' : ''}{kSentences.K3[locale]}</p>
-      <p class="es-p">{t.numbers.ultrafineWhy}</p>
+  <!-- ===================================================== 1 SMELL -->
+  <Section id="smell" eyebrow={eyebrow('smell')} title={SM.title} width="wide" tone="sunken" rule>
+    <div class="es-sim__lead">
+      {SM.lead.map((l) => <p class="es-p">{l}</p>)}
+      <p class="es-p">{SM.files}</p>
+      <p><a class="es-inlink es-inlink--ink" href={asset(smellFiles.method)}>{SM.methodLink}<Icon name="arrow-right" size="1em" /></a></p>
+      <p><a class="es-inlink es-inlink--ink" href={asset(smellFiles.results)}>{SM.resultsLink}<Icon name="arrow-right" size="1em" /></a></p>
     </div>
 
-    <details class="es-more">
-      <summary><span>{t.numbers.chartTitle}</span><Icon name="chevron-down" size="1.25rem" /></summary>
-      <div class="es-more__body">
-        <EstimateBands locale={locale} zhuyin table={false} />
-      </div>
-    </details>
+    <h3 class="es-h3"><Phrased text={SM.howLongTitle} locale={locale} /></h3>
+    <div class="es-sim__lines">
+      {S.smell.slice(0, 3).map((l) => <p class="es-p">{l}</p>)}
+    </div>
 
-    <Downloads locale={locale} labels={{ title: t.numbers.downloads, csv: t.numbers.csv, json: t.numbers.json, note: t.numbers.downloadNote }} />
+    <h3 class="es-h3"><Phrased text={SM.withTitle} locale={locale} /></h3>
+    <div class="es-sim__lines">
+      {SM.with.map((l) => <p class="es-p">{l}</p>)}
+    </div>
+    <!-- hazard-labels: its own paragraph, no smell word in it (D6) -->
+    <p class="es-p es-hazard">{SM.hazard}</p>
+
+    <h3 class="es-h3" id="smell-just"><Phrased text={SM.justTitle} locale={locale} /></h3>
+    <div class="es-sim__lines">
+      {justLines.map((l) => <SimText locale={locale} text={l} slots={smSlots} class="es-p" />)}
+    </div>
+
+    <h3 class="es-h3"><Phrased text={SM.secondsTitle} locale={locale} /></h3>
+    <SmellBenzene locale={locale} />
+    <div class="es-sim__lines">
+      {secondsLines.map((l) => <SimText locale={locale} text={l} slots={smSlots} class="es-p" />)}
+    </div>
+
+    <h3 class="es-h3"><Phrased text={SM.whatTitle} locale={locale} /></h3>
+    <div class="es-sim__lines">
+      {SM.what.map((l) => <p class="es-p">{l}</p>)}
+    </div>
+
+    <h3 class="es-h3" id="smell-hour"><Phrased text={SM.hourTitle} locale={locale} /></h3>
+    <div class="es-sim__lines">
+      <p class="es-p">{SM.hourLead}</p>
+      <p class="es-p">{SM.oneRed}</p>
+      {SM.stay.map((l) => <p class="es-p">{l}</p>)}
+    </div>
+    <div class="es-smell-table chart__table chart__table--open" role="group" aria-label={SM.table.caption} tabindex="0">
+      <table class="es-stay">
+        <caption class="chart__caption">{SM.table.caption}</caption>
+        <thead><tr>{stayTable.head.map((h) => <th scope="col">{h}</th>)}</tr></thead>
+        <tbody>
+          {stayTable.rows.map((r) => (
+            <tr>
+              <th scope="row">{r[0]}</th>
+              {r.slice(1).map((c, i) => <td data-label={SM.table.cardLabels[i]}>{c}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="es-p es-gloss">{SM.table.foot}</p>
+
+    <details class="es-more">
+      <summary><span>{SM.sureTitle}</span><Icon name="chevron-down" size="1.25rem" /></summary>
+      <div class="es-more__body"><ul class="es-limits">{SM.sure.map((l) => <li>{l}</li>)}</ul></div>
+    </details>
+    <details class="es-more">
+      <summary><span>{SM.notTitle}</span><Icon name="chevron-down" size="1.25rem" /></summary>
+      <div class="es-more__body"><ul class="es-limits">{SM.not.map((l) => <li>{l}</li>)}</ul></div>
+    </details>
+    <BackToToc />
   </Section>
 
-  <!-- ===================================================== 2 SIMULATION -->
-  <Section id="simulation" eyebrow={S.eyebrow} title={S.title} width="wide" rule>
+  <!-- ===================================================== 2 YEAR (SPEC-PAGES §E3) -->
+  <Section id="year" eyebrow={eyebrow('year')} title={t.year.title} lead={yearLead} width="wide" rule>
+    <div class="es-years">
+      <WorkingSum {...workingHoursPerYear(4, locale)} />
+      <table class="es-years__table">
+        <thead><tr><th scope="col">{t.year.colReds}</th><th scope="col">{t.year.colHours}</th></tr></thead>
+        <tbody>
+          {redsPerDayOptions.map((n) => (
+            <tr data-reds={n}><th scope="row">{fill(t.year.rowReds, { n })}</th><td>{formatEstimate(hoursPerYear(n), locale).text}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <div><KindChip locale={locale} kind="derived" size="sm" /></div>
+    </div>
+    <p class="es-p">{t.year.years}</p>
+    <div><a class="es-inlink" href={href('/evidence/#link-5', locale)}>{t.limits.healthLink}<Icon name="arrow-right" size="1em" /></a></div>
+    <BackToToc />
+  </Section>
+
+  <!-- ===================================================== 3 SIMULATION (its carbon-monoxide blocks are in #co) -->
+  <Section id="simulation" eyebrow={eyebrow('simulation')} title={S.title} width="wide" tone="sunken" rule>
     <div class="es-sim__lead">
       {S.lead.map((l) => <p class="es-p">{l}</p>)}
       <ul class="es-limits">{S.cases.map((c) => <li>{c}</li>)}</ul>
       <p class="es-p es-gloss">{S.gloss}</p>
-    </div>
-
-    <h3 class="es-h3"><Phrased text={S.askTitle} locale={locale} /></h3>
-    <p class="es-p">{S.askLead}</p>
-    <div class="es-sim__lines">
-      {S.smell.map((l) => <p class="es-p">{l}</p>)}
-      <p class="es-p">{S.oneRed[0]}</p>
-      <SimText locale={locale} text={S.oneRed[1]} slots={{ range: 'sim.co.oneRed15' }} class="es-p" />
-      <p class="es-p">{fill(S.oneRed[2], { near: sim.co.nearTailpipeAbout })}</p>
-    </div>
-
-    <h3 class="es-h3"><Phrased text={S.compareTitle} locale={locale} /></h3>
-    <p class="es-p">{S.compareLead}</p>
-    <p class="es-p">{S.compareWhy}</p>
-    <SimCompare locale={locale} />
-    <div class="es-sim__lines">
-      <SimText locale={locale} text={joinLines(S.stay[0], S.stay[1])} slots={{ range: 'sim.co.stay15' }} class="es-p" />
-      <p class="es-p">{S.stay[2]}</p>
-    </div>
-    <h3 class="es-h3"><Phrased text={S.pushchairTitle} locale={locale} /></h3>
-    <div class="es-sim__lines">
-      {S.pushchair.map((l) => <SimText locale={locale} text={l} slots={{ middle: 'sim.co.pushchairMiddle' }} class="es-p" />)}
-    </div>
-
-    <h3 class="es-h3"><Phrased text={S.burstsTitle} locale={locale} /></h3>
-    <SimSeconds locale={locale} />
-    <div class="es-sim__lines">
-      {S.bursts.map((l) => <SimText locale={locale} text={l} slots={{ usual: 'sim.co.burst1s', held: 'sim.co.burst1sHeld' }} class="es-p" />)}
     </div>
 
     <h3 class="es-h3"><Phrased text={S.heightTitle} locale={locale} /></h3>
@@ -332,7 +414,7 @@ const stayTable = {
     <h3 class="es-h3"><Phrased text={S.aboveTitle} locale={locale} /></h3>
     <SimAbove locale={locale} />
     <div class="es-sim__lines">
-      {[joinLines(S.stayers[0], S.stayers[1]), ...S.stayers.slice(2)].map((l) => <SimText locale={locale} text={l} slots={{ times: 'sim.benzene.stay1hTimes' }} class="es-p" />)}
+      {stayerLines.map((l) => <SimText locale={locale} text={l} slots={{ times: 'sim.benzene.stay1hTimes' }} class="es-p" />)}
     </div>
 
     <details class="es-more">
@@ -354,63 +436,14 @@ const stayTable = {
       <summary><span>{S.filesTitle}</span><Icon name="chevron-down" size="1.25rem" /></summary>
       <div class="es-more__body">
         <p class="es-p">{S.files}</p>
-        <p><a class="es-inlink" href={simJson} download={`scooterair-simulation-${simData.signed}.json`}>{S.json}<Icon name="arrow-right" size="1em" /></a></p>
+        <p><a class="es-inlink es-inlink--ink" href={simJson} download={`scooterair-simulation-${simData.signed}.json`}>{S.json}<Icon name="arrow-right" size="1em" /></a></p>
       </div>
     </details>
+    <BackToToc />
   </Section>
 
-  <!-- ===================================================== 3 SMELL -->
-  <Section id="smell" eyebrow={SM.eyebrow} title={SM.title} width="wide" tone="sunken" rule>
-    <div class="es-sim__lead">
-      {SM.lead.map((l) => <p class="es-p">{l}</p>)}
-      <p class="es-p">{SM.files}</p>
-      <p><a class="es-inlink es-inlink--ink" href={asset(smellFiles.method)}>{SM.methodLink}<Icon name="arrow-right" size="1em" /></a></p>
-      <p><a class="es-inlink es-inlink--ink" href={asset(smellFiles.results)}>{SM.resultsLink}<Icon name="arrow-right" size="1em" /></a></p>
-    </div>
-
-    <h3 class="es-h3"><Phrased text={SM.withTitle} locale={locale} /></h3>
-    <div class="es-sim__lines">
-      {SM.with.map((l) => <p class="es-p">{l}</p>)}
-      <p class="es-p">{SM.hazard}</p>
-    </div>
-
-    <h3 class="es-h3"><Phrased text={SM.justTitle} locale={locale} /></h3>
-    <div class="es-sim__lines">
-      {SM.just.map((l) => <SimText locale={locale} text={fill(l, smVars)} slots={smSlots} class="es-p" />)}
-    </div>
-
-    <h3 class="es-h3"><Phrased text={SM.secondsTitle} locale={locale} /></h3>
-    <SmellBenzene locale={locale} />
-    <div class="es-sim__lines">
-      {SM.seconds.map((l) => <SimText locale={locale} text={fill(l, smVars)} slots={smSlots} class="es-p" />)}
-    </div>
-
-    <h3 class="es-h3"><Phrased text={SM.whatTitle} locale={locale} /></h3>
-    <div class="es-sim__lines">
-      {SM.what.map((l) => <p class="es-p">{l}</p>)}
-    </div>
-
-    <h3 class="es-h3" id="smell-hour"><Phrased text={SM.hourTitle} locale={locale} /></h3>
-    <div class="es-sim__lines">
-      <p class="es-p">{SM.hourLead}</p>
-      <p class="es-p">{SM.oneRed}</p>
-      {SM.stay.map((l) => <p class="es-p">{l}</p>)}
-    </div>
-    <div class="es-smell-table"><ChartTable table={stayTable} caption={SM.table.caption} /></div>
-    <p class="es-p es-gloss">{SM.table.foot}</p>
-
-    <details class="es-more">
-      <summary><span>{SM.sureTitle}</span><Icon name="chevron-down" size="1.25rem" /></summary>
-      <div class="es-more__body"><ul class="es-limits">{SM.sure.map((l) => <li>{l}</li>)}</ul></div>
-    </details>
-    <details class="es-more">
-      <summary><span>{SM.notTitle}</span><Icon name="chevron-down" size="1.25rem" /></summary>
-      <div class="es-more__body"><ul class="es-limits">{SM.not.map((l) => <li>{l}</li>)}</ul></div>
-    </details>
-  </Section>
-
-  <!-- ===================================================== 3 RECIPE -->
-  <Section fold id="recipe" eyebrow={t.recipe.eyebrow} title={t.recipe.title} lead={fill(t.recipe.lead, { runs: nf(est.meta.runs, 0) })} width="wide" rule>
+  <!-- ===================================================== 4 RECIPE -->
+  <Section fold id="recipe" eyebrow={eyebrow('recipe')} title={t.recipe.title} lead={fill(t.recipe.lead, { runs: nf(est.meta.runs, 0) })} width="wide" rule>
     <h3 class="es-h3"><Phrased text={t.recipe.flowTitle} /></h3>
     <WorkingSum {...workingKerbFlow(locale)} />
 
@@ -441,6 +474,16 @@ const stayTable = {
             <span>{t.recipe.source}{colon}</span>
             {x.sources.map((s) => <a href={srcLink(s).href}>{srcLink(s).label}</a>)}
           </div>
+          {x.key === 'readings' && (
+            <div class="es-repair">
+              <div class="es-withchip"><p class="es-p">{repairLine}</p><KindChip locale={locale} of={facts['moenv-hc-repair-2025']} /></div>
+              <HowButton locale={locale} sheet="how-repair" />
+              <HowSheet id="how-repair" locale={locale} kind="official" facts="moenv-hc-repair-2025" primary={{ href: href('/evidence/#moenv-hc-repair-2025', locale) }}>
+                <p slot="block1">{sourceShort('moenv-hc-inspection-2025', locale)}{colon}{lf('moenv-hc-repair-2025', locale).period}</p>
+                <p slot="block2">{lf('moenv-hc-repair-2025', locale).statement}</p>
+              </HowSheet>
+            </div>
+          )}
         </li>
       ))}
     </ol>
@@ -452,10 +495,11 @@ const stayTable = {
       <p class="es-p">{perRedNote}</p>
       <WorkingSum {...workingPerRed(locale)} />
     </div>
+    <BackToToc />
   </Section>
 
-  <!-- ===================================================== 3 COUNT -->
-  <Section fold id="count" eyebrow={t.count.eyebrow} title={t.count.title} lead={t.count.lead} width="wide" tone="sunken" rule>
+  <!-- ===================================================== 5 COUNT -->
+  <Section fold id="count" eyebrow={eyebrow('count')} title={t.count.title} lead={t.count.lead} width="wide" tone="sunken" rule>
     <ol class="es-scn">
       {scnCards.map((c) => (
         <li class:list={['es-scn__card', c.s === 'dozen' && 'es-scn__card--main']}>
@@ -470,10 +514,85 @@ const stayTable = {
     <WorkingSum {...workingBusiest(locale)} />
     <p class="es-p es-quietp">{t.count.busiestNote}</p>
     <div class="es-withchip"><p class="es-p">{wait}</p><KindChip locale={locale} kind="official" where={chipWhere.taiwan[locale]} /></div>
+    <BackToToc />
   </Section>
 
-  <!-- ===================================================== 4 CHECK -->
-  <Section id="check" eyebrow={t.check.eyebrow} title={t.check.title} lead={checkLead} width="wide" rule>
+  <!-- ===================================================== 6 NUMBERS (the 90-second table: benzene, PM2.5, carbon monoxide) -->
+  <Section fold id="numbers" eyebrow={eyebrow('numbers')} title={t.numbers.title} lead={t.numbers.lead} width="wide" rule>
+    <p class="es-p es-gloss">{est.meta.gloss[locale]}</p>
+    <EstimateTable locale={locale} id="numbers-table" order={['benzene', 'pm25', 'co']} names={{ co: t.numbers.coRow }} />
+    <p class="es-p es-gloss">{estimateText.upperIsTypical[locale]}</p>
+    <p class="es-p es-gloss">{estimateText.unitsGloss[locale]}</p>
+    <div class="es-ufp">
+      <h3 class="es-h3"><Phrased text={t.numbers.ultrafineTitle} /></h3>
+      <p class="es-p">{kSentences.K3[locale]}</p>
+      <p class="es-p">{t.numbers.ultrafineWhy}</p>
+      <div><a class="es-inlink" href={href('/evidence/#ufp-near-road-bands-chang2026', locale)}>{t.numbers.ultrafineLink}<Icon name="arrow-right" size="1em" /></a></div>
+    </div>
+
+    <details class="es-more">
+      <summary><span>{t.numbers.chartTitle}</span><Icon name="chevron-down" size="1.25rem" /></summary>
+      <div class="es-more__body">
+        <EstimateBands locale={locale} table={false} />
+      </div>
+    </details>
+
+    <Downloads locale={locale} labels={{ title: t.numbers.downloads, csv: t.numbers.csv, json: t.numbers.json, note: t.numbers.downloadNote }} />
+    <BackToToc />
+  </Section>
+
+  <!-- ===================================================== 7 CARBON MONOXIDE: also checked, every figure kept (SPEC-PAGES §E1, §E2) -->
+  <Section id="co" eyebrow={eyebrow('co')} title={t.co.title} lead={t.co.lead} width="wide" tone="sunken" rule>
+    <NumberBox locale={locale} title={t.hero.boxTitle} sheet="how-est" />
+    <p class="es-where es-note">{est.meta.appliesTo[locale]}</p>
+
+    <p class="es-chartlead">{t.hero.chartLead}</p>
+    <p class="es-p">{t.co.takeaway}</p>
+    <MeasuredVsEstimate locale={locale} sheet="how-est" table={false} zoom={false} />
+
+    <HowSheet id="how-est" locale={locale} kind="estimate" title={sheetTitle} pollutant="co" anchor="check" facts={['iot-waiting-area-co-2024', 'moenv-co-stations-2025']}>
+      <p slot="block1">{sheetMeasured}</p>
+      <WorkingSum slot="block2" {...workingKerbFlow(locale)} />
+      <Fragment slot="block3">
+        <p>{t.sheet.care}</p>
+        <p>{estimateText.whoAveraging[locale]}</p>
+      </Fragment>
+      <ChartTable table={mve.table} caption={mve.title} />
+    </HowSheet>
+
+    <h3 class="es-h3"><Phrased text={S.askTitle} locale={locale} /></h3>
+    <p class="es-p">{S.askLead}</p>
+    <div class="es-sim__lines">
+      {S.smell.slice(3).map((l) => <p class="es-p">{l}</p>)}
+      <p class="es-p">{S.oneRed[0]}</p>
+      <SimText locale={locale} text={S.oneRed[1]} slots={{ range: 'sim.co.oneRed15' }} class="es-p" />
+      <p class="es-p">{fill(S.oneRed[2], { near: sim.co.nearTailpipeAbout })}</p>
+    </div>
+
+    <h3 class="es-h3"><Phrased text={S.compareTitle} locale={locale} /></h3>
+    <p class="es-p">{S.compareLead}</p>
+    <p class="es-p">{S.compareWhy}</p>
+    <SimCompare locale={locale} />
+    <div class="es-sim__lines">
+      <SimText locale={locale} text={joinLines(S.stay[0], S.stay[1])} slots={{ range: 'sim.co.stay15' }} class="es-p" />
+      <p class="es-p">{S.stay[2]}</p>
+    </div>
+    <h3 class="es-h3"><Phrased text={S.pushchairTitle} locale={locale} /></h3>
+    <div class="es-sim__lines">
+      {S.pushchair.map((l) => <SimText locale={locale} text={l} slots={{ middle: 'sim.co.pushchairMiddle' }} class="es-p" />)}
+    </div>
+
+    <h3 class="es-h3"><Phrased text={S.burstsTitle} locale={locale} /></h3>
+    <SimSeconds locale={locale} />
+    <div class="es-sim__lines">
+      {S.bursts.map((l) => <SimText locale={locale} text={l} slots={{ usual: 'sim.co.burst1s', held: 'sim.co.burst1sHeld' }} class="es-p" />)}
+    </div>
+    <p class="es-p">{fill(t.numbers.dose, { pct: dose.dayShare.underPct })}</p>
+    <BackToToc />
+  </Section>
+
+  <!-- ===================================================== 8 CHECK -->
+  <Section id="check" eyebrow={eyebrow('check')} title={t.check.title} lead={checkLead} width="wide" rule>
     <h3 class="es-h3"><Phrased text={t.check.coTitle} /></h3>
     <div class="es-pair">
       <div class="es-pair__cell">
@@ -502,11 +621,22 @@ const stayTable = {
     <p class="es-p">{t.check.taipeiSame}</p>
 
     <h3 class="es-h3"><Phrased text={t.check.benzeneTitle} /></h3>
-    <p class="es-p">{t.check.benzene}</p>
+    <!-- one sentence per line, so the measured BTEX and our estimate never share a sentence -->
+    <ul class="es-sentences">
+      {benzeneCheck.map((s) => (
+        <li>{s.parts.map((p, i) => (i % 2 === 0 ? p : <EstimateValue locale={locale} slotId="benzene.dozen.add" anchor="numbers" />))}</li>
+      ))}
+    </ul>
+    <div class="es-withchip"><KindChip locale={locale} of={facts['scooter-lane-btex-wu2021']} /><HowButton locale={locale} sheet="how-btex" /></div>
+    <HowSheet id="how-btex" locale={locale} kind="study" facts="scooter-lane-btex-wu2021" primary={{ href: href('/evidence/#scooter-lane-btex-wu2021', locale) }}>
+      <p slot="block1">{sourceShort('wu-2021-trd', locale)}{colon}{lf('scooter-lane-btex-wu2021', locale).period}</p>
+      <p slot="block2">{lf('scooter-lane-btex-wu2021', locale).statement}</p>
+    </HowSheet>
+    <BackToToc />
   </Section>
 
-  <!-- ===================================================== 5 RANGE -->
-  <Section fold id="range" eyebrow={t.range.eyebrow} title={t.range.title} lead={t.range.lead} width="wide" tone="sunken" rule>
+  <!-- ===================================================== 9 RANGE -->
+  <Section fold id="range" eyebrow={eyebrow('range')} title={t.range.title} lead={t.range.lead} width="wide" tone="sunken" rule>
     <SpreadBars locale={locale} labels={t.range.spread} times={t.range.times} caption={t.range.spreadCaption} />
     <h3 class="es-h3"><Phrased text={t.range.confidenceTitle} /></h3>
     <dl class="es-conf">
@@ -517,10 +647,11 @@ const stayTable = {
         </div>
       ))}
     </dl>
+    <BackToToc />
   </Section>
 
-  <!-- ===================================================== 6 DRAWING -->
-  <Section fold id="drawing" eyebrow={t.drawing.eyebrow} title={t.drawing.title} lead={t.drawing.lead} width="wide" rule>
+  <!-- ===================================================== 10 DRAWING -->
+  <Section fold id="drawing" eyebrow={eyebrow('drawing')} title={t.drawing.title} lead={t.drawing.lead} width="wide" rule>
     <ol class="es-rules">
       {drawingRules.map((r) => <li>{r}</li>)}
     </ol>
@@ -538,31 +669,33 @@ const stayTable = {
         </div>
       </div>
     </div>
-
+    <BackToToc />
   </Section>
 
-  <!-- ===================================================== 7 LIMITS -->
-  <Section fold id="limits" eyebrow={t.limits.eyebrow} title={t.limits.title} lead={t.limits.lead} width="wide" tone="sunken" rule>
+  <!-- ===================================================== 11 LIMITS -->
+  <Section fold id="limits" eyebrow={eyebrow('limits')} title={t.limits.title} lead={t.limits.lead} width="wide" tone="sunken" rule>
     <ul class="es-limits">
       {estimateText.limits.map((l) => <li>{l[locale]}</li>)}
       <li>{t.limits.more}</li>
     </ul>
     <h3 class="es-h3"><Phrased text={t.limits.heightTitle} /></h3>
     <p class="es-p">{t.limits.height}</p>
-    <div><a class="es-inlink" href="#simulation">{t.limits.heightLink}<Icon name="arrow-right" size="1em" /></a></div>
+    <div><a class="es-inlink es-inlink--ink" href="#simulation">{t.limits.heightLink}<Icon name="arrow-right" size="1em" /></a></div>
     <p class="es-p">{t.limits.health}</p>
-    <div><a class="es-inlink" href={href('/evidence/#link-5', locale)}>{t.limits.healthLink}<Icon name="arrow-right" size="1em" /></a></div>
+    <div><a class="es-inlink es-inlink--ink" href={href('/evidence/#link-5', locale)}>{t.limits.healthLink}<Icon name="arrow-right" size="1em" /></a></div>
+    <BackToToc />
   </Section>
 
-  <!-- ===================================================== 8 ANSWERS -->
-  <Section fold id="answers" eyebrow={t.answers.eyebrow} title={fill(t.answers.title, { n: answerList.length })} lead={t.answers.lead} width="wide" rule>
+  <!-- ===================================================== 12 ANSWERS -->
+  <Section fold id="answers" eyebrow={eyebrow('answers')} title={fill(t.answers.title, { n: answerList.length })} lead={t.answers.lead} width="wide" rule>
     <div class="es-answers">
       {answerList.map((a) => <AnswerCard locale={locale} id={a.id} on="estimate" k={[...answerK]} />)}
     </div>
+    <BackToToc />
   </Section>
 
-  <!-- ===================================================== 9 MEASURE -->
-  <Section id="measure" eyebrow={t.measure.eyebrow} title={t.measure.title} width="wide" tone="sunken" rule>
+  <!-- ===================================================== 13 MEASURE -->
+  <Section id="measure" eyebrow={eyebrow('measure')} title={t.measure.title} width="wide" tone="sunken" rule>
     <span id="ask" class="es-ask" aria-hidden="true"></span>
     <p class="es-p es-k__body">{kSentences.K1[locale]}</p>
     <p class="es-p">{t.measure.lead}</p>
@@ -570,7 +703,7 @@ const stayTable = {
     <p class="es-p es-quietp">{t.measure.replace}</p>
 
     <h3 class="es-h3"><Phrased text={t.measure.planTitle} /></h3>
-    <MeasurementDiagram locale={locale} level={4} />
+    <MeasurementDiagram locale={locale} level={4} tag={t.measure.planTag} />
 
     <h3 class="es-h3" id="letter"><Phrased text={t.measure.letterTitle} /></h3>
     <p class="es-p">{t.measure.letterLead}</p>
@@ -597,13 +730,14 @@ const stayTable = {
       <a class="es-btn" href={href('/print/brief/', locale)}><span>{t.measure.brief}</span><Icon name="arrow-right" size="1.05em" /></a>
       <a class="es-btn es-btn--quiet" href={href('/act/', locale)}><span>{t.measure.act}</span><Icon name="arrow-right" size="1.05em" /></a>
     </div>
+    <BackToToc />
   </Section>
 
   <!-- ===================================================== VERSION -->
   <Section id="version" title={t.version.title} width="wide" pad="tight">
     <p class="es-p es-stamp">{fill(t.version.current, { stamp: est.meta.stamp[locale] })}</p>
     <ul class="es-log">
-      {versionLog.map((l) => <li><b>{l.version}・{l.date}</b>{colon}{l.text}</li>)}
+      {versionLog.map((l) => <li><b>{l.version}{en ? ' · ' : '‧'}{readerDate(l.date, locale)}</b>{colon}{l.text}</li>)}
     </ul>
   </Section>
 </Base>
@@ -650,6 +784,119 @@ const stayTable = {
   .es-chartlead {
     font-weight: var(--fw-bold);
     margin-block: var(--sp-6) var(--sp-3);
+  }
+  /* the home page's answers, as links (SPEC-PAGES §E2) */
+  .es-answers-box {
+    margin-block: var(--sp-5);
+    padding: var(--sp-4);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-2);
+    max-inline-size: 40rem;
+  }
+  .es-answers-box__t {
+    margin: 0 0 var(--sp-2);
+    font-size: var(--fs-md);
+    font-weight: var(--fw-black);
+  }
+  .es-answers-box ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--tap-gap);
+  }
+  .es-answers-box a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    min-block-size: var(--tap);
+    padding-block: var(--sp-1);
+    border-block-end: 1px solid var(--line);
+    color: var(--ink);
+    font-weight: var(--fw-bold);
+    font-size: var(--fs-base);
+    text-decoration: none;
+  }
+  .es-answers-box a:hover {
+    color: var(--accent);
+  }
+  .es-hazard {
+    margin-block-start: var(--sp-6);
+  }
+  .es-years {
+    display: grid;
+    gap: var(--sp-4);
+  }
+  .es-years__table {
+    inline-size: 100%;
+    max-inline-size: 32rem;
+    border-collapse: collapse;
+    font-size: var(--fs-base);
+    font-variant-numeric: tabular-nums;
+  }
+  .es-years__table th,
+  .es-years__table td {
+    padding: var(--sp-2) var(--sp-3);
+    border-block-end: 1px solid var(--line);
+    text-align: start;
+  }
+  .es-years__table thead th {
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
+  .es-years__table tbody th {
+    font-weight: var(--fw-bold);
+  }
+  .es-repair {
+    margin-block-start: var(--sp-4);
+    padding-block-start: var(--sp-3);
+    border-block-start: 1px solid var(--line);
+  }
+  /* the stay-an-hour table: below 600 px each chemical is a card (x-layout-14) */
+  .es-stay {
+    inline-size: 100%;
+  }
+  @media (max-width: 37.49em) {
+    .es-stay thead {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .es-stay,
+    .es-stay caption,
+    .es-stay tbody,
+    .es-stay tr,
+    .es-stay th,
+    .es-stay td {
+      display: block;
+    }
+    .es-stay tr {
+      margin-block: var(--sp-3);
+      padding: var(--sp-3);
+      border: 1.5px solid var(--line-strong);
+      border-radius: var(--radius-2);
+    }
+    .es-stay tbody th {
+      font-size: var(--fs-md);
+      text-align: start;
+      padding: 0 0 var(--sp-2);
+    }
+    .es-stay td {
+      padding: var(--sp-1) 0;
+      border: 0;
+      text-align: start;
+    }
+    .es-stay td::before {
+      content: attr(data-label);
+      display: block;
+      font-size: var(--fs-sm);
+      font-weight: var(--fw-bold);
+      color: var(--ink-2);
+    }
   }
   .es-toc {
     margin-block-start: var(--sp-6);
@@ -913,7 +1160,7 @@ const stayTable = {
     background: var(--surface);
   }
   .es-pair__cell--est {
-    border: 2px dashed var(--estimate);
+    border: 2px solid var(--estimate); /* solid: no dashed edge stands for an estimate (SPEC-R3A M75) */
   }
   .es-pair__cell p {
     margin: 0;
@@ -963,8 +1210,9 @@ const stayTable = {
     background: var(--surface);
     border-radius: 0 var(--radius-2) var(--radius-2) 0;
   }
+  /* low confidence: the same solid edge in a paler tone, beside the word 低 / Low (M97: never dashed) */
   .es-conf__row--low {
-    border-inline-start-style: dashed;
+    border-inline-start-color: color-mix(in oklab, var(--ink) 40%, var(--surface));
   }
   .es-conf dt {
     display: flex;

@@ -6,7 +6,7 @@
 // Different units are never put on one axis: a dataset with two units becomes two charts.
 
 import type { Locale } from '@/i18n';
-import { readerText, ui } from '@/i18n/ui';
+import { readerDate, readerText, ui } from '@/i18n/ui';
 import { unitLabel, type SeriesId } from '@/data';
 import type { ChartRender, Tone } from '@/components/charts/core/shared';
 import { renderBar } from '@/components/charts/core/bar';
@@ -62,6 +62,24 @@ const ds = (s: LS, key: string) => {
   return d;
 };
 const paren = (locale: Locale, x: string) => (locale === 'en' ? ` (${x})` : `（${x}）`);
+/**
+ * Flag labels as one note, with no brackets inside brackets: each label's own trailing bracket
+ * becomes a clause (「可能只是巧合（統計上不顯著）」 → 「可能只是巧合，統計上不顯著」, "could be chance
+ * (not statistically significant)" → "could be chance, not statistically significant"), and labels are
+ * joined with "; " (en, never 、) or 「；」 (zh).
+ */
+const flagText = (labels: string[], locale: Locale): string =>
+  labels
+    .map((l) => (locale === 'en' ? l.replace(/ \(([^()]*)\)$/, ', $1') : l.replace(/（([^（）]*)）$/, '，$1')))
+    .join(locale === 'en' ? '; ' : '；');
+/** A category label with a flag note: inside the label's own closing bracket when it has one, else in brackets of its own. */
+const withFlags = (label: string, labels: string[], locale: Locale): string => {
+  if (!labels.length) return label;
+  const note = flagText(labels, locale);
+  if (locale === 'en' && label.endsWith(')')) return `${label.slice(0, -1)}; ${note})`;
+  if (locale !== 'en' && label.endsWith('）')) return `${label.slice(0, -1)}；${note}）`;
+  return `${label}${paren(locale, note)}`;
+};
 const keys = (s: LS) => (s.categories.length ? s.categories.map((c) => c.key) : [...new Set(s.datasets.flatMap((d) => d.points.map((p) => String(p.x))))]);
 
 /** All flag labels and notes on a series' points, as reader lines. */
@@ -75,7 +93,8 @@ function pointNotes(s: LS, locale: Locale): string[] {
     for (const p of d.points) {
       const bits = [...(p.flags ?? []).filter((f) => !DRAWN.has(f)).map((f) => p.flagLabels[(p.flags ?? []).indexOf(f)]), ...(p.note ? [p.note] : [])];
       if (!bits.length) continue;
-      const where = [s.datasets.length > 1 ? d.label : '', cat(s, p.x)].filter(Boolean).join(' · ');
+      const x = cat(s, p.x);
+      const where = [s.datasets.length > 1 ? d.label : '', /^\d{4}-\d{2}-\d{2}$/.test(x) ? readerDate(x, locale) : x].filter(Boolean).join(locale === 'en' ? ' · ' : '‧');
       out.push(`${where}${sep}${bits.join(and)}`);
     }
     if (d.note) out.push(`${d.label}${sep}${d.note}`);
@@ -145,7 +164,7 @@ function bars(s: LS, d: DS, locale: Locale, T: T, extra: { tone?: Tone; highligh
 function signedFromSeries(s: LS, locale: Locale, T: T, by: 'dataset' | 'category', opts: { hollowFlag?: string; band?: { low: number; high: number; label: string }; foot?: string; zeroLabel?: string } = {}) {
   const notes: string[][] = [];
   const row = (label: string, p: PT | undefined): SignedRow => {
-    notes.push(p?.flagLabels ?? []);
+    notes.push(p?.flagLabels.length ? [flagText(p.flagLabels, locale)] : []);
     return {
       label,
       value: p?.y ?? null,
@@ -202,7 +221,7 @@ function intervalsFromSeries(s: LS, locale: Locale, T: T, reference: { value: nu
       s.id === 'chuang2020-effects-per-iqr'
         ? [
             { label: T.chart.sigFilled, tone: 'exhaust', shape: 'dot' },
-            { label: T.chart.sigHollow, tone: 'neutral', shape: 'ring' },
+            { label: T.chart.sigHollow, tone: 'neutral', shape: 'light' },
           ]
         : undefined,
     categoryLabel: T.chart.category,
@@ -238,7 +257,7 @@ export function seriesView(id: SeriesId, locale: Locale, T: T): SeriesView {
   // the whole figure (one panel), then the plotted values themselves, read from the panel's table.
   const one = (render: ChartRender, label?: string): Panel => ({
     render,
-    title: label ? `${s.title} · ${label}` : s.title,
+    title: label ? `${s.title}${(locale === 'en' ? ' · ' : '‧')}${label}` : s.title,
     desc: [label ? `${label}${locale === 'en' ? ': ' : '：'}` : s.description, dataSummary(render, locale)].filter(Boolean).join(locale === 'en' ? ' ' : ''),
     label,
   });
@@ -273,7 +292,7 @@ export function seriesView(id: SeriesId, locale: Locale, T: T): SeriesView {
       return out([], { table: { ...plansTable(s, locale), note: T.chart.asTable } });
     case 'scooter-emission-standard-phases': {
       const d = s.datasets[0];
-      return out([], { table: { head: [T.chart.date, s.datasets[0].label], rows: d.points.map((p) => [String(p.x), T.chart.phase.replace('{n}', String(p.y))]) } });
+      return out([], { table: { head: [T.chart.date, s.datasets[0].label], rows: d.points.map((p) => [readerDate(String(p.x), locale), T.chart.phase.replace('{n}', String(p.y))]) } });
     }
     case 'teds13-road-vs-power':
     case 'pm25-standards-who-vs-taiwan':
@@ -297,7 +316,7 @@ export function seriesView(id: SeriesId, locale: Locale, T: T): SeriesView {
     case 'idle-test-limits-by-build-date':
     case 'scooter-lane-vs-cyclist-wu2021':
       // one chart per dataset: each has its own unit
-      return out(s.datasets.map((d) => one(bars(s, d, locale, T, { highlight: id === 'tunnel-co-by-vehicle-class-ting2023' ? ['motorcycle'] : undefined, label: (k, p) => `${cat(s, k)}${has(p, 'not-significant') ? paren(locale, p!.flagLabels.join(locale === 'en' ? ', ' : '、')) : ''}` }), d.label)));
+      return out(s.datasets.map((d) => one(bars(s, d, locale, T, { highlight: id === 'tunnel-co-by-vehicle-class-ting2023' ? ['motorcycle'] : undefined, label: (k, p) => (has(p, 'not-significant') ? withFlags(cat(s, k), p!.flagLabels, locale) : cat(s, k)) }), d.label)));
     case 'ambient-pm25-apportionment-2020':
       return out(
         s.datasets.map((d) =>
@@ -316,7 +335,7 @@ export function seriesView(id: SeriesId, locale: Locale, T: T): SeriesView {
         ),
       );
     case 'two-stroke-remaining':
-      return out([one(bars(s, s.datasets[0], locale, T, { label: (k, p) => `${cat(s, k)}${p?.flagLabels.length ? paren(locale, p.flagLabels.join(locale === 'en' ? ', ' : '、')) : ''}` }))]);
+      return out([one(bars(s, s.datasets[0], locale, T, { label: (k, p) => withFlags(cat(s, k), p?.flagLabels ?? [], locale) }))]);
     case 'inspection-failure-by-age-2025':
     case 'moenv-2017-commute-pm25':
     case 'econ-ev-brand-share-2026-07':
@@ -455,7 +474,8 @@ export function seriesView(id: SeriesId, locale: Locale, T: T): SeriesView {
             locale,
             rows: [
               { label: I.stripTypical, low: Math.abs(typ.high!), high: Math.abs(typ.low!), tone: 'neutral' },
-              { label: I.stripOutlier, value: Math.abs(outl.y as number), tone: 'exhaust', note: outl.flagLabels.join('、') },
+              // the label says it is the outlier the report flagged; the note gives only the statistics (merge ruling M10)
+              { label: I.stripOutlier, value: Math.abs(outl.y as number), tone: 'exhaust', note: flagText(outl.flagLabels.filter((_, i) => outl.flags?.[i] !== 'outlier'), locale) },
             ],
             min: 0,
             max: 100,

@@ -23,12 +23,17 @@ export const site = {
   altName: { 'zh-TW': 'ScooterAir', en: '行人呼吸' } as L10n,
   tagline: {
     'zh-TW': '等紅燈的時候，我們吸進了什麼',
-    en: 'What we breathe at the red light',
+    en: 'What we breathe at a red light',
+  } as L10n,
+  /** The home page's <title>, before the site's name (Base, `home`): what the site is about, for search. */
+  homeTitle: {
+    'zh-TW': '等紅燈時的機車廢氣，和換電動要多少錢',
+    en: 'Scooter exhaust at a red light, and what going electric costs',
   } as L10n,
   /** Site description (brief 7.10): says 空氣污染 and 廢氣, so a search for either finds the site. */
   description: {
     'zh-TW': '台灣路口的機車廢氣和空氣污染。等紅燈時，旁邊機車的廢氣有多少？對身體有什麼影響？換電動機車要多少錢？',
-    en: 'Scooter exhaust and air pollution at Taiwan’s junctions. How much exhaust do the scooters beside you add at a red light? What does it do to the body, and what does an electric scooter cost?',
+    en: 'Scooter exhaust and air pollution at Taiwan’s intersections. How much exhaust do the scooters beside you add at a red light? What does it do to the body, and what does an electric scooter cost?',
   } as L10n,
   /**
    * The one sentence a reader should be able to repeat (brief section 1). The home page, the film,
@@ -36,7 +41,7 @@ export const site = {
    */
   sentence: {
     'zh-TW': '等紅燈的時候，旁邊機車的排氣管，離小孩只有一兩步、不到一公尺高；換一輛電動的，就少一根排氣管。',
-    en: 'At a red light, the tailpipes of the scooters beside you are a step or two from a child and less than a metre off the ground. Every electric scooter is one tailpipe fewer.',
+    en: 'At a red light, the tailpipes of the scooters beside you are a step or two from a child and less than a meter off the ground. Every electric scooter means one fewer tailpipe.',
   } as L10n,
 } as const;
 
@@ -46,13 +51,13 @@ export interface NavItem {
   label: L10n;
 }
 
-/** The main menu, five items, in order (brief section 2). Home is reached through the wordmark. */
+/** The main menu, five items, in order (brief section 2). The wordmark is the home link; the opened menu and the footer also list 首頁 / Home first (ui.home). */
 export const nav: NavItem[] = [
   { path: '/90/', label: { 'zh-TW': '短片', en: 'Film' } },
-  { path: '/questions/', label: { 'zh-TW': '問題', en: 'Questions' } },
+  { path: '/questions/', label: { 'zh-TW': '常見問題', en: 'Common questions' } },
   { path: '/estimate/', label: { 'zh-TW': '怎麼算的', en: 'How we worked it out' } },
-  { path: '/electric/', label: { 'zh-TW': '換電動', en: 'Go electric' } },
-  { path: '/act/', label: { 'zh-TW': '行動', en: 'What I can do' } },
+  { path: '/electric/', label: { 'zh-TW': '換電動', en: 'Going electric' } },
+  { path: '/act/', label: { 'zh-TW': '我能做什麼', en: 'What you can do' } },
 ];
 
 /** Footer navigation: the adults' pages. The corrections log is a section of /about/. */
@@ -86,6 +91,10 @@ const filled = (l: L10n, vars: Record<string, L10n>): L10n => {
 };
 /** Minimum gap between the turn box and the crossing, in centimetres (MOTC marking rules). */
 const turnBoxGapCm = /* @__PURE__ */ registryNumber('marking-rules-turn-box', 'turnBoxGap', 100);
+/** A registry share as printed: the number and a percent sign (TEDS 13.0 emission shares, chain line 1). */
+const pct = (l: L10n): L10n => ({ 'zh-TW': `${l['zh-TW']}%`, en: `${l.en}%` });
+const mcPm25Share = /* @__PURE__ */ pct(registryNumber('teds13-mc-pm25-share', 'combined'));
+const mcNmhcShare = /* @__PURE__ */ pct(registryNumber('teds13-mc-nmhc-share', 'combined'));
 
 export const ui = {
   skipToContent: { 'zh-TW': '跳到主要內容', en: 'Skip to content' },
@@ -104,8 +113,8 @@ export const ui = {
   themeLight: { 'zh-TW': '淺色', en: 'Light' },
   themeDark: { 'zh-TW': '深色', en: 'Dark' },
   aboutData: {
-    'zh-TW': '本站每一個數字都有出處，或者附上算法。標著「推估」的，是我們自己算的。路口的圖是示意圖。',
-    en: 'Every figure on this site has a source or shows its working. A figure marked “Estimate” is one we worked out ourselves. The street drawings are illustrations.',
+    'zh-TW': '本站每一個數字都有出處，或者附上算法。標著「推估」或「本站計算」的，是我們自己算的。路口的圖是示意圖。',
+    en: 'Every figure on this site has a source or comes with how we worked it out. Figures marked “Estimate” or “Our calculation” are our own work. The street drawings are illustrations.',
   },
   aboutDataTitle: { 'zh-TW': '關於這些數字', en: 'About these figures' },
   credits: { 'zh-TW': '製作', en: 'Credits' },
@@ -160,10 +169,10 @@ export const chain = {
   links: [
     { 'zh-TW': '排氣管排出什麼', en: 'What leaves the tailpipe' },
     { 'zh-TW': '排在哪裡', en: 'Where it comes out' },
-    { 'zh-TW': '旁邊的人吸進什麼', en: 'What people beside it breathe' },
-    { 'zh-TW': '這些成分對身體做什麼', en: 'What those compounds do' },
-    { 'zh-TW': '吸廢氣的人怎麼了', en: 'What happens to people who breathe it' },
-    { 'zh-TW': '誰離得最近', en: 'Who is closest to it' },
+    { 'zh-TW': '旁邊的人吸進什麼', en: 'What people beside the scooters breathe' },
+    { 'zh-TW': '那個味道，和跟著來的成分', en: 'The smell, and what comes with it' },
+    { 'zh-TW': '吸廢氣的人怎麼了', en: 'What happens to people who breathe exhaust' },
+    { 'zh-TW': '誰離得最近', en: 'Who is closest to the tailpipes' },
     // the same words as `breakable`: link 7 has one name everywhere
     { 'zh-TW': '這一環，你可以切斷', en: 'The link you can break' },
   ] as L10n[],
@@ -175,7 +184,7 @@ export const chain = {
     { 'zh-TW': '排氣管排出什麼', en: 'What comes out' },
     { 'zh-TW': '排在哪裡', en: 'Where it comes out' },
     { 'zh-TW': '旁邊的人吸進什麼', en: 'What people breathe' },
-    { 'zh-TW': '這些成分對身體做什麼', en: 'What it does' },
+    { 'zh-TW': '味道和成分', en: 'The smell' },
     { 'zh-TW': '吸廢氣的人怎麼了', en: 'People who breathe it' },
     { 'zh-TW': '誰離得最近', en: 'Who is closest' },
     { 'zh-TW': '這一環，你可以切斷', en: 'The link to break' },
@@ -196,7 +205,15 @@ export const chain = {
    */
   summary: [
     {
-      text: { 'zh-TW': '論排放量，機車排的 PM2.5（細懸浮微粒）很少，油氣和一氧化碳很多。', en: 'By emissions, scooters put out little PM2.5 (fine particles) and a lot of fuel vapour and carbon monoxide.' },
+      // SPEC-PAGES §V2: the two TEDS shares from the registry ({pm25}, {nmhc}); non-methane, because the
+      // 9.99% is a share of Taiwan's non-methane hydrocarbons. Carbon monoxide stays in link 1's charts.
+      text: /* @__PURE__ */ filled(
+        {
+          'zh-TW': '燃油機車直接排出的 PM2.5，只占全台灣的 {pm25}；非甲烷碳氫化合物（大多是油氣）約占一成（{nmhc}）。這些是排放量，不是你吸到的空氣。',
+          en: 'Gasoline scooters give off only {pm25} of the PM2.5 released directly in Taiwan, and about a tenth ({nmhc}) of its non-methane hydrocarbons (mostly fuel vapor). These are emissions, not the air you breathe.',
+        },
+        { pm25: mcPm25Share, nmhc: mcNmhcShare },
+      ),
       badges: ['official-tw'],
       chips: ['official'],
       pip: 'filled',
@@ -204,7 +221,7 @@ export const chain = {
     {
       // {cm} is the registry's marking-rule minimum (facts['marking-rules-turn-box'].data.turnBoxGap), never typed here
       text: /* @__PURE__ */ filled(
-        { 'zh-TW': '排氣管離地不到一公尺；待轉區和斑馬線之間，規定只要留 {cm} 公分以上。', en: 'The tailpipe is under a metre off the ground; the rules ask for at least {cm} cm between the turn box and the crossing.' },
+        { 'zh-TW': '排氣管離地不到一公尺；待轉區和斑馬線之間，規定只要留 {cm} 公分以上。', en: 'The tailpipe is under a meter off the ground; the rules ask for at least {cm} cm between the turn box and the crosswalk.' },
         { cm: turnBoxGapCm },
       ),
       badges: ['international', 'official-tw'],
@@ -217,21 +234,21 @@ export const chain = {
       // the scooters is this site's signed estimate (src/data/estimate.ts).
       text: {
         'zh-TW': '街上的人吸進什麼：運研所量過等候區（實測）；機車旁邊，本站推估。',
-        en: 'What people on the street breathe: the Institute of Transportation measured the waiting areas (measured); beside the scooters, this site gives an estimate.',
+        en: 'What people on the street breathe: the Institute of Transportation measured the air in the waiting areas; right beside the scooters, this site gives an estimate.',
       },
       badges: ['measured-tw', 'estimate'],
       chips: ['measured', 'estimate'],
       pip: 'outline',
     },
     {
-      // What the evidence supports (facts 'co-odourless', 'odour-thresholds'): carbon monoxide has no smell;
-      // benzene is smellable only at parts per million, so at roadside levels it is unlikely to be smelled.
+      // SPEC-PAGES §V2 (statements-smell smell-comes-with-benzene with its condition and 推估, and
+      // no-smell-not-clean in the same line)
       text: {
-        'zh-TW': '聞到味道，代表你站在廢氣裡；裡面的一氧化碳沒有味道，路邊那麼少的苯也不太聞得出來。',
-        en: 'If you can smell it, you are standing in exhaust; the carbon monoxide in it has no smell, and at roadside levels you are unlikely to smell the benzene.',
+        'zh-TW': '聞到的不是苯；只要那是身旁機車的廢氣，苯就跟著一起來（推估）。聞不到，也不代表空氣乾淨。',
+        en: 'What you smell is not benzene, but if it is the scooters’ exhaust, benzene comes with it (estimate). No smell does not mean clean air.',
       },
-      badges: ['international'],
-      chips: ['study'],
+      badges: ['estimate', 'international'],
+      chips: ['estimate', 'study'],
       pip: 'outline',
     },
     {
@@ -239,7 +256,7 @@ export const chain = {
       // hei-sr23-trap-associations); the precise wording is in the sheet. The second sentence is K5.
       text: {
         'zh-TW': '長年吸車子的廢氣，和氣喘、心臟病、肺癌有關。等一個紅燈就會生病嗎？沒有人證明過。',
-        en: 'Years of breathing traffic exhaust are linked to asthma, heart disease and lung cancer. Does one red light make you ill? Nobody has shown that.',
+        en: 'Years of breathing traffic exhaust are linked to asthma, heart disease and lung cancer. Does one red light make you sick? Nobody has shown that.',
       },
       badges: ['international'],
       chips: ['study'],
@@ -251,14 +268,14 @@ export const chain = {
       // Never "the most": the ranking is of means and is not significant. PM2.5 here is from all sources.
       text: {
         'zh-TW': '台北量過：騎機車和走路的人，吸到的 PM2.5 平均都比搭捷運的多；小孩呼吸又比大人快。',
-        en: 'Measured in Taipei: people on scooters and people on foot both breathed more PM2.5, on average, than people on the metro; and children breathe faster than adults.',
+        en: 'Measured in Taipei: people on scooters and people on foot both breathed more PM2.5, on average, than people on the MRT; and children breathe faster than adults.',
       },
       badges: ['measured-tw', 'international'],
       chips: ['measured', 'study'],
       pip: 'filled',
     },
     {
-      text: { 'zh-TW': '電動機車沒有排氣管。', en: 'An electric scooter has no tailpipe.' },
+      text: { 'zh-TW': '電動機車沒有排氣管：每換一輛，路口就少一根排氣管。', en: 'An electric scooter has no tailpipe: each one means one fewer tailpipe at the intersection.' },
       badges: [],
       chips: [],
       pip: 'go',
@@ -270,13 +287,13 @@ export const chain = {
   summaryExpand: { 'zh-TW': '看全部七件', en: 'Show all seven' } as L10n,
   summaryUnder: {
     // lines 1–6 carry their chips; line 7 is a fact of the machine
-    'zh-TW': '六件有出處或算法，一件是機器本身的事實。怎麼接起來，往下看。想直接問的，點這裡：',
-    en: 'Six have a source or a working; one is a fact of the machine. Scroll to see how they join. Or go straight to your question:',
+    'zh-TW': '六件有出處或算法，一件是車子本身的構造。怎麼接起來，往下看。想直接問的，點這裡：',
+    en: 'Six come with a source or our own calculation; one is simply how a scooter is built. Scroll to see how they connect, or go straight to your question:',
   } as L10n,
   /** Footer of the collapsed strip on question pages. */
-  summaryFooter: { 'zh-TW': '怎麼接起來，你自己判斷。', en: 'How they join is yours to judge.' } as L10n,
+  summaryFooter: { 'zh-TW': '怎麼接起來，你自己判斷。', en: 'How they connect is for you to judge.' } as L10n,
   summaryFooterLink: { 'zh-TW': '看我們怎麼接', en: 'See how we join them' } as L10n,
-  noBadge: { 'zh-TW': '機器本身的事實', en: 'A fact of the machine' } as L10n,
+  noBadge: { 'zh-TW': '車子本身的構造', en: 'How a scooter is built' } as L10n,
   /**
    * Countdown allocation (blueprint 3.0): [from, to] seconds shown on the rail
    * while each chapter scrolls past. Link 5 is paused; link 7 resets to 90.
@@ -296,10 +313,10 @@ export const chain = {
     connect: [0, 0],
   } as { prologue: [number, number]; links: [number, number][]; green: [number, number]; connect: [number, number] },
   /** Kicker text that prints the count in each chapter, so it reads without JavaScript. */
-  kickerRed: { 'zh-TW': '紅燈 · 剩 {n} 秒', en: 'Red light · {n} seconds left' } as L10n,
+  kickerRed: { 'zh-TW': '紅燈‧剩 {n} 秒', en: 'Red light · {n} seconds left' } as L10n,
   /** @deprecated The page has no countdown any more (ScreenRail shows no seconds). */
-  kickerPaused: { 'zh-TW': '紅燈 · 鏡頭拉遠', en: 'Red light · pulling back' } as L10n,
-  kickerReset: { 'zh-TW': '紅燈 · 倒數回到 {n}', en: 'Red light · back to {n}' } as L10n,
+  kickerPaused: { 'zh-TW': '紅燈‧鏡頭拉遠', en: 'Red light · pulling back' } as L10n,
+  kickerReset: { 'zh-TW': '紅燈‧倒數回到 {n}', en: 'Red light · back to {n}' } as L10n,
   kickerGreen: { 'zh-TW': '綠燈', en: 'Green light' } as L10n,
 } as const;
 
@@ -324,10 +341,11 @@ export type EvidenceKind = (typeof evidenceKinds)[number];
 
 /**
  * How a kind is drawn wherever the chain is a line (ChainLink rails, strip
- * markers): solid-filled · solid-outline · dashed · open (a break with hollow
- * ends) · none (never on the chain).
+ * markers): solid-filled · solid-outline · pale (a paler solid line: our own
+ * estimate, sums and inference; M97, never a dashed line) · open (a break with hollow ends) · none
+ * (never on the chain).
  */
-export type EvidenceLine = 'solid-filled' | 'solid-outline' | 'dashed' | 'open' | 'none';
+export type EvidenceLine = 'solid-filled' | 'solid-outline' | 'pale' | 'open' | 'none';
 
 // Keyed by string, not by Evidence: the registry may hold a kind this list does not know yet
 // (it falls back to an outline), and this list may name one the registry adds later.
@@ -337,8 +355,8 @@ const registryLine: Record<string, EvidenceLine> = {
   'modelled-tw': 'solid-outline',
   international: 'solid-outline',
   'market-tw': 'none',
-  derived: 'dashed',
-  estimate: 'dashed',
+  derived: 'pale',
+  estimate: 'pale',
 };
 
 type KindText = { label: L10n; help: L10n; line: EvidenceLine };
@@ -357,15 +375,15 @@ export const evidence = {
       label: { 'zh-TW': '我們的推論', en: 'Our inference' } as L10n,
       help: {
         'zh-TW': '我們自己接起來的一步：從有出處的事實推得，沒有人直接量過。全站最弱的一種。',
-        en: 'A step we take ourselves: reasoned from sourced facts, measured directly by nobody. The weakest kind on this site.',
+        en: 'A step we take ourselves, reasoned from sourced facts; no one has measured it directly. This is the weakest kind of evidence on this site.',
       } as L10n,
-      line: 'dashed' as EvidenceLine,
+      line: 'pale' as EvidenceLine,
     },
     // the site's own estimate: the registry's wording when it has the kind, this wording until then
     estimate: registryKinds.estimate ?? {
       label: { 'zh-TW': '推估', en: 'Estimate' } as L10n,
-      help: { 'zh-TW': '我們算出來的。一定附範圍和算法。', en: 'Worked out by us. It always comes with a range and the working.' } as L10n,
-      line: 'dashed' as EvidenceLine,
+      help: { 'zh-TW': '我們算出來的。一定附範圍和算法。', en: 'Worked out by us. It always comes with a range and an explanation of how we worked it out.' } as L10n,
+      line: 'pale' as EvidenceLine,
     },
     /** @deprecated The gap badge is gone (brief 4.1). Kept so pages not yet rebuilt still build. */
     gap: {
@@ -385,8 +403,9 @@ export const evidence = {
   /** Legend key for the line styles. */
   lines: {
     'solid-filled': { 'zh-TW': '實線、實心：台灣的量測與官方資料', en: 'Solid, filled: measured or official Taiwan data' },
-    'solid-outline': { 'zh-TW': '實線、空心：模式與國際證據', en: 'Solid, outlined: modelled or international' },
-    dashed: { 'zh-TW': '虛線：本站的推估、計算與推論', en: 'Dashed: our estimate, our arithmetic and our inference' },
+    'solid-outline': { 'zh-TW': '實線、空心：模式與國際證據', en: 'Solid, outlined: modeled or international' },
+    /** M97: a paler solid line, said in words (never a dashed line that stands for our estimate). */
+    pale: { 'zh-TW': '顏色較淡的實線：本站的推估、計算與推論', en: 'Paler solid line: our estimate, our calculations and our inference' },
     open: { 'zh-TW': '斷開、兩端空心：證據缺口', en: 'Broken, hollow ends: an evidence gap' },
     none: { 'zh-TW': '不畫在鏈上', en: 'Not drawn on the chain' },
   } as Record<EvidenceLine, L10n>,
@@ -412,7 +431,7 @@ export const evidenceBadge = (kind: Evidence, confidence?: 'verified' | 'seconda
 /**
  * Every number a reader sees carries exactly one of five chips. They differ by word and by
  * shape (src/components/ui/kinds.ts), never by colour alone:
- *   measured 實測 solid dot · estimate 推估 hatched dot, dashed edge · official 官方 solid square
+ *   measured 實測 solid dot · estimate 推估 pale dot, solid ochre edge · official 官方 solid square
  *   study 研究 open book · derived 本站計算 plus sign
  * The ids and the words are the registry's (`ReaderKind`, `readerKindLabels` in
  * src/data/types.ts). `market` (業者公布) is a sixth chip for a seller's own price, on money
@@ -440,7 +459,7 @@ export const chipWhere = {
   international: readerPlaceLabels.international,
   taiwanModel: readerPlaceLabels.twModel,
   /** Home screen 6: 研究（長期・所有車輛） */
-  longTermAllTraffic: { 'zh-TW': '長期・所有車輛', en: 'long-term, all traffic' },
+  longTermAllTraffic: { 'zh-TW': '長期‧所有車輛', en: 'long-term, all traffic' },
 } satisfies Record<string, L10n>;
 
 /**
@@ -493,14 +512,14 @@ export const redHoursSentence = (locale: Locale, lo: number, hi: number): string
 
 /** The tag on every drawn scene, as HTML at 14 px or more (brief 5.1), and its relatives. */
 export const illustration = {
-  /** Under every street picture. Pictures draw only the scooters' exhaust, so the tag also says the street's own air is not drawn. */
-  tag: { 'zh-TW': '示意圖｜廢氣大多看不見，街上本來的空氣沒有畫', en: 'Illustration: real exhaust is mostly invisible, and the street’s own air is not drawn' } as L10n,
+  /** Under every street picture. Pictures draw only the scooters' exhaust, so the tag also says the pollution already in the street is not drawn. */
+  tag: { 'zh-TW': '示意圖｜廢氣大多看不見，街上原本就有的污染沒有畫', en: 'Illustration: real exhaust is mostly invisible, and the pollution already in the street is not drawn' } as L10n,
   /** On the body picture. */
-  body: { 'zh-TW': '示意圖・不是醫學圖', en: 'Illustration, not a medical drawing' } as L10n,
+  body: { 'zh-TW': '示意圖‧不是醫學圖', en: 'Illustration, not a medical drawing' } as L10n,
   /** The sentence every scene's alt text ends with. Name the scenario before it. */
   altNote: {
-    'zh-TW': '這是示意圖：人站的地方畫了多少，照本站的推估；排氣管後面的深色只是讓你看清楚，不照比例。',
-    en: 'This is an illustration: how much is drawn where the people stand follows this site’s estimate; the dark patches at the tailpipes are drawn for the eye.',
+    'zh-TW': '這是示意圖：人站的地方廢氣畫得多濃，照本站的推估；排氣管後面的深色只是讓你看清楚，不照比例。',
+    en: 'This is an illustration: how thick the exhaust is drawn where the people stand follows this site’s estimate; the dark patches at the tailpipes are only there so you can see the exhaust, and are not to scale.',
   } as L10n,
 } as const;
 
@@ -518,15 +537,15 @@ export const kSentences = {
   /** /estimate/, /evidence/#link-3 */
   K2: { 'zh-TW': '苯和超細微粒，台灣還沒有人在紅燈路邊量過。', en: 'Benzene and ultrafine particles have not yet been measured at a Taiwanese red light.' },
   /** /estimate/ */
-  K3: { 'zh-TW': '這排機車又加了多少超細微粒，現有的資料還算不出來。', en: 'How many ultrafine particles the pack adds cannot be worked out from the data that exist.' },
-  /** Home screen 8, /questions/my-child/, /estimate/ */
+  K3: { 'zh-TW': '這排機車又加了多少超細微粒，現有的資料還算不出來。', en: 'How many ultrafine particles the waiting scooters add cannot be worked out from the data that exist.' },
+  /** Home screen 4 (who is lowest), /questions/my-child/, /estimate/ */
   K4: { 'zh-TW': '矮的地方，廢氣一樣多或更多；多多少，還算不出來。', en: 'Lower down, the exhaust is the same or more. How much more cannot yet be worked out.' },
-  /** Home screen 6, /questions/one-red-light/, /evidence/#link-5, sheets */
-  K5: { 'zh-TW': '等一個紅燈就會生病嗎？沒有人證明過。', en: 'Does one red light make you ill? Nobody has shown that.' },
+  /** Home screen 9 (years), /questions/one-red-light/, /evidence/#link-5, sheets */
+  K5: { 'zh-TW': '等一個紅燈就會生病嗎？沒有人證明過。', en: 'Does one red light make you sick? Nobody has shown that.' },
   /** The film's health beat (a quiet line, so it is shorter) */
-  K5film: { 'zh-TW': '等一個紅燈就生病？沒有人證明過', en: 'One red light making you ill? Nobody has shown that' },
+  K5film: { 'zh-TW': '等一個紅燈就生病？沒有人證明過', en: 'One red light making you sick? Nobody has shown that' },
   /** /estimate/#answers, the film transcript */
-  K6: { 'zh-TW': '綠燈起步那一陣有多大，還沒有人量過，所以本站不印倍數。', en: 'Nobody has measured how big the burst at green is, so this site prints no multiplier.' },
+  K6: { 'zh-TW': '綠燈起步時那一陣廢氣有多大，還沒有人量過，所以本站不給數字。', en: 'Nobody has measured how big the burst of exhaust is when the light turns green, so this site gives no figure for it.' },
 } satisfies Record<string, L10n>;
 
 // ---------------------------------------------------------------------------
@@ -550,46 +569,51 @@ export const how = {
   button: { 'zh-TW': '怎麼知道的？', en: 'How do we know?' } as L10n,
   close: { 'zh-TW': '關閉', en: 'Close' } as L10n,
   /** Block 1 of an estimate sheet whose first block says how the computer worked it out (the
-   *  simulation sheets, `computed`), in place of 量到的: nothing in that block was measured. */
+   *  simulation sheets, `computed`), in place of 怎麼推估的: nothing in that block was measured. */
   computedHead: { 'zh-TW': '電腦算的，不是量的', en: 'Worked out on a computer, not a measurement' } as L10n,
   /** The three block headings, by the kind of number the sheet stands behind. */
   heads: {
     estimate: [
-      { 'zh-TW': '量到的', en: 'What was measured' },
+      { 'zh-TW': '怎麼推估的', en: 'How we estimated it' },
       { 'zh-TW': '我們算的', en: 'What we worked out' },
-      { 'zh-TW': '要小心的地方', en: 'What to be careful about' },
+      { 'zh-TW': '要注意的地方', en: 'Keep in mind' },
     ],
     measured: [
       { 'zh-TW': '誰量的', en: 'Who measured it' },
       { 'zh-TW': '量到什麼', en: 'What they found' },
-      { 'zh-TW': '要小心的地方', en: 'What to be careful about' },
+      { 'zh-TW': '要注意的地方', en: 'Keep in mind' },
     ],
     official: [
       { 'zh-TW': '誰說的', en: 'Who says so' },
       { 'zh-TW': '說了什麼', en: 'What it says' },
-      { 'zh-TW': '要小心的地方', en: 'What to be careful about' },
+      { 'zh-TW': '要注意的地方', en: 'Keep in mind' },
     ],
     study: [
       { 'zh-TW': '誰研究的', en: 'Who studied it' },
       { 'zh-TW': '發現什麼', en: 'What they found' },
-      { 'zh-TW': '要小心的地方', en: 'What to be careful about' },
+      { 'zh-TW': '要注意的地方', en: 'Keep in mind' },
+    ],
+    survey: [
+      { 'zh-TW': '誰做的調查', en: 'Who ran the survey' },
+      { 'zh-TW': '問到什麼', en: 'What people answered' },
+      { 'zh-TW': '要注意的地方', en: 'Keep in mind' },
     ],
     derived: [
       { 'zh-TW': '用了哪些數字', en: 'The figures we used' },
-      { 'zh-TW': '怎麼算', en: 'The sum' },
-      { 'zh-TW': '要小心的地方', en: 'What to be careful about' },
+      { 'zh-TW': '怎麼算', en: 'How it adds up' },
+      { 'zh-TW': '要注意的地方', en: 'Keep in mind' },
     ],
     market: [
       { 'zh-TW': '誰公布的', en: 'Who published it' },
       { 'zh-TW': '公布什麼', en: 'What it says' },
-      { 'zh-TW': '要小心的地方', en: 'What to be careful about' },
+      { 'zh-TW': '要注意的地方', en: 'Keep in mind' },
     ],
   } as Record<ChipKind, [L10n, L10n, L10n]>,
   /** Buttons: at most two per sheet. */
-  fullMethod: { 'zh-TW': '完整算法', en: 'The full working' } as L10n,
-  toMeasure: { 'zh-TW': '把推估換成實測', en: 'Turn the estimate into a measurement' } as L10n,
+  fullMethod: { 'zh-TW': '完整算法', en: 'The full method' } as L10n,
+  toMeasure: { 'zh-TW': '爭取實際量測', en: 'Ask for real measurements' } as L10n,
   fullEvidence: { 'zh-TW': '看完整的證據', en: 'See the full evidence' } as L10n,
-  myTerms: { 'zh-TW': '用我的條件算', en: 'Work it out for me' } as L10n,
+  myTerms: { 'zh-TW': '用我的條件算', en: 'Calculate my cost' } as L10n,
 } as const;
 
 /** The reader's settings: 字大 in the header; text size, animation and theme in the menu. */
@@ -634,13 +658,13 @@ export const verdict = {
  * names the words it uses; <WordHelp> prints them as one short line under its title.
  */
 export const words = {
-  label: { 'zh-TW': '這頁的幾個字', en: 'A few words on this page' } as L10n,
+  label: { 'zh-TW': '這頁用到的詞', en: 'Words used on this page' } as L10n,
   pm25: { 'zh-TW': 'PM2.5：細懸浮微粒，很小的灰，小到可以吸進肺的深處', en: 'PM2.5: fine particles, dust small enough to reach deep into the lungs' } as L10n,
-  ufp: { 'zh-TW': '超細微粒：比 PM2.5 還小很多的微粒', en: 'Ultrafine particles: far smaller again than PM2.5' } as L10n,
+  ufp: { 'zh-TW': '超細微粒：比 PM2.5 還小很多的微粒', en: 'Ultrafine particles: much smaller still than PM2.5' } as L10n,
   ec: { 'zh-TW': '元素碳：黑色的碳粒，就是煙灰', en: 'Elemental carbon: black specks of carbon, that is, soot' } as L10n,
   benzene: { 'zh-TW': '苯（ㄅㄣˇ）：廢氣裡的一種氣體', en: 'Benzene: a gas in exhaust' } as L10n,
-  ppm: { 'zh-TW': 'ppm：一百萬份空氣裡有幾份', en: 'ppm: parts in a million parts of air' } as L10n,
-  ppb: { 'zh-TW': 'ppb：十億份空氣裡有幾份', en: 'ppb: parts in a billion parts of air' } as L10n,
+  ppm: { 'zh-TW': 'ppm：一百萬份空氣裡有幾份', en: 'ppm (parts per million): how many parts in every million parts of air' } as L10n,
+  ppb: { 'zh-TW': 'ppb：十億份空氣裡有幾份', en: 'ppb (parts per billion): how many parts in every billion parts of air' } as L10n,
   ug: { 'zh-TW': '微克：一百萬分之一公克', en: 'Microgram (µg): a millionth of a gram' } as L10n,
 } as const;
 export type WordId = Exclude<keyof typeof words, 'label'>;
@@ -650,15 +674,16 @@ export const tiles = {
   legend: { 'zh-TW': '圖例', en: 'Key' } as L10n,
   /** The one subsidy-status legend of brief 7.7, as short chips. */
   states: {
-    available: { 'zh-TW': '還有名額', en: 'Places left' },
+    available: { 'zh-TW': '還有名額', en: 'Spots left' },
     restricted: { 'zh-TW': '有條件', en: 'With conditions' },
-    unpublished: { 'zh-TW': '剩多少名額沒公布', en: 'Places left not published' },
+    unpublished: { 'zh-TW': '剩多少名額沒公布', en: 'Spots left not published' },
+    notchecked: { 'zh-TW': '剩多少名額沒查到', en: 'Spots left not checked' },
     exhausted: { 'zh-TW': '已用完', en: 'Used up' },
     ended: { 'zh-TW': '已截止', en: 'Closed' },
-    unknown: { 'zh-TW': '今年補助查不到，請打電話問', en: 'This year’s local money not found: please phone' },
-  } as Record<'available' | 'restricted' | 'unpublished' | 'exhausted' | 'ended' | 'unknown', L10n>,
+    unknown: { 'zh-TW': '今年補助查不到，請打電話問', en: 'No local subsidy found for this year: please call to ask' },
+  } as Record<'available' | 'restricted' | 'unpublished' | 'notchecked' | 'exhausted' | 'ended' | 'unknown', L10n>,
   /** A place whose official site could not be reached on the check date: the sums use central subsidies only. */
-  unknownDetail: { 'zh-TW': '{date} 查不到這個縣市今年自己的補助；下面的金額只算中央的補助。', en: 'On {date} we could not find this place’s own programme for this year; the sums use central subsidies only.' } as L10n,
+  unknownDetail: { 'zh-TW': '{date} 查不到這個縣市今年自己的補助；下面的金額只算中央的補助。', en: 'On {date} we could not find this place’s own program for this year; the sums use central subsidies only.' } as L10n,
   checked: { 'zh-TW': '{date}查', en: 'checked {date}' } as L10n,
   pick: { 'zh-TW': '點一個縣市，看金額和查證日期。', en: 'Choose a city or county for amounts and the date we checked.' } as L10n,
   official: { 'zh-TW': '官方頁面', en: 'Official page' } as L10n,
@@ -696,7 +721,7 @@ export function t(value: L10n, locale: Locale, vars?: Record<string, string | nu
 //   Ranges    two numbers joined by an en dash with no spaces: 4–14, 0.67–0.86 (`range()`).
 //             zh prose may write 「4 到 14」 instead; never a hyphen.
 //   Negatives a true minus sign (U+2212): −40%.
-//   Dates     for readers: zh 「2026 年 11 月 25 日」, en '25 November 2026' (`readerDate()`).
+//   Dates     for readers: zh 「2026 年 11 月 25 日」, en 'November 25, 2026' (`readerDate()`).
 //             ISO (2026-11-25) only in data and machine-readable attributes.
 //
 // HOW TO USE IT
@@ -757,12 +782,12 @@ export const range = (a: number | string, b: number | string, locale: Locale): s
   `${typeof a === 'number' ? num(a, locale) : a}–${typeof b === 'number' ? num(b, locale) : b}`;
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-/** An ISO date (2026-11-25) for readers: 「2026 年 11 月 25 日」 / '25 November 2026'. */
+/** An ISO date (2026-11-25) for readers: 「2026 年 11 月 25 日」 / 'November 25, 2026' (month first; 'November 2026' without a day). */
 export function readerDate(iso: string, locale: Locale): string {
   const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(iso);
   if (!m) return iso;
   const [y, mo, d] = [Number(m[1]), Number(m[2]), m[3] ? Number(m[3]) : 0];
-  if (locale === 'en') return d ? `${d} ${MONTHS[mo - 1]} ${y}` : `${MONTHS[mo - 1]} ${y}`;
+  if (locale === 'en') return d ? `${MONTHS[mo - 1]} ${d}, ${y}` : `${MONTHS[mo - 1]} ${y}`;
   return d ? `${y} 年 ${mo} 月 ${d} 日` : `${y} 年 ${mo} 月`;
 }
 

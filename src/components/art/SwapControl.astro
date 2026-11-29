@@ -2,7 +2,8 @@
 /**
  * SwapControl — the slider of G10: 10 輛裡，換幾輛電動機車？ Ten stops, with
  * a minus and a plus button beside it, each 48 px, so nothing depends on a
- * precise drag (brief 6.3). Put it in the same <Screen> as <SwapScene> (the
+ * precise drag (brief 6.3). Under each button its words: 少一輛電動 / 多一輛電動, so a reader
+ * who presses − knows a cloud comes back (x-child-6). Put it in the same <Screen> as <SwapScene> (the
  * `controls` slot); the picture follows it.
  *
  * It also fills the host's chip: any element in the same Screen marked
@@ -13,7 +14,7 @@
  *
  * Props
  *   locale  Locale
- *   value   where it rests: 0–10 (default 10; the same as SwapScene's `value`)
+ *   value   where it rests with scripting: 0–10 (default 10; the same as SwapScene's `start`)
  *   total   number of scooters (default 10: SwapScene draws ten)
  *   class
  *
@@ -40,9 +41,13 @@ const text = (n: number) => fill(art.swap.value, locale, { n, rest: total - n })
 <div class:list={['swapctl', cls]} data-swap-control data-total={total} data-value={value} data-js-only>
   <label class="swapctl__q" for={id}>{fill(art.swap.question, locale, { total })}</label>
   <div class="swapctl__row">
-    <button type="button" class="swapctl__btn" data-step="-1" aria-label={art.swap.fewer[locale]} aria-disabled={value <= 0 ? "true" : "false"}><span aria-hidden="true">−</span></button>
+    <button type="button" class="swapctl__btn" data-step="-1" aria-label={art.swap.fewer[locale]} aria-describedby={`${id}-fewer`} aria-disabled={value <= 0 ? "true" : "false"}><span aria-hidden="true">−</span></button>
     <input class="swapctl__range" id={id} type="range" min="0" max={total} step="1" value={value} style={`--fill:${(value / total) * 100}%`} aria-describedby={`${id}-out`} />
-    <button type="button" class="swapctl__btn" data-step="1" aria-label={art.swap.more[locale]} aria-disabled={value >= total ? "true" : "false"}><span aria-hidden="true">＋</span></button>
+    <button type="button" class="swapctl__btn" data-step="1" aria-label={art.swap.more[locale]} aria-describedby={`${id}-more`} aria-disabled={value >= total ? "true" : "false"}><span aria-hidden="true">＋</span></button>
+  </div>
+  <div class="swapctl__words" aria-hidden="true">
+    <span id={`${id}-fewer`}>{art.swap.fewer[locale]}</span>
+    <span id={`${id}-more`}>{art.swap.more[locale]}</span>
   </div>
   <p class="swapctl__out" id={`${id}-out`} aria-live="polite"><span data-swap-text data-template={art.swap.value[locale]}>{text(value)}</span></p>
 </div>

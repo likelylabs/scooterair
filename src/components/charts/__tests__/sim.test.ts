@@ -16,7 +16,7 @@ test('(b) like with like: three 15-minute rows, the WHO line inside the axis, no
     for (const r of m.rows) assert.ok(r.band.hi < m.who.value, `${r.id}: every drawn band stays below 87; the pushchair's high end is an arrow`);
     // no second-long value, no 1-hour value, no NIOSH, no 280 or 140
     assert.doesNotMatch(all(m), /\b(280|140|31|200|300|100 到)\b|NIOSH/);
-    assert.ok(m.rows[2].lowConfidence && /信心低|low confidence/.test(m.rows[2].sub), 'low confidence said in words');
+    assert.ok(m.rows[2].lowConfidence && /可信程度低|low confidence/.test(m.rows[2].sub), 'low confidence said in words');
     assert.match(m.rows[2].value, /中間的情形|middle case/);
     assert.match(m.rows[2].over ?? '', /15/);
     assert.match(m.caption[0], /推估|Estimate/);

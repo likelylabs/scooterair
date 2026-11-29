@@ -59,7 +59,7 @@ test('expiry: on 2026-12-31 the 2026 programmes count; on 2027-01-01 they have e
   assert.equal(excludedReason(next, 'moenv-carbon-tsmc'), 'unconfirmed', 'listed to 2027 but only confirmed to 2026');
   const ended = next.messages.find((m) => m.code === 'programmes-ended');
   assert.ok(ended && ended.severity === 'critical');
-  assert.match(ended.text.en, /no 2027 programme had been confirmed/);
+  assert.match(ended.text.en, /no 2027 program had been confirmed/);
   // Gasoline goods-tax cuts run to 2030 and still apply.
   assert.equal(line(next, 'gas-goods-tax-new-2000', 'gasoline'), 2000);
 });

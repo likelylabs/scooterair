@@ -80,7 +80,7 @@ const css = [
         <input type="radio" name={group} value={o.value} checked={o.value === value} data-pick-input={name} />
         <span class="seg__face">
           <span class="seg__label">{o.label}</span>
-          {o.sub && <span class="seg__sub">{o.sub}</span>}
+          {o.sub && <>{' '}<span class="seg__sub">{o.sub}</span></>}
         </span>
       </label>
     ))}

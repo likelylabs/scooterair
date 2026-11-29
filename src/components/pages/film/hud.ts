@@ -13,6 +13,9 @@ import type { FilmText, HudState } from './scene.ts';
 
 export type HudText = FilmText;
 
+/** The mark the corner clock shows while the count waits for the captions (the player's notes name it). */
+export const PAUSE_MARK = '❚❚';
+
 const two = (n: number): string => String(Math.max(0, Math.min(99, Math.round(n)))).padStart(2, '0');
 const ledD = (n: number): string => {
   const s = two(n);
@@ -30,7 +33,7 @@ export function hudHTML(text: HudText, st: HudState): string {
     '</div>' +
     `<div class="hud__clock" data-hud-clock data-lamp="${st.lamp}" ${vis(st.clock)}>` +
     `<svg viewBox="0 0 26 18" aria-hidden="true" focusable="false"><path class="hud__led" data-hud-led d="${ledD(st.led === null ? 0 : st.led)}"/></svg>` +
-    `<span class="hud__ff" data-hud-ff data-on="${ffState(st)}"><i class="hud__ff-a">${st.ff > 1 ? '▸▸▸' : '▸▸'}</i><i class="hud__ff-w">${esc(text.fast)}</i><i class="hud__ff-b">❚❚</i></span>` +
+    `<span class="hud__ff" data-hud-ff data-on="${ffState(st)}"><i class="hud__ff-a">${st.ff > 1 ? '▸▸▸' : '▸▸'}</i><i class="hud__ff-w">${esc(text.fast)}</i><i class="hud__ff-b">${PAUSE_MARK}</i></span>` +
     '</div>'
   );
 }

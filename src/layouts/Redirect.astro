@@ -17,15 +17,20 @@ import { absUrl } from '../lib/abs-url.ts';
  *   label    link text, shown to a reader whose browser does not follow the refresh
  *   hashMap  old fragment → new fragment, without '#': { ask: 'measure' }.
  *            A fragment not in the map is carried over unchanged
- *   share    optional share-card id: the page keeps its old og:image / og:title, so a link to the
- *            old address shared in LINE or Facebook still shows its picture (brief 7.5)
+ *   share    optional share-card id: the target's card (SPEC-MEDIA C5). A link to the old address shared
+ *            in LINE or Facebook previews as the page it lands on: the target's own og:title and
+ *            og:description (ogText(), or a question page's own title and description by key,
+ *            questionMeta() in components/pages/questions/q.ts, as questions/[slug].astro gives them to
+ *            Base: MERGE-RULINGS M63), og:url = the target without its #fragment,
+ *            og:image = this card (brief 7.5)
  *
  *   src/pages/[...lang]/unmeasured.astro →
  *     <Redirect locale={locale} to="/estimate/" label={t.moved} hashMap={{ ask: 'measure' }} />
  */
 import { asset, href, htmlLang, type Locale } from '@/i18n';
 import { site } from '@/i18n/ui';
-import { shareCard, shareCardContent, type ShareCardId } from '@/lib/share-cards';
+import { questionMeta, slugs, type Slug } from '@/components/pages/questions/q';
+import { ogText, shareCard, type ShareCardId } from '@/lib/share-cards';
 
 interface Props {
   locale: Locale;
@@ -36,9 +41,17 @@ interface Props {
 }
 const { locale, to, label, hashMap = {}, share } = Astro.props;
 const card = share ? shareCard(share, locale) : null;
-const cardText = share ? shareCardContent(share, locale) : null;
 const target = href(to, locale);
 const abs = absUrl(target, Astro.site);
+// the target as a link preview reads it: its address without the #fragment, its own title and description
+const targetPath = to.split('#')[0];
+const ogUrl = absUrl(href(targetPath, locale), Astro.site);
+const qSlug = targetPath.match(/^\/questions\/([^/]+)\/$/)?.[1] as Slug | undefined;
+const og =
+  qSlug && (slugs as readonly string[]).includes(qSlug)
+    ? questionMeta(qSlug, locale)
+    : ogText(targetPath, locale);
+if (share && !og) throw new Error(`Redirect: no og text for the target ${to}`);
 // Three lines, inline, before anything else can navigate: append location.hash (through the map).
 const carry = `(function(){var h=location.hash.slice(1),m=${JSON.stringify(hashMap).replace(/</g, '\\u003c')};if(h)location.replace(${JSON.stringify(target.split('#')[0])}+'#'+(Object.prototype.hasOwnProperty.call(m,h)?m[h]:h))})()`;
 ---
@@ -53,12 +66,13 @@ const carry = `(function(){var h=location.hash.slice(1),m=${JSON.stringify(hashM
     <link rel="canonical" href={abs} />
     <script is:inline set:html={carry} />
     <meta http-equiv="refresh" content={`0; url=${target}`} />
-    {card && cardText && (
+    {card && og && (
       <Fragment>
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content={site.name[locale]} />
-        <meta property="og:title" content={cardText.title.replaceAll('|', '')} />
-        <meta property="og:url" content={abs} />
+        <meta property="og:title" content={og.title} />
+        <meta property="og:description" content={og.description} />
+        <meta property="og:url" content={ogUrl} />
         <meta property="og:image" content={absUrl(asset(card.wide), Astro.site)} />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />

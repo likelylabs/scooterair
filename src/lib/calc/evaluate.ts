@@ -8,7 +8,7 @@ import { purchaseLedger, select as selectProgrammes } from './purchase.ts';
 import { checkAll } from './eligibility.ts';
 import { electricRunning, gasolineRunning } from './running.ts';
 import { electricTotals, gasolineTotals, parityFunction, SCAN_MAX_KM, SCAN_STEP } from './parity.ts';
-import { date, horizonText, join, list, lowerFirst, n, ntd, t } from './text.ts';
+import { date, horizonText, join, list, listAnd, lowerFirst, n, ntd, t } from './text.ts';
 import type { L10n } from './text.ts';
 import { CalcInputError } from './types.ts';
 import type { BestOptions, Comparison, Evaluation, Household, InputIssue, LedgerLine, Message, Option, Situation, SourceId } from './types.ts';
@@ -35,14 +35,14 @@ function checkNumber(out: InputIssue[], field: string, v: unknown, rule: { min?:
   if (!Number.isFinite(v)) return out.push(issue(field, 'not-finite', `${label[0]}必須是有限的數字`, `${label[1]} must be a finite number`));
   if (rule.integer && !Number.isInteger(v)) return out.push(issue(field, 'not-integer', `${label[0]}必須是整數`, `${label[1]} must be a whole number`));
   if (rule.minExclusive !== undefined && v <= rule.minExclusive) return out.push(issue(field, v < 0 ? 'negative' : 'not-positive', `${label[0]}要大於 ${rule.minExclusive}`, `${label[1]} must be more than ${rule.minExclusive}`));
-  if (rule.min !== undefined && v < rule.min) return out.push(issue(field, v < 0 ? 'negative' : 'out-of-range', `${label[0]}不能小於${rule.min}`, `${label[1]} must be at least ${rule.min}`));
-  if (rule.max !== undefined && v > rule.max) return out.push(issue(field, 'out-of-range', `${label[0]}不能大於${n(rule.max)}`, `${label[1]} must be at most ${n(rule.max)}`));
+  if (rule.min !== undefined && v < rule.min) return out.push(issue(field, v < 0 ? 'negative' : 'out-of-range', `${label[0]}不能小於 ${rule.min}`, `${label[1]} must be at least ${rule.min}`));
+  if (rule.max !== undefined && v > rule.max) return out.push(issue(field, 'out-of-range', `${label[0]}不能大於 ${n(rule.max)}`, `${label[1]} must be at most ${n(rule.max)}`));
   return 0;
 }
 
 function checkDate(out: InputIssue[], field: string, v: unknown, allowMonth = false) {
   if (v === undefined) return;
-  if (!isCalendarDate(v, allowMonth)) out.push(issue(field, 'bad-date', `${field}不是有效的日期（格式為YYYY-MM-DD）`, `${field} is not a valid calendar date (YYYY-MM-DD)`));
+  if (!isCalendarDate(v, allowMonth)) out.push(issue(field, 'bad-date', `${field}不是有效的日期（格式為 YYYY-MM-DD）`, `${field} is not a valid calendar date (YYYY-MM-DD)`));
 }
 
 /**
@@ -61,7 +61,7 @@ export function validateSituation(input: Partial<Situation>, data: EconDataset, 
     try {
       evaluationDate(input.date);
     } catch {
-      out.push(issue('date', 'bad-date', `日期「${String(input.date)}」無效（格式為YYYY-MM-DD）`, `Bad date "${String(input.date)}": not a valid calendar date (YYYY-MM-DD)`));
+      out.push(issue('date', 'bad-date', `日期「${String(input.date)}」無效（格式為 YYYY-MM-DD）`, `Bad date "${String(input.date)}": not a valid calendar date (YYYY-MM-DD)`));
     }
   }
   const h = input.household;
@@ -94,7 +94,7 @@ export function validateSituation(input: Partial<Situation>, data: EconDataset, 
   if (requireModels) {
     const ev = data.evModels.find((m) => m.id === input.electricModel);
     const plan = data.plans.find((p) => p.id === input.energyPlan);
-    if (!ev) out.push(issue('electricModel', 'unknown-id', `不認得的電動車款「${String(input.electricModel)}」`, `Unknown model or plan: electric model "${String(input.electricModel)}"`));
+    if (!ev) out.push(issue('electricModel', 'unknown-id', `不認得的電動機車車款「${String(input.electricModel)}」`, `Unknown model or plan: electric model "${String(input.electricModel)}"`));
     else if (ev.calculator !== true) out.push(issue('electricModel', 'unknown-id', `「${ev.id}」不在計算中：${ev.calculator.excluded['zh-TW']}`, `Model "${ev.id}" is not available in the calculator: ${ev.calculator.excluded.en}`));
     if (!plan) out.push(issue('energyPlan', 'unknown-id', `不認得的方案「${String(input.energyPlan)}」`, `Unknown model or plan: energy plan "${String(input.energyPlan)}"`));
     else if (plan.calculator !== true) out.push(issue('energyPlan', 'unknown-id', `方案「${plan.id}」不在計算中`, `Plan "${plan.id}" is not available in the calculator`));
@@ -129,7 +129,7 @@ function likeForLike(ev: EvModel, gas: GasModel): Comparison['likeForLike'] {
       verdict: 'different-class',
       note: t(
         `${ev.name['zh-TW']}：${ev.performance.text['zh-TW']}${saysZh ? '' : `它和 ${gas.displacementCc}cc 燃油機車不是同一級的車。`}如果電動機車比較便宜，有一部分是因為買的車比較小。`,
-        `${ev.name.en}: ${ev.performance.text.en}${saysEn ? '' : ` It is not a like-for-like comparison with a ${gas.displacementCc}cc petrol scooter.`} Part of any price advantage comes from buying a smaller vehicle.`,
+        `${ev.name.en}: ${ev.performance.text.en}${saysEn ? '' : ` It is not a like-for-like comparison with a ${gas.displacementCc}cc gasoline scooter.`} Part of any price advantage comes from buying a smaller vehicle.`,
       ),
     };
   }
@@ -137,8 +137,8 @@ function likeForLike(ev: EvModel, gas: GasModel): Comparison['likeForLike'] {
     return {
       verdict: 'same-class-performance-unverified',
       note: t(
-        `${ev.name['zh-TW']}和${gas.displacementCc}cc燃油機車同屬普通重型（白牌），但我們沒有可查證的性能數據可以確認兩者相當。`,
-        `${ev.name.en} and the ${gas.displacementCc}cc petrol scooter are both in the heavy (white-plate) class, but we have no verified performance figures to confirm they are equivalent.`,
+        `${ev.name['zh-TW']}和 ${gas.displacementCc}cc 燃油機車同屬普通重型（白牌），但我們沒有可查證的性能數據可以確認兩者相當。`,
+        `${ev.name.en} and the ${gas.displacementCc}cc gasoline scooter are both in the heavy (white-plate) class, but we have no verified performance figures to confirm they are equivalent.`,
       ),
     };
   }
@@ -256,17 +256,17 @@ export function breakEvenPhrase(b: Comparison['breakEven'], horizonMonths: numbe
         : t(`第${b.month}個月打平`, `break-even at month ${b.month}`);
     case 'gas-catches-up':
       return back
-        ? t(`燃油機車第${b.month}個月追上（之前曾短暫交錯）`, `petrol catches up at month ${b.month} (after the lines crossed back and forth)`)
-        : t(`燃油機車第${b.month}個月追上`, `petrol catches up at month ${b.month}`);
+        ? t(`燃油機車第${b.month}個月追上（之前曾短暫交錯）`, `the gasoline scooter catches up at month ${b.month} (after the lines crossed back and forth)`)
+        : t(`燃油機車第${b.month}個月追上`, `the gasoline scooter catches up at month ${b.month}`);
     case 'ev-ahead':
-      if (back) return t(`電動機車買時較便宜，${h['zh-TW']}後總花費仍較低（中間有幾個月較貴）`, `electric is cheaper to buy and still cheaper in total after ${h.en} (dearer for a few months in between)`);
+      if (back) return t(`電動機車車價較便宜，${h['zh-TW']}後總花費仍較低（中間有幾個月較貴）`, `the electric scooter costs less to buy and still less in total after ${h.en} (more for a few months in between)`);
       return b.runningCheaper === false
-        ? t(`電動機車買時較便宜；騎起來較貴，但${h['zh-TW']}內總花費仍較低`, `electric is cheaper to buy; it costs more to run but stays cheaper in total over ${h.en}`)
+        ? t(`電動機車車價較便宜；騎起來較貴，但${h['zh-TW']}內總花費仍較低`, `the electric scooter costs less to buy; it costs more to run but still less in total over ${h.en}`)
         : t('電動機車一開始就較便宜', 'electric is cheaper from the start');
     case 'no-break-even': {
       const gap = ntd(b.gapAtHorizon);
       return (b.crossings?.length ?? 0) > 0
-        ? t(`第${b.crossings![0]}個月曾一度打平，但${h['zh-TW']}後仍貴${gap['zh-TW']}`, `briefly even at month ${b.crossings![0]}, but ${gap.en} dearer after ${h.en}`)
+        ? t(`第${b.crossings![0]}個月曾一度打平，但${h['zh-TW']}後仍貴${gap['zh-TW']}`, `briefly even at month ${b.crossings![0]}, but ${gap.en} more after ${h.en}`)
         : t(`${h['zh-TW']}內不會打平`, `no break-even within ${h.en}`);
     }
   }
@@ -280,8 +280,8 @@ function buildMessages(c: Ctx): Message[] {
   const ended = cmp(today, data.meta.programmeYearEnd) > 0;
   const lines = [...evP.ledger.lines, ...gasP.ledger.lines];
   const excludedAll = [...evP.ledger.excluded, ...gasP.ledger.excluded];
-  const names = (ls: { label: L10n }[]) => list(uniqueText(ls.map((l) => l.label)));
-  const SIDE = { electric: t('電動機車', 'Electric'), gasoline: t('燃油機車', 'Petrol') } as const;
+  const names = (ls: { label: L10n }[]) => listAnd(uniqueText(ls.map((l) => l.label)));
+  const SIDE = { electric: t('電動機車', 'Electric'), gasoline: t('燃油機車', 'Gasoline scooter') } as const;
   const sided = (side: 'electric' | 'gasoline', text: L10n) => t(`${SIDE[side]['zh-TW']}：${text['zh-TW']}`, `${SIDE[side].en}: ${lowerFirst(text.en)}`);
   const isGogoro = ev.brand.en === 'Gogoro';
 
@@ -293,7 +293,7 @@ function buildMessages(c: Ctx): Message[] {
       text: join(
         t(
           `2026 年的電動機車補助已在 ${date(data.meta.programmeYearEnd)['zh-TW']}結束。資料最後查證日（${date(data.meta.checkedOn)['zh-TW']}）時，尚未有 2027 年方案獲得確認，所以計算不列入任何 2027 年補助。`,
-          `The 2026 electric scooter subsidies ended on ${date(data.meta.programmeYearEnd).en}. When the data was last checked (${date(data.meta.checkedOn).en}) no 2027 programme had been confirmed, so no 2027 subsidy is counted.`,
+          `The 2026 electric scooter subsidies ended on ${date(data.meta.programmeYearEnd).en}. When the data was last checked (${date(data.meta.checkedOn).en}) no 2027 program had been confirmed, so no 2027 subsidy is counted.`,
         ),
         data.meta.nextYear,
       ),
@@ -308,8 +308,8 @@ function buildMessages(c: Ctx): Message[] {
       code: 'stale-data',
       severity: 'warning',
       text: t(
-        `價格、優惠、名額與方案資料是在 ${date(data.meta.checkedOn)['zh-TW']}查證的，比這個日期早${n(age)}天，之後可能已有變動；請以官方最新公告為準。`,
-        `Prices, offers, quotas and programmes were checked on ${date(data.meta.checkedOn).en}, ${n(age)} days before this date, and may have changed since; check the latest official notices.`,
+        `價格、優惠、名額與方案資料是在 ${date(data.meta.checkedOn)['zh-TW']}查證的，比這個日期早 ${n(age)} 天，之後可能已有變動；請以官方最新公告為準。`,
+        `Prices, offers, quotas and programs were checked on ${date(data.meta.checkedOn).en}, ${n(age)} days before this date, and may have changed since; check the latest official notices.`,
       ),
     });
   }
@@ -321,7 +321,7 @@ function buildMessages(c: Ctx): Message[] {
       severity: 'warning',
       text: join(
         ended
-          ? t(`${jur.name['zh-TW']}的地方補助沒有查證到；2026 年方案結束後，計算不計任何補助。`, `${jur.name.en}'s local subsidy could not be verified; after the 2026 programmes ended no subsidy is counted.`)
+          ? t(`${jur.name['zh-TW']}的地方補助沒有查證到；2026 年方案結束後，計算不計任何補助。`, `${jur.name.en}'s local subsidy could not be verified; after the 2026 programs ended no subsidy is counted.`)
           : t(`${jur.name['zh-TW']}的地方補助沒有查證到，計算只計中央補助。`, `${jur.name.en}'s local subsidy could not be verified, so only central money is counted.`),
         jur.statusNote,
       ),
@@ -362,7 +362,7 @@ function buildMessages(c: Ctx): Message[] {
         const head =
           side === 'electric'
             ? t(`電動機車：期限是 ${on['zh-TW']}。`, `Electric: the deadline is ${on.en}.`)
-            : t(`燃油機車：下面這些優惠或減稅只到 ${on['zh-TW']}，之後燃油機車的價格可能不一樣。`, `Petrol: these offers or tax cuts end on ${on.en}; after that the petrol scooter's price may be different.`);
+            : t(`燃油機車：下面這些優惠或減稅只到 ${on['zh-TW']}，之後燃油機車的價格可能不一樣。`, `Gasoline scooter: these offers or tax cuts end on ${on.en}; after that the gasoline scooter’s price may be different.`);
         push({
           code: 'deadline',
           severity: d.daysLeft <= 45 ? 'warning' : 'info',
@@ -399,8 +399,8 @@ function buildMessages(c: Ctx): Message[] {
       code: 'moea-filing',
       severity: 'critical',
       text: t(
-        `經濟部補助入口網要求外籍人士在 2026 年 12 月 10 日前提出申請；這個日期已過，所以經濟部補助（約${ntd(amount)['zh-TW']}）不計入。`,
-        `The MOEA portal required foreign nationals to apply by 10 December 2026; that date has passed, so the MOEA subsidy (about ${ntd(amount).en}) is not counted.`,
+        `經濟部補助入口網要求外籍人士在 2026 年 12 月 10 日前提出申請；這個日期已過，所以經濟部補助（約 ${ntd(amount)['zh-TW']}）不計入。`,
+        `The MOEA portal required foreign nationals to apply by December 10, 2026; that date has passed, so the MOEA subsidy (about ${ntd(amount).en}) is not counted.`,
       ),
       about: moeaLate.map((x) => x.id),
       amount,
@@ -410,13 +410,13 @@ function buildMessages(c: Ctx): Message[] {
   if (moea.length && !ended) {
     const foreign = Boolean(s.household.foreignNational);
     const parts: L10n[] = [];
-    if (foreign) parts.push(t('你是外籍人士：經濟部補助入口網要求在 2026 年 12 月 10 日前提出申請，否則拿不到這筆錢。', 'As a foreign national you must apply to the MOEA portal by 10 December 2026, or you will not get this money.'));
-    else parts.push(t('經濟部補助的購車期限是 2026 年 12 月 31 日，通常由經銷商代為申請；入口網另要求外籍人士在 12 月 10 日前申請。', 'The MOEA purchase window runs to 31 December 2026 and the dealer usually files the claim; the portal asks foreign nationals to apply by 10 December.'));
+    if (foreign) parts.push(t('你是外籍人士：經濟部補助入口網要求在 2026 年 12 月 10 日前提出申請，否則拿不到這筆錢。', 'As a foreign national you must apply to the MOEA portal by December 10, 2026, or you will not get this money.'));
+    else parts.push(t('經濟部補助的購車期限是 2026 年 12 月 31 日，通常由經銷商代為申請；入口網另要求外籍人士在 12 月 10 日前申請。', 'The MOEA purchase window runs to December 31, 2026, and the dealer usually files the claim; the portal asks foreign nationals to apply by December 10.'));
     if (isGogoro)
       parts.push(
         afterForeign
-          ? t('Gogoro表示只代辦到 2026 年 12 月 10 日，這個日期已過：購車前請先問門市由誰、怎麼申請經濟部補助。', 'Gogoro said it would file applications only until 10 December 2026, which has passed: before buying, ask the store who will file the MOEA claim and how.')
-          : t('Gogoro表示只代辦到 2026 年 12 月 10 日，建議在那之前送件。', 'Gogoro says it files applications only until 10 December 2026, so file before then.'),
+          ? t('Gogoro 表示只代辦到 2026 年 12 月 10 日，這個日期已過：購車前請先問門市由誰、怎麼申請經濟部補助。', 'Gogoro said it would file applications only until December 10, 2026, which has passed: before buying, ask the store who will file the MOEA claim and how.')
+          : t('Gogoro 表示只代辦到 2026 年 12 月 10 日，建議在那之前送件。', 'Gogoro says it files applications only until December 10, 2026, so file before then.'),
       );
     push({
       code: 'moea-filing',
@@ -486,7 +486,7 @@ function buildMessages(c: Ctx): Message[] {
         code: 'unconfirmed',
         severity: 'info',
         text: t(
-          `你的機車在 ${date(reaches)['zh-TW']}出廠滿 ${slot.years} 年。${names(ls)['zh-TW']}（最多約${ntd(best.total)['zh-TW']}）在官方表上列到 ${date(slot.to)['zh-TW']}，但它所依據的補助辦法只確定到 2026 年底，所以現在不能算進來；等你的機車滿 ${slot.years} 年，請再到環境部的媒合平台查一次。`,
+          `你的機車在 ${date(reaches)['zh-TW']}出廠滿 ${slot.years} 年。${names(ls)['zh-TW']}（最多約 ${ntd(best.total)['zh-TW']}）在官方表上列到 ${date(slot.to)['zh-TW']}，但它所依據的補助辦法只確定到 2026 年底，所以現在不能算進來；等你的機車滿 ${slot.years} 年，請再到環境部的媒合平台查一次。`,
           `Your scooter turns ${slot.years} on ${date(reaches).en}. ${names(ls).en} (up to about ${ntd(best.total).en}) ${one ? 'is' : 'are'} listed on the official table to ${date(slot.to).en}, but the rule ${one ? 'it rests' : 'they rest'} on is confirmed only to the end of 2026, so ${one ? 'it cannot' : 'they cannot'} be counted now; once your scooter is ${slot.years}, check the MOENV matching platform again.`,
         ),
         about: best.chosen.map((c) => c.p.id),
@@ -527,7 +527,7 @@ function buildMessages(c: Ctx): Message[] {
         push({
           code: 'quota-low',
           severity: 'warning',
-          text: join(t(`${l.label['zh-TW']}名額所剩不多。`, `Few places left for ${l.label.en}.`), q.text, t('名額會隨申請減少，請先上官網確認。', 'Places fall as people apply; check the official site first.')),
+          text: join(t(`${l.label['zh-TW']}名額所剩不多。`, `Few spots left for ${l.label.en}.`), q.text, t('名額會隨申請減少，請先上官網確認。', 'Spots go down as people apply; check the official site first.')),
           about: [l.id],
           amount: l.amount,
           sources: q.sources,
@@ -542,11 +542,11 @@ function buildMessages(c: Ctx): Message[] {
           code: 'quota-low',
           severity: 'warning',
           text: join(
-            sided(side, t(`${l.label['zh-TW']}名額很少，剩餘名額沒有查證，可能已經用完。`, `${l.label.en} has very few places and the remaining number was not checked, so they may already be gone.`)),
+            sided(side, t(`${l.label['zh-TW']}名額很少，剩餘名額沒有查證，可能已經用完。`, `${l.label.en} has very few spots and the remaining number was not checked, so they may already be gone.`)),
             q.text,
             fallback
-              ? t(`若已用完，你會改領${fallback.label['zh-TW']}，少${ntd(atRisk)['zh-TW']}，實付約${ntd(without)['zh-TW']}。`, `If they are gone you would get ${fallback.label.en} instead, ${ntd(atRisk).en} less, and pay about ${ntd(without).en}.`)
-              : t(`若已用完，實付約${ntd(without)['zh-TW']}。`, `If they are gone you would pay about ${ntd(without).en}.`),
+              ? t(`若已用完，你會改領${fallback.label['zh-TW']}，少 ${ntd(atRisk)['zh-TW']}，扣完補助的車價約 ${ntd(without)['zh-TW']}。`, `If they are gone you would get ${fallback.label.en} instead, ${ntd(atRisk).en} less, and the price after subsidies would be about ${ntd(without).en}.`)
+              : t(`若已用完，扣完補助的車價約 ${ntd(without)['zh-TW']}。`, `If they are gone, the price after subsidies would be about ${ntd(without).en}.`),
           ),
           about: [l.id, ...(fallback ? [fallback.id] : [])],
           amount: atRisk,
@@ -560,7 +560,7 @@ function buildMessages(c: Ctx): Message[] {
     push({
       code: 'quota-unknown',
       severity: 'info',
-      text: t(`這些項目的剩餘名額或經費無法確認，依申請順序可能用完：${names(unknownQuota)['zh-TW']}。`, `Remaining places or funds could not be confirmed for: ${names(unknownQuota).en}. They are paid in order of application and may run out.`),
+      text: t(`這些項目的剩餘名額或經費無法確認，依申請順序可能用完：${names(unknownQuota)['zh-TW']}。`, `Remaining spots or funds could not be confirmed for: ${names(unknownQuota).en}. They are paid in order of application and may run out.`),
       about: unknownQuota.map((l) => l.id),
     });
   }
@@ -572,8 +572,8 @@ function buildMessages(c: Ctx): Message[] {
       code: 'up-to-amounts',
       severity: 'warning',
       text: t(
-        `${names(maxLines)['zh-TW']}是公告的「最高」金額，實際可能較少；實付價格可能介於${ntd(evP.ledger.net.value)['zh-TW']}到${ntd(evP.ledger.net.high)['zh-TW']}之間。`,
-        `${names(maxLines).en}: published as maximums ("up to"), so you may get less; the price you pay could be anywhere from ${ntd(evP.ledger.net.value).en} to ${ntd(evP.ledger.net.high).en}.`,
+        `${names(maxLines)['zh-TW']}是公告的「最高」金額，實際可能較少；扣完補助的車價可能介於 ${ntd(evP.ledger.net.value)['zh-TW']}到 ${ntd(evP.ledger.net.high)['zh-TW']}之間。`,
+        `${names(maxLines).en}: published as maximums (“up to”), so you may get less; the price after subsidies could be anywhere from ${ntd(evP.ledger.net.value).en} to ${ntd(evP.ledger.net.high).en}.`,
       ),
       about: maxLines.map((l) => l.id),
       amount: evP.ledger.net.high - evP.ledger.net.value,
@@ -588,13 +588,13 @@ function buildMessages(c: Ctx): Message[] {
       const g = data.groups[a.group];
       if (!g?.ambiguity) continue;
       if (g.secondaryStacking) secondaryStacked.push(g.label);
-      push({ code: 'ambiguity', severity: 'warning', text: sided(side, join(g.ambiguity, t(`這筆金額約${ntd(a.amount)['zh-TW']}。`, `That amount is about ${ntd(a.amount).en}.`))), amount: a.amount, sources: g.sources, about: [a.group, ...a.ids] });
+      push({ code: 'ambiguity', severity: 'warning', text: sided(side, join(g.ambiguity, t(`這筆金額約 ${ntd(a.amount)['zh-TW']}。`, `That amount is about ${ntd(a.amount).en}.`))), amount: a.amount, sources: g.sources, about: [a.group, ...a.ids] });
     }
     // Ambiguities resolved conservatively.
     for (const u of P.upside) {
       const g = data.groups[u.group];
       if (!g?.ambiguity) continue;
-      push({ code: 'ambiguity', severity: 'info', text: sided(side, join(g.ambiguity, t(`這筆金額約${ntd(u.amount)['zh-TW']}。`, `That amount is about ${ntd(u.amount).en}.`))), amount: u.amount, sources: g.sources, about: [u.group, ...u.ids] });
+      push({ code: 'ambiguity', severity: 'info', text: sided(side, join(g.ambiguity, t(`這筆金額約 ${ntd(u.amount)['zh-TW']}。`, `That amount is about ${ntd(u.amount).en}.`))), amount: u.amount, sources: g.sources, about: [u.group, ...u.ids] });
     }
     // Lines left out because a rule is unclear for this buyer.
     if (P.ambiguousUpside) {
@@ -607,7 +607,7 @@ function buildMessages(c: Ctx): Message[] {
         text: sided(
           side,
           t(
-            `${names(ls)['zh-TW']}未計入：${whys.map((w) => w['zh-TW']).join('；')}。若你其實符合資格，可再多領約${ntd(a.amount)['zh-TW']}。`,
+            `${names(ls)['zh-TW']}未計入：${whys.map((w) => w['zh-TW']).join('；')}。若你其實符合資格，可再多領約 ${ntd(a.amount)['zh-TW']}。`,
             `${names(ls).en} not counted: ${whys.map((w) => w.en).join('; ')}. If you do qualify you would get about ${ntd(a.amount).en} more.`,
           ),
         ),
@@ -625,8 +625,8 @@ function buildMessages(c: Ctx): Message[] {
         text: sided(
           side,
           t(
-            `${pu.label['zh-TW']}（${ntd(pu.amount)['zh-TW']}）沒有寫明是否須汰舊，沒有機車可報廢時計算不計入；若車行不要求汰舊，實付約${ntd(now - pu.amount)['zh-TW']}，不是${ntd(now)['zh-TW']}。請先問車行。`,
-            `${pu.label.en} (${ntd(pu.amount).en}) does not say whether it needs scrapping, so with nothing to scrap it is not counted; if the dealer grants it without scrapping you would pay about ${ntd(now - pu.amount).en}, not ${ntd(now).en}. Ask the dealer.`,
+            `${pu.label['zh-TW']}（${ntd(pu.amount)['zh-TW']}）沒有寫明是否須汰舊，沒有機車可報廢時計算不計入；若車行不要求汰舊，扣完補助的車價約 ${ntd(now - pu.amount)['zh-TW']}，不是 ${ntd(now)['zh-TW']}。請先問車行。`,
+            `${pu.label.en} (${ntd(pu.amount).en}) does not say whether it needs scrapping, so with nothing to scrap it is not counted; if the dealer grants it without scrapping, the price after subsidies would be about ${ntd(now - pu.amount).en}, not ${ntd(now).en}. Ask the dealer.`,
           ),
         ),
         amount: pu.amount,
@@ -641,7 +641,7 @@ function buildMessages(c: Ctx): Message[] {
       code: 'ambiguity',
       severity: 'info',
       text: t(
-        `無法確認${ev.name['zh-TW']}是普通輕型第1級還是第2級，經濟部補助先以5,100元計；若是第1級，補助為7,000元，可多1,900元。`,
+        `無法確認${ev.name['zh-TW']}是普通輕型第 1 級還是第 2 級，經濟部補助先以 5,100 元計；若是第 1 級，補助為 7,000 元，可多 1,900 元。`,
         `We could not confirm whether ${ev.name.en} is light class (green plate, 普通輕型) level 1 or 2, so the MOEA subsidy is counted at NT$5,100; if it is level 1 it is NT$7,000, NT$1,900 more.`,
       ),
       amount: 1900,
@@ -655,8 +655,8 @@ function buildMessages(c: Ctx): Message[] {
       code: 'ambiguity',
       severity: 'warning',
       text: t(
-        `無法確認${ev.name['zh-TW']}在經濟部認可車款清單上，所以經濟部與縣市補助都不計入：${names(unlisted)['zh-TW']}。若車行能證明是認可車款，實付價格會再低一些；請先要求書面確認。`,
-        `We could not confirm that ${ev.name.en} is on the MOEA approved list, so MOEA and local subsidies are not counted: ${names(unlisted).en}. If the dealer can show it is listed, the price would be lower; ask for written confirmation first.`,
+        `無法確認${ev.name['zh-TW']}在經濟部認可車款清單上，所以經濟部與縣市補助都不計入：${names(unlisted)['zh-TW']}。若車行能證明是認可車款，扣完補助的車價會再低一些；請先要求書面確認。`,
+        `We could not confirm that ${ev.name.en} is on the MOEA approved list, so MOEA and local subsidies are not counted: ${names(unlisted).en}. If the dealer can show it is listed, the price after subsidies would be lower; ask for written confirmation first.`,
       ),
       about: unlisted.map((x) => x.id),
       sources: ['meid-approved-models-csv'],
@@ -667,7 +667,7 @@ function buildMessages(c: Ctx): Message[] {
     push({
       code: 'ambiguity',
       severity: 'info',
-      text: t('經濟部國產電池芯加碼3,000元確實存在，但查不到任何車款被列為符合（Gogoro自己的補助計算也沒有這一項），計算不計入；除非車行書面確認，不要指望這筆錢。', 'The MOEA NT$3,000 Taiwan-made cell bonus exists, but no model could be shown to qualify (Gogoro\'s own calculator does not include it), so it is not counted; do not rely on it unless the dealer confirms in writing.'),
+      text: t('經濟部國產電池芯加碼 3,000 元確實存在，但查不到任何車款被列為符合（Gogoro 自己的補助計算也沒有這一項），計算不計入；除非車行書面確認，不要指望這筆錢。', 'The MOEA NT$3,000 Taiwan-made cell top-up exists, but no model could be shown to qualify (Gogoro’s own calculator does not include it), so it is not counted; do not rely on it unless the dealer confirms in writing.'),
       amount: 3000,
       about: ['moea-domestic-cells'],
       sources: ['meid-lev-subsidy-portal'],
@@ -679,7 +679,7 @@ function buildMessages(c: Ctx): Message[] {
   if (plan.usage.kind === 'time-window') {
     assumptions.push(
       t(
-        `${plan.name['zh-TW']}的中間值假設${Math.round(s.offWindowShare * 100)}%的換電在免費時段外（沒有資料顯示一般騎士的比例）；低值假設全部在免費時段內，高值假設全部在時段外`,
+        `${plan.name['zh-TW']}的中間值假設 ${Math.round(s.offWindowShare * 100)}% 的換電在免費時段外（沒有資料顯示一般騎士的比例）；低值假設全部在免費時段內，高值假設全部在時段外`,
         `The middle estimate for ${plan.name.en} assumes ${Math.round(s.offWindowShare * 100)}% of swaps are outside the free windows (no data shows what is typical); the low estimate assumes all are inside, the high estimate that all are outside`,
       ),
     );
@@ -697,7 +697,7 @@ function buildMessages(c: Ctx): Message[] {
   if (gasP.ledger.listPrice.confidence === 'secondary') secondary.push(t(`${gas.name['zh-TW']}售價或牌險扣除`, `${gas.name.en} price or plate-insurance adjustment`));
   if (plan.setupFee?.confidence === 'secondary') secondary.push(t(`${plan.name['zh-TW']}設定費`, `${plan.name.en} setup fee`));
   if (plan.confidence === 'secondary') secondary.push(plan.name);
-  secondary.push(t('保養費的推算', 'maintenance estimates'), t('實際油耗下限（每公升45公里）', 'real-world fuel economy (45 km/L)'), t('強制險金額（兩邊相同）', 'compulsory insurance (same on both sides)'));
+  secondary.push(t('保養費的推算', 'maintenance estimates'), t('實際油耗下限（每公升 45 公里）', 'real-world fuel economy (45 km/L)'), t('強制險金額（兩邊相同）', 'compulsory insurance (same on both sides)'));
   secondary.push(...secondaryStacked);
   for (const l of lines) if (l.confidence === 'secondary') secondary.push(l.label);
   push({
@@ -722,8 +722,8 @@ function buildMessages(c: Ctx): Message[] {
     text: join(
       smoothingOver ? (data.fuel.smoothing.mechanismAfterEnd ?? data.fuel.smoothing.mechanism) : data.fuel.smoothing.mechanism,
       t(
-        `以每月${n(s.monthlyKm)}公里計，這輛燃油機車每月油錢約${ntd(fuelNow)['zh-TW']}；如果這項壓低油價的措施結束（每公升多${data.fuel.smoothing.typical}元），每個月要多花約${ntd(fuelDelta)['zh-TW']}，結果會是：${be(comparison.withoutSmoothing.breakEven)['zh-TW']}（${smoothingOver ? '以查證時的油價計' : '現在'}：${be(comparison.breakEven)['zh-TW']}）。`,
-        `At ${n(s.monthlyKm)} km a month this petrol scooter uses about ${ntd(fuelNow).en} of fuel. If this help with the pump price ended (NT$${data.fuel.smoothing.typical} more a litre), it would cost about ${ntd(fuelDelta).en} more a month, and the result would be: ${be(comparison.withoutSmoothing.breakEven).en} (${smoothingOver ? 'at the price we checked' : 'now'}: ${be(comparison.breakEven).en}).`,
+        `以每月 ${n(s.monthlyKm)} 公里計，這輛燃油機車每月油錢約 ${ntd(fuelNow)['zh-TW']}；如果這項壓低油價的措施結束（每公升多 ${data.fuel.smoothing.typical} 元），每個月要多花約 ${ntd(fuelDelta)['zh-TW']}，結果會是：${be(comparison.withoutSmoothing.breakEven)['zh-TW']}（${smoothingOver ? '以查證時的油價計' : '現在'}：${be(comparison.breakEven)['zh-TW']}）。`,
+        `At ${n(s.monthlyKm)} km a month this gasoline scooter uses about ${ntd(fuelNow).en} of fuel. If this help with the pump price ended (NT$${data.fuel.smoothing.typical} more a liter), it would cost about ${ntd(fuelDelta).en} more a month, and the result would be: ${be(comparison.withoutSmoothing.breakEven).en} (${smoothingOver ? 'at the price we checked' : 'now'}: ${be(comparison.breakEven).en}).`,
       ),
     ),
     amount: Math.round(fuelDelta),
@@ -738,7 +738,7 @@ function buildMessages(c: Ctx): Message[] {
     const months = Math.max(0, Math.round(daysBetween(from, horizonEnd) / 30.44));
     const cc = ev.plateClass === 'heavy' ? 125 : 50;
     const rate = data.fees.roadFeeGasoline.find((b) => b.upToCc === cc)?.perYear.value ?? (cc === 125 ? 450 : 300);
-    const band = cc === 125 ? t('125cc', '125cc') : t('50cc以下', '50cc-or-less');
+    const band = cc === 125 ? t('125cc', '125cc') : t('50cc 以下', '50cc-or-less');
     const extra = Math.round((rate / 12) * months);
     push({
       code: 'ev-road-fee',
@@ -746,8 +746,8 @@ function buildMessages(c: Ctx): Message[] {
       text: join(
         data.fees.roadFeeElectric.futureNote,
         t(
-          `如果以後照${band['zh-TW']}燃油機車每年${n(rate)}元收，在這裡算的${horizonText(s.horizonMonths)['zh-TW']}裡，電動機車大約要多付${ntd(extra)['zh-TW']}（沒有算進去）。`,
-          `If it were charged at the ${band.en} petrol rate of NT$${n(rate)} a year, electric would pay about ${ntd(extra).en} more within the ${horizonText(s.horizonMonths).en} counted here (not included).`,
+          `如果以後照 ${band['zh-TW']}燃油機車每年 ${n(rate)} 元收，在這裡算的${horizonText(s.horizonMonths)['zh-TW']}裡，電動機車大約要多付 ${ntd(extra)['zh-TW']}（沒有算進去）。`,
+          `If it were charged at the ${band.en} gasoline-scooter rate of NT$${n(rate)} a year, electric would pay about ${ntd(extra).en} more within the ${horizonText(s.horizonMonths).en} counted here (not included).`,
         ),
       ),
       amount: extra,
@@ -762,8 +762,8 @@ function buildMessages(c: Ctx): Message[] {
       code: 'dealer-promo-expired',
       severity: 'warning',
       text: t(
-        `車廠優惠已結束：${names(promoGone)['zh-TW']}。之後的優惠在資料查證時尚未公布，計算以建議售價計算，門市實際價格可能較低。`,
-        `Manufacturer offers have ended: ${names(promoGone).en}. Later offers had not been published when the data was checked, so the list price is used; the shop price may be lower.`,
+        `車廠優惠已結束：${names(promoGone)['zh-TW']}。之後的優惠在資料查證時尚未公布，這裡用原價計算，門市實際價格可能較低。`,
+        `Manufacturer offers have ended: ${names(promoGone).en}. Later offers had not been published when the data was checked, so the list price is used; the dealer’s price may be lower.`,
       ),
       about: promoGone.map((x) => x.id),
     });
@@ -774,7 +774,7 @@ function buildMessages(c: Ctx): Message[] {
       code: 'dealer-promo-expired',
       severity: 'warning',
       text: t(
-        `資費優惠已結束，不再計入：${creditsGone.map((x) => `${x.name['zh-TW']}（共${ntd(x.total)['zh-TW']}，${date(x.validTo)['zh-TW']}截止）`).join('、')}。`,
+        `資費優惠已結束，不再計入：${creditsGone.map((x) => `${x.name['zh-TW']}（共 ${ntd(x.total)['zh-TW']}，${date(x.validTo)['zh-TW']}截止）`).join('、')}。`,
         `Plan credits have ended and are no longer counted: ${creditsGone.map((x) => `${x.name.en} (${ntd(x.total).en} in all, ended ${date(x.validTo).en})`).join(', ')}.`,
       ),
       about: creditsGone.map((x) => x.id),
@@ -791,7 +791,7 @@ function buildMessages(c: Ctx): Message[] {
         code: 'plan-lock-in',
         severity: 'warning',
         text: t(
-          `以每月${n(s.monthlyKm)}公里大約用${n(units)}安時，接近或超過${plan.name['zh-TW']}的${n(plan.usage.fairUseUnits)}安時商業使用門檻，可能被要求改用其他方案。`,
+          `以每月 ${n(s.monthlyKm)} 公里大約用 ${n(units)} 安時，接近或超過${plan.name['zh-TW']}的 ${n(plan.usage.fairUseUnits)} 安時商業使用門檻，可能被要求改用其他方案。`,
           `At ${n(s.monthlyKm)} km a month you would use about ${n(units)} Ah, close to or above the ${n(plan.usage.fairUseUnits)} Ah commercial-use threshold of ${plan.name.en}; you may be moved to another plan.`,
         ),
         sources: plan.sources,
@@ -817,8 +817,8 @@ function buildMessages(c: Ctx): Message[] {
       code: 'payout-timing',
       severity: 'info',
       text: t(
-        `其中${ntd(evP.ledger.paidLater)['zh-TW']}是購車後提出申請、核准後才匯入帳戶的補助，購車當下可能要先付較高金額；經銷商代辦的方式各家不同。`,
-        `${ntd(evP.ledger.paidLater).en} of the subsidies are claimed after purchase and paid into your account once approved, so you may need to pay more at the shop first; dealer arrangements vary.`,
+        `其中 ${ntd(evP.ledger.paidLater)['zh-TW']}是購車後提出申請、核准後才匯入帳戶的補助，購車當下可能要先付較高金額；經銷商代辦的方式各家不同。`,
+        `${ntd(evP.ledger.paidLater).en} of the subsidies are claimed after purchase and paid into your account once approved, so you may need to pay more at the dealer first; dealer arrangements vary.`,
       ),
       amount: evP.ledger.paidLater,
     });
@@ -832,8 +832,8 @@ function buildMessages(c: Ctx): Message[] {
         code: 'range',
         severity: 'warning',
         text: t(
-          `每月${n(s.monthlyKm)}公里，平均一天約${n(perDay)}公里，比這輛車充飽一次能騎的${n(ev.range.km)}公里還多：一天要充不只一次，或是要換一輛跑得更遠的車。${ev.range.text['zh-TW']}`,
-          `${n(s.monthlyKm)} km a month is about ${n(perDay)} km a day on average, more than the ${n(ev.range.km)} km this scooter goes on one charge: you would need to charge more than once a day, or choose a scooter that goes further. ${ev.range.text.en}`,
+          `每月 ${n(s.monthlyKm)} 公里，平均一天約 ${n(perDay)} 公里，比這輛車充飽一次能騎的 ${n(ev.range.km)} 公里還多：一天要充不只一次，或是要換一輛跑得更遠的車。${ev.range.text['zh-TW']}`,
+          `${n(s.monthlyKm)} km a month is about ${n(perDay)} km a day on average, more than the ${n(ev.range.km)} km this scooter goes on one charge: you would need to charge more than once a day, or choose a scooter that goes farther. ${ev.range.text.en}`,
         ),
         about: ['monthlyKm', ev.id],
         sources: ev.range.sources,
@@ -1051,10 +1051,10 @@ function rankResults(base: Omit<Situation, 'electricModel' | 'energyPlan'>, done
       severity: 'warning',
       text: closestSame
         ? t(
-            `沒有任何選項經查證是125cc燃油機車的同級替代品。同屬白牌、最接近打平的是${closestSame.modelName['zh-TW']}，但它的性能是否相當沒有查證到。`,
-            `No option is verified as a like-for-like substitute for a 125cc petrol scooter. The closest white-plate option is ${closestSame.modelName.en}, but whether its performance is equivalent is not verified.`,
+            `沒有任何選項經查證是 125cc 燃油機車的同級替代品。同屬白牌、最接近打平的是${closestSame.modelName['zh-TW']}，但它的性能是否相當沒有查證到。`,
+            `No option is verified as a like-for-like substitute for a 125cc gasoline scooter. The closest white-plate option is ${closestSame.modelName.en}, but whether its performance is equivalent is not verified.`,
           )
-        : t('沒有任何選項經查證是125cc燃油機車的同級替代品，也沒有同屬白牌的選項。', 'No option is verified as a like-for-like substitute for a 125cc petrol scooter, and none is in the same white-plate class.'),
+        : t('沒有任何選項經查證是 125cc 燃油機車的同級替代品，也沒有同屬白牌的選項。', 'No option is verified as a like-for-like substitute for a 125cc gasoline scooter, and none is in the same white-plate class.'),
       ...(closestSame ? { about: [closestSame.electricModel] } : {}),
     });
   }

@@ -70,7 +70,8 @@ const LBL_BASE = VB.y + VB.h - 4;
 const scene =
   a.defs + street + a.wash + others.map((q) => placed(q, 'gas')).join('') + a.cores + a.marks +
   placed(ahead, 'gas', { cls: 'a-figure' }) + placed(me, 'gas', { face: true, cls: 'a-figure' }) +
-  (legend ? leader(LBL.x + 34, LBL.y, -36, -22, unitsPerPx(VB.w)) : '');
+  // the line ends inside the haze just behind his own tailpipe, not at its lower edge (x-layout-4)
+  (legend ? leader(LBL.x + 34, LBL.y, -40, -52, unitsPerPx(VB.w)) : '');
 const alt = sceneAlt(locale, art.riderScene.alt[locale], { scenario: 'dozen', count: est.scn.dozen.count });
 ---
 

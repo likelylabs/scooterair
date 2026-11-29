@@ -549,7 +549,7 @@ Notes for the builders of these pages:
 
 **Purpose.** Get each reader as close to price parity as their own situation allows, tell them the truth about monthly costs, and make "not this year" a respectable answer with things to do.
 
-**Page head.** 標題 「換電動，|把帳攤開」 / "Going electric: |the full bill". 導言 「換電動不一定比較省。我們把帳攤開，划不划算你自己看。」 / "Going electric is not automatically cheaper. Here is the full bill; you decide."
+**Page head.** 標題 「換電動，|把帳攤開」 / "Going electric: |all the numbers". 導言 「換電動省不省，要看你住哪裡、騎多遠、能不能在家充電、有沒有滿 10 年的機車可以報廢。選好了，算給你看。」 / "Whether going electric saves you money depends on where you live, how far you ride, whether you can charge at home, and whether you have a scooter 10 or more years old to scrap. Pick yours and we will work it out."
 
 **Sections.**
 

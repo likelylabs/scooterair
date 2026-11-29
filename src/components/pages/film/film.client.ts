@@ -15,19 +15,9 @@
 import { createFilm, SVG_LAYERS, type Film, type FilmNode } from './scene.ts';
 import { hudApply, hudHTML, type HudMemo, type HudText } from './hud.ts';
 import { DURATION, POSTER_T, clock } from './timeline.ts';
-import { glueZh } from '../../../lib/glue.mjs';
-
-// A caption line never leaves a lone character or mark on its own line, and a number keeps its
-// unit (「24–36 小時」): the same word glue as the site's headlines (src/lib/glue.mjs).
-const escCap = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-function captionHtml(text: string): string {
-  const held: string[] = [];
-  const kept = escCap(text).replace(/\d[\d,.]*(?:[–-]\d[\d,.]*)?\s?[㐀-鿿]{1,2}[，。、？！；：]*/g, (m) => {
-    held.push(m);
-    return `\u0001${held.length - 1}\u0001`;
-  });
-  return glueZh(kept).replace(/\u0001(\d+)\u0001/g, (_m, i) => `<span class="nobr">${held[+i]}</span>`);
-}
+// A caption breaks between phrases (zh) or sentences (en) only, and a number keeps its unit
+// (「24–36 小時」): one renderer for the player, the stills, the transcript and the MP4.
+import { captionHtml } from './caption-html.ts';
 
 interface CaptionData {
   id: string;
@@ -35,6 +25,8 @@ interface CaptionData {
   dur: number;
   main: string;
   note?: string;
+  foot?: string;
+  lead?: string;
   chip?: { kind: string; label: string; glyph: string };
 }
 interface MoneyData {
@@ -65,8 +57,6 @@ function start(root: HTMLElement): void {
   const svgs = Array.from(root.querySelectorAll<SVGSVGElement>('[data-pic] > [data-layer]'));
   const over = $('[data-over]');
   const hudEl = $('[data-hud]');
-  const capMain = $('[data-cap]');
-  const capNote = $('[data-note]');
   const capBox = $('[data-capbox]');
   const poster = $('[data-poster]');
   const big = $<HTMLButtonElement>('[data-film-big]');
@@ -92,6 +82,61 @@ function start(root: HTMLElement): void {
     return c;
   };
 
+  /** Write a cue's lines into a caption box (the live one, or the probe that sizes the band). */
+  function fillCap(box: HTMLElement, cue: CaptionData): void {
+    const part = (sel: string) => box.querySelector<HTMLElement>(sel)!;
+    part('[data-lead]').innerHTML = captionHtml(cue.lead ?? '', locale);
+    part('[data-cap]').innerHTML = captionHtml(cue.main, locale);
+    const note = part('[data-note]');
+    note.innerHTML = captionHtml(cue.note ?? '', locale);
+    part('[data-foot]').innerHTML = captionHtml(cue.foot ?? '', locale);
+    if (cue.note && cue.chip) {
+      // in the MP4 the chip prints as plain words in parentheses: 「（本站計算）」 / "(our calculation)"
+      const chip = EXPORT ? (locale === 'en' ? `(${cue.chip.label.charAt(0).toLowerCase()}${cue.chip.label.slice(1)})` : `（${cue.chip.label}）`) : `${cue.chip.glyph}${cue.chip.label}`;
+      note.insertAdjacentHTML('beforeend', `${EXPORT && locale !== 'en' ? '' : ' '}<span class="cap__chip">${chip}</span>`);
+    }
+  }
+
+  /**
+   * The caption band is as tall as the tallest caption of the film at this width (never shorter than
+   * its CSS height), measured once per width and text size, so a long cue (a foot line, a lead line)
+   * is never cut and the picture never jumps from cue to cue.
+   */
+  const band = capBox.parentElement as HTMLElement;
+  let bandFor = '';
+  function fitBand(): void {
+    const key = `${Math.round(band.clientWidth)}|${getComputedStyle(html).fontSize}|${html.dataset.text ?? ''}`;
+    if (key === bandFor) return;
+    bandFor = key;
+    // the street tag sits at the top of the stage; the HUD goes under it (Film.astro, --tag-h)
+    const tag = root.querySelector<HTMLElement>('.film__pic .film__tag--street');
+    if (tag) {
+      tag.style.setProperty('display', 'block', 'important');
+      root.style.setProperty('--tag-h', `${Math.ceil(tag.getBoundingClientRect().height)}px`);
+      tag.style.removeProperty('display');
+    }
+    root.style.removeProperty('--cap-h');
+    const cs = getComputedStyle(band);
+    const base = band.clientHeight;
+    const probe = capBox.cloneNode(true) as HTMLElement;
+    probe.removeAttribute('data-capbox');
+    probe.querySelector('[data-headline-dynamic]')?.removeAttribute('data-headline-dynamic');
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText = `position:absolute;visibility:hidden;opacity:0;transform:none;inset-block-start:0;inset-inline-start:${cs.paddingLeft};inline-size:${capBox.getBoundingClientRect().width}px`;
+    band.style.position = 'relative';
+    band.append(probe);
+    const all: CaptionData[] = [...captions];
+    for (const p of data.periods) for (const id of ['tags', 'monthly'] as const) all.push({ ...captions.find((c) => c.id === id)!, ...p.cues[id], note: p.cues[id].note });
+    let tall = 0;
+    for (const c of all) {
+      fillCap(probe, c);
+      tall = Math.max(tall, probe.getBoundingClientRect().height);
+    }
+    probe.remove();
+    const need = Math.ceil(tall + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 2);
+    if (need > base) root.style.setProperty('--cap-h', `${need}px`);
+  }
+
   let film!: Film;
   let nodes: FilmNode[] = [];
   let els: (Element | undefined)[] = [];
@@ -114,9 +159,34 @@ function start(root: HTMLElement): void {
     pic.querySelectorAll('[data-n]').forEach((e) => (els[Number((e as HTMLElement | SVGElement).dataset.n)] = e));
     cache = nodes.map(() => ({}));
     force = true;
+    fitTags();
   }
+  /**
+   * The money tags: a line of a tag never wraps (SPEC-MEDIA B5.1). Where one would at this width and text
+   * size, the tags' font goes down a step (to 90%, then 82%) until every line fits on one row. The tags
+   * keep their layout while hidden, so they are measured as built.
+   */
+  function fitTags(): void {
+    over.style.removeProperty('--tag-k');
+    for (const k of [0.9, 0.82]) {
+      const wraps = [...over.querySelectorAll<HTMLElement>('.fo-tag > span')].some((l) => l.offsetHeight > 1.5 * parseFloat(getComputedStyle(l).lineHeight));
+      if (!wraps) return;
+      over.style.setProperty('--tag-k', String(k));
+    }
+  }
+  fitBand();
   build();
   hudEl.innerHTML = hudHTML(text, film.hud(POSTER_T));
+  // the band is sized in the caption fonts: size it again once they have loaded
+  document.fonts?.ready.then(() => {
+    bandFor = '';
+    fitBand();
+    fitTags();
+  });
+  new MutationObserver(() => {
+    fitBand();
+    fitTags();
+  }).observe(html, { attributes: true, attributeFilter: ['data-text'] });
 
   let t = 0;
   let playing = false;
@@ -134,9 +204,10 @@ function start(root: HTMLElement): void {
   };
 
   function draw(time: number): void {
+    // slots are constant outside their span of SCENE time (the cold open shows a later moment)
     const c = film.context(time);
-    const lo = Math.min(shownT, time);
-    const hi = Math.max(shownT, time);
+    const lo = Math.min(shownT, c.t);
+    const hi = Math.max(shownT, c.t);
     for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i];
       if (!force && (hi < n.a || lo > n.b)) continue;
@@ -155,7 +226,7 @@ function start(root: HTMLElement): void {
         else el.setAttribute(k, String(v));
       }
     }
-    shownT = time;
+    shownT = c.t;
     force = false;
     const h = film.hud(time, c);
     hudApply(hudEl, text, h, hudMemo);
@@ -171,20 +242,20 @@ function start(root: HTMLElement): void {
     const time = begun ? Math.min(t, DURATION) : POSTER_T;
     draw(time);
 
-    // captions: the cue, with a short rise on entry and a fade before the next one
-    const cue = cueAt(time);
+    // captions: the cue, with a short rise on entry and a fade before the next one; under the poster, the
+    // first cue's caption (the poster is a later frame, but the film starts with that line)
+    const cue = begun ? cueAt(time) : captions[0];
     if (cue !== lastCue) {
       lastCue = cue;
-      capMain.innerHTML = captionHtml(cue.main);
-      capNote.innerHTML = captionHtml(cue.note ?? '');
-      if (cue.note && cue.chip) capNote.insertAdjacentHTML('beforeend', ` <span class="cap__chip">${cue.chip.glyph}${cue.chip.label}</span>`);
-      if (say && begun) say.textContent = cue.main + (cue.note ? ' ' + cue.note : '');
+      fillCap(capBox, cue);
+      if (say && begun) say.textContent = [cue.lead, cue.main, cue.note, cue.foot].filter(Boolean).join(' ');
       lines.forEach((li) => li.toggleAttribute('data-now', begun && li.dataset.line === cue.id));
     }
-    const u = time - cue.t;
+    // in the MP4 the first cue is up from frame 0, so a chat app's thumbnail (the first frame) has its words
+    const u = begun && !(EXPORT && cue === captions[0]) ? time - cue.t : 1;
     const out = cue.t + cue.dur - time;
-    const k = Math.min(1, u / 0.26) * (out < 0.16 && time < DURATION - 0.2 ? Math.max(0, out / 0.16) : 1);
-    set('capO', begun ? Math.round(k * 20) / 20 : 0, (v) => (capBox.style.opacity = String(v)));
+    const k = Math.min(1, u / 0.26) * (begun && out < 0.16 && time < DURATION - 0.2 ? Math.max(0, out / 0.16) : 1);
+    set('capO', Math.round(k * 20) / 20, (v) => (capBox.style.opacity = String(v)));
     set('capY', Math.round((1 - Math.min(1, u / 0.3)) * 8), (v) => (capBox.style.transform = `translateY(${v}px)`));
 
     const at = begun ? time : 0; // the poster shows a later frame, but the film is at 0:00
@@ -326,6 +397,7 @@ function start(root: HTMLElement): void {
   // the stage follows its box: the picture is rebuilt for the new shape (a turn of the phone, a resized window)
   let pending = 0;
   new ResizeObserver(() => {
+    fitBand();
     const b = pic.getBoundingClientRect();
     if (!b.width || !b.height || (Math.abs(b.width - box.width) < 1 && Math.abs(b.height - box.height) < 1)) return;
     box = b;
@@ -351,6 +423,16 @@ function start(root: HTMLElement): void {
     captions,
     film: () => film,
     nodes: () => nodes.length,
+    /**
+     * The MP4's end card (export only; scripts/film-export.mjs calls it after the last frame): k 0 → 1 fades
+     * it in over the last frame, k < 0 takes it away again.
+     */
+    drawEndCard(k: number) {
+      const card = root.querySelector<HTMLElement>('[data-endcard]');
+      if (!card) throw new Error('film: no end card on the page');
+      card.hidden = k < 0;
+      card.style.opacity = String(Math.max(0, Math.min(1, k)));
+    },
     /** Show exactly time `time`, as if it had always been showing. */
     drawAt(time: number) {
       force = true;

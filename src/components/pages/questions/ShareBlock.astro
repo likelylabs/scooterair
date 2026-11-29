@@ -2,7 +2,9 @@
 import { absUrl } from '../../../lib/abs-url.ts';
 /**
  * ShareBlock — the share block that ends a question page (brief 7.5): the card the link will
- * carry, a LINE button, and (with JavaScript) a button that copies the page's link. The card
+ * carry, a LINE button that opens LINE with the page's share text and its link (the /act/
+ * pattern, line.me/R/share?text=…; SPEC-PAGES §Q0.4), and, with JavaScript, a button that copies
+ * the page's link and, where the browser has a share sheet (navigator.share), one that opens it. The card
  * images are lane J's (public/share/<zh|en>/<id>.png, 1200 × 630, rendered by
  * scripts/build-share-cards.mjs); the block shows the card whole, across its width, as a chat
  * shows the link, with the words and buttons under it (beside it on a wide screen). It shows a
@@ -13,6 +15,9 @@ import { absUrl } from '../../../lib/abs-url.ts';
  * Props
  *   locale  Locale
  *   id      share-card id ('smell', 'my-child', … 'mask')
+ *   text    the share text, filled (questions.items.<slug>.share); LINE and the share sheet send it
+ *           with the page's link after it
+ *   title   the page's title, for the share sheet
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -27,8 +32,11 @@ import questions from '@/i18n/pages/questions';
 interface Props {
   locale: Locale;
   id: ShareCardId;
+  text: string;
+  title: string;
 }
-const { locale, id } = Astro.props;
+const { locale, id, text, title } = Astro.props;
+if (!text.trim()) throw new Error(`ShareBlock ${id}: no share text`);
 const S = questions.page.share;
 const card = shareCard(id, locale);
 // the lead keeps its words whole (「家|長」) and its last word with the one before it (never 「群組。」 alone)
@@ -40,9 +48,9 @@ const POSTER_TEMPLATE = 7;
 const manifestPath = join(process.cwd(), 'public', 'share', 'manifest.json');
 const manifest: { template?: number; cards?: Record<string, string> } = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : {};
 const key = `${locale === 'en' ? 'en' : 'zh'}/${id}`;
-const rendered = (manifest.template ?? 0) >= POSTER_TEMPLATE && !!manifest.cards?.[key] && existsSync(join(process.cwd(), 'public', card.wide));
+const rendered = (manifest.template ?? 0) >= POSTER_TEMPLATE && !!manifest.cards?.[key] && existsSync(join(process.cwd(), 'public', card.file));
 const pageUrl = absUrl(Astro.url.pathname, Astro.site);
-const line = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(pageUrl)}`;
+const line = `https://line.me/R/share?text=${encodeURIComponent(`${text} ${pageUrl}`)}`;
 ---
 
 <section class:list={['share', !rendered && 'share--plain']} aria-labelledby="share-h">
@@ -53,6 +61,7 @@ const line = `https://social-plugins.line.me/lineit/share?url=${encodeURICompone
     <div class="share__actions">
       <a class="share__btn share__btn--line" href={line} target="_blank" rel="noopener noreferrer">{S.line[locale]}<Icon name="arrow-up-right" size="1.05em" /><span class="vh">{ui.externalLink[locale]}</span></a>
       <button class="share__btn" type="button" data-copy={pageUrl} data-done={S.copied[locale]} hidden>{S.copy[locale]}</button>
+      <button class="share__btn" type="button" data-share-sheet data-title={title} data-text={text} data-url={pageUrl} hidden>{S.other[locale]}</button>
     </div>
     <p class="share__status" role="status"></p>
   </div>
@@ -70,6 +79,16 @@ const line = `https://social-plugins.line.me/lineit/share?url=${encodeURICompone
       } catch {
         /* clipboard refused: the LINE button still works */
       }
+    });
+  });
+  // the phone's own share sheet, only where the browser has one; closing it without sharing (a
+  // rejected promise) does nothing
+  document.querySelectorAll<HTMLButtonElement>('.share__btn[data-share-sheet]').forEach((btn) => {
+    if (typeof navigator.share !== 'function') return;
+    btn.hidden = false;
+    btn.addEventListener('click', () => {
+      const { title = '', text = '', url = location.href } = btn.dataset;
+      navigator.share({ title, text, url }).catch(() => {});
     });
   });
 </script>

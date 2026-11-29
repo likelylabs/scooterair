@@ -40,7 +40,7 @@ export interface Num extends Provenance {
   value: number;
   /** The source says "up to": a ceiling, not an expected value. */
   isMaximum?: boolean;
-  /** Our arithmetic on cited figures (the note says which). */
+  /** Our calculation on cited figures (the note says which). */
   derived?: boolean;
 }
 
@@ -105,6 +105,43 @@ export interface Jurisdiction {
   remoteDistricts?: L10n;
   checkedOn: ISODate;
   research: string[];
+  /**
+   * Phone numbers a reader can call about this jurisdiction's money. Only numbers this
+   * jurisdiction's own text (statusNote, a programme's condition or quota text) already holds:
+   * check-data fails when a number's digits are not found there.
+   */
+  contact?: Contact[];
+  /**
+   * The bureau's own subsidy page prints no phone line for the subsidy (SPEC-FACTS §1 rule 10):
+   * what the page offers instead, with the day it was read. The same fact is said in `statusNote`.
+   */
+  noSubsidyLine?: { asOf: ISODate; instead: L10n; sources: SourceId[]; research: string[] };
+  /**
+   * Hosts that could not be reached when the county's own 2026 page was looked for, and the day.
+   * Data only, for the next re-check: reader text never says a website would not open.
+   */
+  unreachable?: { hosts: string[]; on: ISODate; research: string[] };
+}
+
+/** One phone number to call, labelled with who answers it. */
+export interface Contact {
+  label: L10n;
+  /** As the agency prints it, with one hyphen after the area code (0800 lines: 0800-073-073). */
+  phone: string;
+  ext?: string;
+  /** The hours the page gives for this line, when it gives them. */
+  hours?: L10n;
+  /**
+   * What the line is for, when it is not a line to ask about spots: 'application-status' (to check
+   * an application already made), 'switchboard' (the bureau's general number).
+   */
+  purpose?: 'spots' | 'application-status' | 'switchboard';
+  sources: SourceId[];
+  /**
+   * Only when no source in sources.ts holds the number: the research notes it was read from (the
+   * same pointers as the jurisdiction's own `research`). check-data fails when both are empty.
+   */
+  research?: string[];
 }
 
 // ---------------------------------------------------------------------------
@@ -228,6 +265,12 @@ export interface Quota {
   remaining?: number;
   text: L10n;
   sources?: SourceId[];
+  /**
+   * Why the remaining count is not known. Required (check-data) when `status` is 'unknown'.
+   * 'unpublished': the bureau does not publish it; 'not-checked': it may be published but we could
+   * not find out (a system we could not open, a figure not checked).
+   */
+  why?: 'unpublished' | 'not-checked';
 }
 
 /** Payout cap: the programme's money cannot exceed the purchase price. */
@@ -279,11 +322,24 @@ export interface Programme extends Provenance {
   quota: Quota;
   status2027: L10n;
   /**
+   * A pre-announced draft that would change this programme's period (SPEC-FACTS §1 rule 5). It is
+   * not yet in force: the engine never counts it, and every reader sentence that names it says
+   * "draft" and "not yet in force" together (check-data holds `status2027` to that).
+   */
+  draft?: { announced: ISODate; wouldRunTo: ISODate; sources: SourceId[]; research: string[] };
+  /**
    * `true` = counted when eligible. Otherwise the line is never counted; if its other
    * conditions match the buyer it is listed as excluded with this reason (an amount that
    * is not published, a definition we could not find, a figure resting on one press report).
    */
   calculator: true | { excluded: L10n; reason: 'unverified' | 'not-published' | 'secondary-only' };
+  /**
+   * A dealer that files this subsidy for the buyer says it does so only until `date`
+   * (Gogoro: the MOEA subsidy until 10 December 2026). The programme itself runs on.
+   */
+  dealerFilingUntil?: { brand: 'gogoro'; date: ISODate; sources: SourceId[] };
+  /** Delivery-rider top-ups: the least number of completed orders the condition text names. */
+  minOrders?: number;
 }
 
 /** An either/or group. `conservative` groups encode our cautious reading of an ambiguous rule. */
@@ -316,6 +372,8 @@ export interface ExclusiveGroup {
   /** Shown with the result when a conservative group changed the outcome. */
   ambiguity?: L10n;
   sources?: SourceId[];
+  /** Phone numbers of the matching platform; each must appear in this group's own text (check-data). */
+  platformContacts?: (Contact & { topic: 'carbon' | 'air' })[];
 }
 
 // ---------------------------------------------------------------------------
@@ -369,6 +427,11 @@ export interface GasModel {
   calculator: true | { excluded: L10n };
   /** Shown on the model picker. */
   note?: L10n;
+  /**
+   * The day a re-check last found no new dealer offer for this model. Once every offer on file has
+   * ended, the site says offers are "not checked yet" until this date is on or after the reader's day.
+   */
+  offersCheckedThrough?: ISODate;
 }
 
 export interface EvModel {
@@ -404,8 +467,18 @@ export interface EvModel {
    * home-charging scooter's average day (monthlyKm ÷ 30) is longer than this.
    */
   range?: Provenance & { km: number; text: L10n };
+  /** Top speed in km/h, only where `performance.text` states it (check-data: the text must hold "{n} km/h"). */
+  topSpeedKmh?: number;
+  /**
+   * Why `moeaListed` is 'unknown': 'not-in-file' = not found in the MOEA approved-model file of
+   * `econMeta.moeaListDate`; 'not-checked' = whether it is listed was not verified.
+   * Required (check-data) when `moeaListed` is 'unknown'.
+   */
+  moeaListBasis?: 'not-in-file' | 'not-checked';
   calculator: true | { excluded: L10n };
   note?: L10n;
+  /** See GasModel.offersCheckedThrough. */
+  offersCheckedThrough?: ISODate;
 }
 
 // ---------------------------------------------------------------------------
@@ -505,7 +578,8 @@ export interface FixedFees {
   roadFeeElectric: Num & { futureNote: L10n; expectedFromYear: number };
   licenceTax: Num;
   compulsoryInsurance: Num;
-  inspection: { gasolineFromAgeYears: number; fee: null; note: L10n } & Provenance;
+  /** `fineNtd`: the fine for missing the yearly test (the same sources as the note). */
+  inspection: { gasolineFromAgeYears: number; fee: null; fineNtd: number; note: L10n } & Provenance;
 }
 
 export interface SpendReference extends Provenance {
@@ -525,6 +599,8 @@ export interface EconMeta {
   /** What we know about 2027 as of `checkedOn`. */
   nextYear: L10n;
   horizonMonths: number;
+  /** The date of the MOEA approved-model file the 'not-in-file' models were looked up in. */
+  moeaListDate: ISODate;
 }
 
 export interface EconDataset {

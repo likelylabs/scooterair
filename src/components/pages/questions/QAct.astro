@@ -1,0 +1,135 @@
+---
+/**
+ * QAct — "What you can do now" (現在就能做的事), the box every question page ends with, after its
+ * content and before 下一題 and the share block (SPEC-PAGES §Q0.3). One line the reader can act on
+ * today (the stand-back line, or the parents' or riders' first action from /act/), then links to
+ * the /act/ cards for their kind of reader and to the cost of going electric.
+ *
+ * The lines are rendered by key from their owners, never retyped: act.parents.top, act.ride.top
+ * (SPEC-MONEY §16.2) and how.toMeasure (SPEC-GLOSSARY). The stand-back line is
+ * questions.page.act.line (CP:brief-no-distance-rule: no metres).
+ *
+ * Props
+ *   locale  Locale
+ *   slug    the question page
+ *
+ * Every link is at least 48 px tall (check 12). The box carries class q-act (site check 34 reads
+ * the order .q-act < .q-next < .share).
+ */
+import type { Locale } from '@/i18n';
+import { href } from '@/i18n';
+import { how, typeset } from '@/i18n/ui';
+import Icon from '@/components/ui/Icon.astro';
+import questions from '@/i18n/pages/questions';
+import act from '@/i18n/pages/act';
+import type { Slug } from './q';
+
+interface Props {
+  locale: Locale;
+  slug: Slug;
+}
+const { locale, slug } = Astro.props;
+const A = questions.page.act;
+
+type LinkId = 'walk' | 'parents' | 'ride' | 'work' | 'measure' | 'electric';
+type LineId = 'line' | 'lineSmell' | 'lineChild' | 'lineRide';
+/** Per page: the line (none where the page's first screen already says it), then the links in order. */
+const plan: Record<Slug, { line?: LineId; links: LinkId[] }> = {
+  smell: { line: 'lineSmell', links: ['walk', 'electric'] },
+  'one-red-light': { line: 'line', links: ['walk', 'work', 'electric'] },
+  'my-child': { line: 'lineChild', links: ['parents', 'electric'] },
+  'beside-me': { links: ['walk', 'electric'] },
+  mask: { links: ['walk', 'electric'] },
+  rider: { line: 'lineRide', links: ['ride', 'electric'] },
+  // MERGE-RULINGS M49: the last page leaves out `electric`; the button right under the box
+  // (questions.page.afterLast) goes to the same page.
+  app: { line: 'line', links: ['measure', 'walk'] },
+};
+const lines: Record<LineId, string> = {
+  line: A.line[locale],
+  lineSmell: A.lineSmell[locale],
+  lineChild: act.parents.top[locale],
+  lineRide: act.ride.top[locale],
+};
+const targets: Record<LinkId, { label: string; to: string }> = {
+  walk: { label: A.walk[locale], to: '/act/#walk' },
+  parents: { label: A.parents[locale], to: '/act/#parents' },
+  ride: { label: A.ride[locale], to: '/act/#ride' },
+  work: { label: A.work[locale], to: '/act/#work' },
+  measure: { label: how.toMeasure[locale], to: '/act/#measure' },
+  electric: { label: A.electric[locale], to: '/electric/' },
+};
+const p = plan[slug];
+const line = p.line ? typeset(lines[p.line], locale) : '';
+const id = `q-act-${slug}`;
+---
+
+<section class="q-act" aria-labelledby={id}>
+  <h2 class="q-act__title" id={id}>{A.title[locale]}</h2>
+  {line && <p class="q-act__line">{line}</p>}
+  <ul class="q-act__links">
+    {p.links.map((k) => (
+      <li>
+        <a href={href(targets[k].to, locale)}>
+          <span>{typeset(targets[k].label, locale)}</span>
+          <Icon name="arrow-right" size="1.1em" />
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .q-act {
+    display: grid;
+    gap: var(--sp-3);
+    box-sizing: border-box;
+    inline-size: min(100% - 2 * var(--gutter), var(--screen-max));
+    margin: var(--sp-6) auto 0;
+    padding: var(--sp-4);
+    border: 2px solid var(--line-strong);
+    border-radius: var(--radius-3);
+    background: var(--surface);
+  }
+  .q-act__title {
+    margin: 0;
+    font-size: var(--fs-md);
+    font-weight: var(--fw-black);
+    line-height: 1.3;
+  }
+  .q-act__line {
+    margin: 0;
+    max-inline-size: 40rem;
+    font-size: var(--fs-base);
+    line-height: var(--lh-read);
+    color: var(--ink);
+  }
+  .q-act__links {
+    display: grid;
+    gap: var(--tap-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .q-act__links a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-2);
+    min-block-size: var(--tap);
+    font-size: var(--fs-base);
+    font-weight: var(--fw-bold);
+    line-height: 1.3;
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  .q-act__links a :global(svg) {
+    flex: none;
+  }
+  @media print {
+    .q-act__links {
+      display: none;
+    }
+  }
+</style>

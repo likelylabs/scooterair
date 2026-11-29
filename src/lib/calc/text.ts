@@ -15,19 +15,26 @@ const GROUPED = new Intl.NumberFormat('en-US');
 /** 12,345 in both languages (zh-TW also groups with commas). */
 export const n = (v: number): string => GROUPED.format(Math.round(v));
 /** NT$ amounts. */
-export const ntd = (v: number): L10n => t(`${n(v)}元`, `NT$${n(v)}`);
+export const ntd = (v: number): L10n => t(`${n(v)} 元`, `NT$${n(v)}`);
 export const ntdText = (v: number, locale: Locale): string => ntd(v)[locale];
 
 const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export function date(d: string): L10n {
   const [y, m, day] = d.split('-').map(Number);
-  // The page's own form (site-state formatDate): "2026 年 12 月 31 日".
-  return t(`${y} 年 ${m} 月 ${day} 日`, `${day} ${MONTHS_EN[m - 1]} ${y}`);
+  // The page's own form (site-state formatDate): "2026 年 12 月 31 日" / "December 31, 2026".
+  return t(`${y} 年 ${m} 月 ${day} 日`, `${MONTHS_EN[m - 1]} ${day}, ${y}`);
 }
 
 /** Join localized fragments: zh with 、, en with commas. */
 export function list(items: L10n[]): L10n {
   return t(items.map((i) => i['zh-TW']).join('、'), items.map((i) => i.en).join(', '));
+}
+
+/** The same list in running prose: zh with 、, en with "and" (a serial comma from three on). */
+export function listAnd(items: L10n[]): L10n {
+  const en = items.map((i) => i.en);
+  const tail = en.length > 2 ? `${en.slice(0, -1).join(', ')}, and ${en[en.length - 1]}` : en.join(' and ');
+  return t(items.map((i) => i['zh-TW']).join('、'), tail);
 }
 
 export const join = (...parts: L10n[]): L10n =>
@@ -47,14 +54,14 @@ export function horizonText(months: number): L10n {
     const y = months / 12;
     return t(`${y <= 10 ? ZH_NUM[y] : y}年`, y === 1 ? 'one year' : `${y <= 10 ? EN_NUM[y] : y} years`);
   }
-  return t(`${months}個月`, months === 1 ? 'one month' : `${months} months`);
+  return t(`${months} 個月`, months === 1 ? 'one month' : `${months} months`);
 }
 
 /** "N days left" / "today is the last day" for a deadline. */
 export function daysLeftText(days: number, on: string): L10n {
   const d = date(on);
   if (days <= 0) return t(`今天（${d['zh-TW']}）是最後一天`, `Today (${d.en}) is the last day`);
-  return t(`距離 ${d['zh-TW']}還有${days}天`, `${days} day${days === 1 ? '' : 's'} left until ${d.en}`);
+  return t(`距離 ${d['zh-TW']}還有 ${days} 天`, `${days} day${days === 1 ? '' : 's'} left until ${d.en}`);
 }
 
 // Ordinary words that start the English fragments the engine and the data join after a colon or
@@ -73,7 +80,7 @@ export const reasonText: Record<ExclusionReason, L10n> = {
   'not-eligible': t('不符合資格', 'Not eligible'),
   'needs-answer': t('沒有算進去', 'Not counted'),
   'mutually-exclusive': t('與金額較高的項目擇一', 'Either/or with a larger item'),
-  expired: t('已過購車期限', 'Programme has ended'),
+  expired: t('已過購車期限', 'Program has ended'),
   'not-yet-valid': t('尚未開始', 'Not yet open'),
   unconfirmed: t('公告的期限比較長，但它所依據的補助辦法只確定到 2026 年底', 'Listed as running longer, but the rule it rests on is confirmed only to the end of 2026'),
   'quota-exhausted': t('名額或經費已用完', 'Quota or budget used up'),
@@ -86,17 +93,18 @@ export const reasonText: Record<ExclusionReason, L10n> = {
 };
 
 export const ui = {
-  // Electric prices come from makers' sites, calculators and retail listings, not printed list
-  // prices (each model's note says which), so the row is not called 建議售價.
-  list: t('查到的售價', 'Price we found'),
-  listGas: t('建議售價（不含牌險）', 'List price (ex plate and insurance)'),
-  net: t('實付價格', 'What you pay'),
-  netElectric: t('電動機車實付價格', 'Electric scooter: what you pay'),
-  netGas: t('燃油機車實付價格', 'Petrol scooter: what you pay'),
-  gap: t('和燃油機車的差距', 'Gap to the petrol scooter'),
+  // One word for the price before any subsidy or offer, on both sides (SPEC-MONEY §5.1): 原價 /
+  // list price. Where an electric price comes from a maker's calculator or a retail listing, the
+  // model's own note says so; 建議售價 stays only in those notes.
+  list: t('原價', 'List price'),
+  listGas: t('原價', 'List price'),
+  net: t('扣完補助的車價', 'Price after subsidies'),
+  netElectric: t('電動機車扣完補助的車價', 'Electric scooter: price after subsidies'),
+  netGas: t('燃油機車扣完優惠和減稅的車價', 'Gasoline scooter: price after offers and tax cuts'),
+  gap: t('和燃油機車的差距', 'Gap to the gasoline scooter'),
   upTo: t('（最高）', ' (up to)'),
   electric: t('電動機車', 'Electric scooter'),
-  gasoline: t('燃油機車', 'Petrol scooter'),
+  gasoline: t('燃油機車', 'Gasoline scooter'),
   item: t('項目', 'Item'),
   amount: t('金額', 'Amount'),
   month: t('時間', 'Time'),
@@ -106,12 +114,12 @@ export const ui = {
   never: t('五年內不會打平', 'No break-even within five years'),
   /** The same for any horizon: {h} is horizonText(). */
   neverIn: t('{h}內不會打平', 'No break-even within {h}'),
-  /** Dearer to buy, briefly even, dearer again at the horizon. */
-  evenThenBehind: t('第 {n} 個月曾一度打平，但{h}後仍貴 {gap}', 'Briefly even at month {n}, but {gap} dearer after {h}'),
+  /** Costs more to buy, briefly even, costs more again at the horizon. */
+  evenThenBehind: t('第 {n} 個月曾一度打平，但{h}後仍貴 {gap}', 'Briefly even at month {n}, but {gap} more after {h}'),
   /** Cheaper to buy, costs more to run, still ahead at the horizon. */
-  aheadDearerToRun: t('買時較便宜；騎起來較貴，但{h}內總花費仍較低', 'Cheaper to buy; costs more to run but still cheaper in total over {h}'),
-  /** Cheaper to buy and at the horizon, but dearer for a while in between. */
-  aheadWithDip: t('買時較便宜，{h}後總花費仍較低（中間有幾個月較貴）', 'Cheaper to buy and still cheaper in total after {h} (dearer for a few months in between)'),
-  ahead: t('買和騎都比較便宜', 'Cheaper to buy and to run'),
-  catchesUp: t('買時較便宜，但第 {n} 個月起總花費超過燃油機車', 'Cheaper to buy, but total cost passes the petrol scooter at month {n}'),
+  aheadDearerToRun: t('車價比較便宜；騎起來比較貴，但{h}內總共花的錢仍比燃油機車少', 'Costs less to buy; costs more to run, but still less in total over {h}'),
+  /** Costs less to buy and at the horizon, but more for a while in between. */
+  aheadWithDip: t('車價比較便宜，{h}後總共花的錢仍比燃油機車少（中間有幾個月比較多）', 'Costs less to buy and still less in total after {h} (more for a few months in between)'),
+  ahead: t('車價比較便宜，騎起來也比較省', 'Costs less to buy and to run'),
+  catchesUp: t('車價比較便宜，但從第 {n} 個月起，總共花的錢比燃油機車多', 'Costs less to buy, but from month {n} it has cost more in total than the gasoline scooter'),
 };

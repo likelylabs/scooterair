@@ -16,6 +16,7 @@ import ApproachPlan from '@/components/art/ApproachPlan.astro';
 import KerbScene from '@/components/art/KerbScene.astro';
 import BodyFigure from '@/components/art/BodyFigure.astro';
 import RoadOfTime from '@/components/art/RoadOfTime.astro';
+import TurnBoxSide from '@/components/art/TurnBoxSide.astro';
 import HeightsScene from '@/components/art/HeightsScene.astro';
 import RiderScene from '@/components/art/RiderScene.astro';
 import MaskScene from '@/components/art/MaskScene.astro';
@@ -39,9 +40,10 @@ const scenes = [
   { id: 'g14', name: 'G14 · HeroStreet (green)' },
   { id: 'g2', name: 'G2 · TailpipeMarks' },
   { id: 'g3', name: 'G3 · ApproachPlan' },
+  { id: 'g3s', name: 'G3 · TurnBoxSide (home)' },
   { id: 'g4', name: 'G4 · KerbScene (all scenarios)' },
   { id: 'g6', name: 'G6 · BodyFigure' },
-  { id: 'g7', name: 'G7 · RoadOfTime' },
+  { id: 'g7', name: 'G7 · RoadOfTime (one post, three posts)' },
   { id: 'g8', name: 'G8 · HeightsScene' },
   { id: 'g9', name: 'G9 · RiderScene' },
   { id: 'g17', name: 'G17 · MaskScene' },
@@ -60,12 +62,17 @@ const scenes = [
     <section id="g14"><h2>G14</h2><HeroStreet locale={locale} phase="green" tag="street" /></section>
     <section id="g2"><h2>G2</h2><TailpipeMarks locale={locale} tag="street" /></section>
     <section id="g3"><h2>G3</h2><ApproachPlan locale={locale} tag="street" /></section>
+    <section id="g3s"><h2>G3 · TurnBoxSide</h2><TurnBoxSide locale={locale} tag="street" /></section>
     <section id="g4">
       <h2>G4</h2>
       <KerbScene locale={locale} scenario="dozen" tag="street" />
     </section>
     <section id="g6"><h2>G6</h2><BodyFigure locale={locale} tag="body" /></section>
-    <section id="g7"><h2>G7</h2><RoadOfTime locale={locale} posts={posts as any} /></section>
+    <section id="g7">
+      <h2>G7</h2>
+      <RoadOfTime locale={locale} posts={[posts[2]]} />
+      <RoadOfTime locale={locale} posts={[...posts]} />
+    </section>
     <section id="g8"><h2>G8</h2><HeightsScene locale={locale} tag="street" /></section>
     <section id="g9"><h2>G9</h2><RiderScene locale={locale} tag="street" /></section>
     <section id="g17"><h2>G17</h2><MaskScene locale={locale} tag="street" /></section>

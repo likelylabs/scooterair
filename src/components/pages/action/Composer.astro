@@ -4,7 +4,8 @@
  * fills in. Nothing is sent anywhere and nothing is stored: the text is composed in the
  * browser, then copied or opened in the reader's own mail app.
  *
- * Without JavaScript the template is simply shown with its blanks (○○), and the mail link
+ * Without JavaScript the template is simply shown with its blanks (○○ in Chinese; [name] or [ … ] in
+ * English, SPEC-GLOSSARY 3.3), and the mail link
  * still opens with that text. With it, the fields fill the blanks as you type, and a copy
  * button appears.
  *
@@ -15,11 +16,19 @@
  *   fields    { key, label, hint? }[] — each `key` fills `{key}` in subject and body
  *   subject   optional subject line template ("主旨" is added by the label below)
  *   body      body template; blank lines separate paragraphs
- *   blank     what an empty field shows (default ○○)
+ *   blank     what an empty field shows (default: ○○ in a Chinese text; in an English one [name] for
+ *             the field `name` and [ … ] for any other)
  *   labels    { subject, copy, copied, failed, mail, fields, noStore }
  *   share     optional { href, label } for an extra link (e.g. LINE)
+ *   sendLocale the language of the text that is sent, when it is not the page's (SPEC-PAGES §T5:
+ *             on /en/act/ the letters are sent in Chinese). `subject` and `body` are then that
+ *             language's templates, and the composed text carries its lang.
+ *   reading   optional { title, subject?, subjectLabel?, body }: the page-language version, shown read-only under
+ *             the text that is sent, with the same blanks filled (only with sendLocale)
+ *   alt       optional { label, text }: a second copy button that copies a fixed text (the Chinese
+ *             message on /en/act/)
  */
-import type { Locale } from '@/i18n';
+import { htmlLang, type Locale } from '@/i18n';
 import Button from '@/components/ui/Button.astro';
 
 interface Field {
@@ -39,16 +48,25 @@ interface Props {
   blank?: string;
   labels: { subject?: string; copy: string; copied: string; failed: string; mail?: string; fields?: string; noStore?: string };
   share?: { href: string; label: string };
+  sendLocale?: Locale;
+  reading?: { title: string; subject?: string; subjectLabel?: string; body: string };
+  alt?: { label: string; text: string };
   class?: string;
 }
-const { locale, id, title, fields = [], subject, body, blank = '○○', labels, share, class: cls } = Astro.props;
+const { locale, id, title, fields = [], subject, body, blank, labels, share, class: cls } = Astro.props;
+const { sendLocale = locale, reading, alt } = Astro.props;
+/** What an empty slot shows, in the language of the text it sits in: an American reader does not know ○○. */
+const blankOf = (lang: Locale, key: string) => blank ?? (lang === 'en' ? (key === 'name' ? '[name]' : '[ … ]') : '○○');
+const sendLang = sendLocale !== locale ? htmlLang[sendLocale] : undefined;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 /** Template → HTML with one <span data-slot> per blank. */
-const slots = (tpl: string) => esc(tpl).replace(/\{(\w+)\}/g, (_m, k: string) => `<span class="composer__slot" data-slot="${k}">${blank}</span>`);
-const fillStatic = (tpl: string) => tpl.replace(/\{(\w+)\}/g, blank);
+const slots = (tpl: string, lang: Locale = sendLocale) => esc(tpl).replace(/\{(\w+)\}/g, (_m, k: string) => `<span class="composer__slot" data-slot="${k}" data-blank="${esc(blankOf(lang, k))}">${esc(blankOf(lang, k))}</span>`);
+const fillStatic = (tpl: string) => tpl.replace(/\{(\w+)\}/g, (_m, k: string) => blankOf(sendLocale, k));
 const mailHref = (s: string, b: string) => `mailto:?subject=${encodeURIComponent(s)}&body=${encodeURIComponent(b)}`;
 const paras = body.split(/\n\s*\n/);
-const tpl = JSON.stringify({ subject: subject ?? '', body, blank, subjectLabel: labels.subject ?? '' });
+const keysOf = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
+const blanks = Object.fromEntries([...keysOf(subject ?? ''), ...keysOf(body)].map((k) => [k, blankOf(sendLocale, k)]));
+const tpl = JSON.stringify({ subject: subject ?? '', body, blanks, subjectLabel: labels.subject ?? '' });
 ---
 
 <div class:list={['composer', cls]} data-composer={tpl} id={id}>
@@ -74,7 +92,7 @@ const tpl = JSON.stringify({ subject: subject ?? '', body, blank, subjectLabel: 
       </fieldset>
     )
   }
-  <div class="composer__text" role="group" aria-label={title}>
+  <div class="composer__text" role="group" aria-label={title} lang={sendLang}>
     {subject && (
       <p class="composer__subject">
         {labels.subject && <b>{labels.subject}</b>}
@@ -87,14 +105,29 @@ const tpl = JSON.stringify({ subject: subject ?? '', body, blank, subjectLabel: 
     <Button data-copy data-js-only>{labels.copy}</Button>
     {labels.mail && <Button variant="secondary" data-mail href={mailHref(fillStatic(subject ?? ''), fillStatic(body))}>{labels.mail}</Button>}
     {share && <Button variant="secondary" href={share.href} external locale={locale}>{share.label}</Button>}
+    {alt && <Button variant="secondary" data-copy-alt={alt.text} data-js-only>{alt.label}</Button>}
     <span class="composer__status" role="status" aria-live="polite" data-status data-copied={labels.copied} data-failed={labels.failed}></span>
   </div>
   {labels.noStore && <p class="composer__note">{labels.noStore}</p>}
+  {sendLang && reading && (
+    <div class="composer__reading">
+      <p class="composer__reading-t">{reading.title}</p>
+      <div class="composer__text composer__text--reading">
+        {reading.subject && (
+          <p class="composer__subject">
+            {reading.subjectLabel && <b>{reading.subjectLabel}</b>}
+            <Fragment set:html={slots(reading.subject, locale)} />
+          </p>
+        )}
+        {reading.body.split(/\n\s*\n/).map((p) => <p class="composer__para" set:html={slots(p, locale)} />)}
+      </div>
+    </div>
+  )}
 </div>
 
 <script>
-  type Tpl = { subject: string; body: string; blank: string; subjectLabel: string };
-  const fillTpl = (s: string, vals: Record<string, string>, blank: string) => s.replace(/\{(\w+)\}/g, (_m, k: string) => vals[k]?.trim() || blank);
+  type Tpl = { subject: string; body: string; blanks: Record<string, string>; subjectLabel: string };
+  const fillTpl = (s: string, vals: Record<string, string>, blanks: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_m, k: string) => vals[k]?.trim() || blanks[k] || '');
   for (const root of document.querySelectorAll<HTMLElement>('[data-composer]')) {
     const tpl = JSON.parse(root.dataset.composer!) as Tpl;
     const inputs = [...root.querySelectorAll<HTMLInputElement>('[data-field]')];
@@ -105,17 +138,14 @@ const tpl = JSON.stringify({ subject: subject ?? '', body, blank, subjectLabel: 
       const vals = values();
       for (const s of root.querySelectorAll<HTMLElement>('[data-slot]')) {
         const v = vals[s.dataset.slot!]?.trim();
-        s.textContent = v || tpl.blank;
+        s.textContent = v || s.dataset.blank || '';
         s.classList.toggle('is-filled', !!v);
       }
-      if (mail) mail.href = `mailto:?subject=${encodeURIComponent(fillTpl(tpl.subject, vals, tpl.blank))}&body=${encodeURIComponent(fillTpl(tpl.body, vals, tpl.blank))}`;
+      if (mail) mail.href = `mailto:?subject=${encodeURIComponent(fillTpl(tpl.subject, vals, tpl.blanks))}&body=${encodeURIComponent(fillTpl(tpl.body, vals, tpl.blanks))}`;
     };
     inputs.forEach((i) => i.addEventListener('input', update));
     update();
-    root.querySelector<HTMLButtonElement>('[data-copy]')?.addEventListener('click', async () => {
-      const vals = values();
-      const subject = tpl.subject ? `${tpl.subjectLabel}${fillTpl(tpl.subject, vals, tpl.blank)}\n\n` : '';
-      const text = subject + fillTpl(tpl.body, vals, tpl.blank);
+    const copy = async (text: string) => {
       let ok = false;
       const prev = document.activeElement as HTMLElement | null;
       try {
@@ -140,7 +170,15 @@ const tpl = JSON.stringify({ subject: subject ?? '', body, blank, subjectLabel: 
       // clear first, so a second copy is announced again
       status.textContent = '';
       requestAnimationFrame(() => (status.textContent = ok ? status.dataset.copied! : status.dataset.failed!));
+    };
+    root.querySelector<HTMLButtonElement>('[data-copy]')?.addEventListener('click', () => {
+      const vals = values();
+      const subject = tpl.subject ? `${tpl.subjectLabel}${fillTpl(tpl.subject, vals, tpl.blanks)}\n\n` : '';
+      void copy(subject + fillTpl(tpl.body, vals, tpl.blanks));
     });
+    // a second, fixed text (the Chinese message on /en/act/)
+    const altBtn = root.querySelector<HTMLElement>('[data-copy-alt]');
+    altBtn?.addEventListener('click', () => void copy(altBtn.dataset.copyAlt!));
   }
 </script>
 
@@ -223,6 +261,20 @@ const tpl = JSON.stringify({ subject: subject ?? '', body, blank, subjectLabel: 
   .composer__status {
     font-size: var(--fs-sm);
     color: var(--ink-2);
+  }
+  .composer__reading {
+    display: grid;
+    gap: var(--sp-2);
+  }
+  .composer__reading-t {
+    margin: 0;
+    font-size: var(--fs-base);
+    font-weight: var(--fw-bold);
+  }
+  .composer__text--reading {
+    border-style: solid;
+    border-width: 1px;
+    background: var(--bg-sunken);
   }
   .composer__note {
     font-size: var(--fs-xs);
