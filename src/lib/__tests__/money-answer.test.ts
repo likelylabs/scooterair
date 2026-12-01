@@ -29,6 +29,10 @@ const TE = localize(electric, 'en').open as unknown as Record<string, string>;
 const NOV = '2026-11-28';
 const core = (c: Partial<Case> & Pick<Case, 'county'>, date = NOV) => A.moneyCore({ scrap: 'yes', km: 300, charge: 'no', ...c, date }, 'zh-TW');
 const answer = (c: Partial<Case> & Pick<Case, 'county'>, date = NOV) => A.moneyAnswer({ scrap: 'yes', km: 300, charge: 'no', ...c, date }, 'zh-TW');
+// the dataset before the December 2026 dealer-offer re-check (the "offers not checked" state on 1 December)
+const { beforeDecemberRecheck } = await import('./pre-recheck.ts');
+const PRE = beforeDecemberRecheck(econData);
+const preCore = (c: Partial<Case> & Pick<Case, 'county'>, date: string) => A.moneyCore({ scrap: 'yes', km: 300, charge: 'no', ...c, date }, 'zh-TW', PRE);
 const kinds = (xs: { kind: string }[]) => xs.map((x) => x.kind);
 const counties = Object.keys(econData.jurisdictions) as Case['county'][];
 
@@ -165,13 +169,23 @@ test('T10: Kinmen’s own money ends on 30 November; the papers deadline is show
 });
 
 test('T11: from 1 December, gasoline offers not yet checked: said first, with the direction of the gap', () => {
-  const a = core({ county: 'new-taipei' }, '2026-12-01');
+  // on the dataset before the December re-check (the live data was re-checked on 2026-12-01: below)
+  const a = preCore({ county: 'new-taipei' }, '2026-12-01');
   assert.deepEqual(a.promoUnchecked, { gas: true, ev: false, month: 12 });
   const first = A.datesOn(a.dates, '2026-12-01')[0];
   assert.deepEqual(first, { kind: 'promo-unchecked', month: 12, sign: -1 }); // car < 0: promoLess
   assert.equal(a.car, -11520);
   assert.equal(a.five, 2406);
   assert.equal(A.moneyHeadline(TZ, a), '換電池的綠牌車：|車價比燃油機車便宜，|騎五年反而貴');
+  // the live data: re-checked on 2026-12-01 (offersCheckedThrough), with December offers equal to
+  // November's, so the default case on 1 December is the 28 November one and nothing is "not checked"
+  const live = core({ county: 'new-taipei' }, '2026-12-01');
+  assert.deepEqual(live.promoUnchecked, { gas: false, ev: false, month: 12 });
+  assert.ok(!live.dates.some((x) => x.kind === 'promo-unchecked'));
+  assert.equal(live.car, core({ county: 'new-taipei' }).car);
+  assert.equal(live.car, -2120);
+  // and on 1 January 2027, when the December offers have ended and nobody re-checked them, it is said again
+  assert.equal(core({ county: 'new-taipei' }, '2027-01-01').promoUnchecked.gas, true);
 });
 
 test('T12: after Gogoro’s filing cut-off the item stays with its "after" wording; the foreign-national day has gone', () => {
@@ -244,8 +258,9 @@ test('T18: the not-on-the-list note tells the truth per model', () => {
 test('T19: the sign of the price gap picks the "offers not checked" sentence', () => {
   // SPEC-MONEY T19 names New Taipei, charge yes; on 1 December that case is −1,500 (car < 0), so a
   // white-plate case charged at home (ZAU ES-2000) stands in for car ≥ 0
-  assert.equal(core({ county: 'new-taipei', charge: 'yes' }, '2026-12-01').car, -1500);
-  const a = core({ county: 'new-taipei', charge: 'yes', plate: 'heavy' }, '2026-12-01');
+  // (on the dataset before the December re-check, the state these sentences are for)
+  assert.equal(preCore({ county: 'new-taipei', charge: 'yes' }, '2026-12-01').car, -1500);
+  const a = preCore({ county: 'new-taipei', charge: 'yes', plate: 'heavy' }, '2026-12-01');
   assert.ok(a.car >= 0);
   assert.deepEqual(A.datesOn(a.dates, '2026-12-01')[0], { kind: 'promo-unchecked', month: 12, sign: 1 });
 });
@@ -337,8 +352,46 @@ test('moved from home-money.test.ts (acceptance 24): the default case on 26 Nove
     ['promo-end', '2026-11-30'],
     ['purchase', '2026-12-31'],
   ]);
+  // before the December 2026 re-check the November offers were gone on 1 December; the re-check found
+  // December offers ending on 31 December, so the live data lists their end instead
+  const pre = A.datesOn(A.moneyAnswer({ county: 'new-taipei', scrap: 'yes', km: 300, charge: 'no', date: '2026-12-01' }, 'zh-TW', PRE).dates, '2026-12-01');
+  assert.ok(!pre.some((x) => x.kind === 'promo-end'), 'the November gasoline offers are gone on 1 December');
   const dec = at('2026-12-01');
-  assert.ok(!dec.some((x) => x.kind === 'promo-end'), 'the gasoline offers are gone on 1 December');
+  assert.deepEqual(dec.filter((x) => x.kind === 'promo-end' || x.kind === 'purchase').map((x) => [x.kind, 'date' in x ? x.date : '']), [
+    ['promo-end', '2026-12-31'],
+    ['purchase', '2026-12-31'],
+  ]);
   assert.ok(dec.some((x) => x.kind === 'purchase' && x.date === '2026-12-31'), 'the subsidies stay');
   assert.ok(!at('2027-01-01').some((x) => x.kind === 'purchase'), 'no purchase deadline once nothing is confirmed');
+});
+
+// Review fix of the December 2026 re-check: the November offers stay in the data as history, but on
+// 1 December their December successors are counted, so no November offer may be shown as "ended"
+// and the "offers have ended, the list price is used" note must not appear. From 2027-01-01 (no
+// January offers checked) the note is back and names the December offers.
+test('a dealer offer replaced by next month’s is not shown as ended; the "list price used" note only when nothing newer exists', () => {
+  const gasIds = econData.gasModels.filter((m) => m.calculator === true && m.promos.length).map((m) => m.id);
+  for (const county of ['new-taipei', 'taipei', 'kinmen', 'penghu'] as Case['county'][])
+    for (const scrap of ['yes', 'no'] as const)
+      for (const gasolineModel of gasIds) {
+        const run = (date: string) => {
+          const c = { county, scrap, km: 300, charge: 'no' as const, plate: 'any' as const, date };
+          const a = A.moneyCore(c, 'zh-TW');
+          const [electricModel, energyPlan] = a.model.split('::');
+          const s = { jurisdiction: county, scrap: scrap === 'yes' ? defaultScrap(date) : null, household: {}, monthlyKm: 300, date, gasolineModel, electricModel, energyPlan };
+          return evaluate(s as Parameters<typeof evaluate>[0], econData);
+        };
+        const label = `${county} ${scrap} ${gasolineModel}`;
+        const dec = run('2026-12-01');
+        assert.ok(!dec.messages.some((m) => m.code === 'dealer-promo-expired' && /2026-1[12]/.test(JSON.stringify((m as { about?: string[] }).about ?? []))), `${label}: an "offers have ended" note on 1 December`);
+        assert.ok(!dec.gasoline.purchase.excluded.some((x) => x.id.endsWith('-2026-11')), `${label}: a November offer listed as not counted on 1 December`);
+        const jan = run('2027-01-01');
+        assert.ok(!jan.gasoline.purchase.excluded.some((x) => x.id.endsWith('-2026-11')), `${label}: a November offer listed on 1 January`);
+        if (county === 'new-taipei') {
+          const note = jan.messages.find((m) => m.code === 'dealer-promo-expired');
+          assert.ok(note, `${label}: the "offers have ended" note is back on 1 January`);
+          const about = (note as { about?: string[] }).about ?? [];
+          assert.ok(about.length > 0 && about.every((id) => id.endsWith('-2026-12')), `${label}: the note names the December offers (${about.join(', ')})`);
+        }
+      }
 });

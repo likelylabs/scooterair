@@ -136,7 +136,7 @@ const S = {
   <section class="op-card op-answer" aria-labelledby="op-ans-title" data-op-answer>
     <h2 id="op-ans-title" class="op-head op-head--phrased">{keys.map(({ s, k, c, key }) => <span class="op-head__v" data-when-scrap={s} data-when-km={String(k)} data-when-charge={c} data-op-head={key} set:html={phrased(headline(at[key]))} />)}</h2>
     {keys.map(({ s, k, c, key }) => <div class="op-variant" data-when-scrap={s} data-when-km={String(k)} data-when-charge={c} data-op-case={key} set:html={variant(s, k, c)} />)}
-    <p class="op-chip"><KindChip locale={locale} kind="derived" /> <span>{fill(T.chipChecked, { date: formatDate(econData.meta.checkedOn, locale) })}</span></p>
+    <p class="op-chip"><KindChip locale={locale} kind="derived" /> <span>{fill(T.chipChecked, { date: formatDate(econData.meta.checkedOn, locale), prices: formatDate(econData.meta.pricesCheckedOn, locale) })}</span></p>
   </section>
 
   <div class="op-actions">

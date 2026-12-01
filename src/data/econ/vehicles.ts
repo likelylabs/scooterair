@@ -1,5 +1,6 @@
-// Gasoline and electric models. Prices are November 2026 unless stated; dealer promotions carry
-// their own windows and the engine drops them once they end.
+// Gasoline and electric models. Prices and dealer offers as re-checked on 1 December 2026 (the
+// research in src/data/checked/dealer-offers-2026-12.*) unless stated; dealer promotions carry
+// their own windows and the engine drops them once they end. The November offers stay as history.
 //
 // Gasoline list prices are compared ex plate and insurance: KYMCO and Yamaha publish them that
 // way; SYM's appear to include about NT$2,000, which `plateInsuranceIncluded` removes.
@@ -32,18 +33,42 @@ const YAMAHA_MAIN_ISLAND = {
 const YAMAHA_TAX_TIMING = t('官網沒有寫這筆錢什麼時候給；它要等國稅局核定汰舊換新資格，所以可能要核定後才拿得到，請問車行。', 'The page does not say when this is paid; it depends on the tax office approving the scrap-and-replace claim, so it may come only after approval. Ask the dealer.');
 const NOV_UNKNOWN = t('2026 年 11 月的優惠，現場直接折抵；官方沒有寫以發票日還是領牌日為準，請問車行。', 'A November 2026 offer, deducted at the dealer; the offer does not say whether the invoice or the plate date counts, so ask the dealer.');
 
+// December 2026 (checked/dealer-offers-2026-12.*, read 2026-12-01). KYMCO, SYM and Yamaha posted
+// December offers with the same amounts as November and the window 2026/12/01-12/31 by plate date;
+// all three now say Taiwan's main island only (KYMCO, SYM: kymco-dec-main-island-only,
+// sym-dec-main-island-exclusions), so not Kinmen, Penghu or Lienchiang.
+const DEC = (r: string) => `checked/dealer-offers-2026-12.${r}`;
+const DEC_CHECKED = '2026-12-01';
+const KYMCO_MAIN_ISLAND = {
+  jurisdictions: ['kinmen', 'penghu', 'lienchiang'] as JurisdictionId[],
+  why: t('光陽 12 月的優惠只限台灣本島，離島買不到', 'KYMCO’s December offers are for Taiwan’s main island only, so not on the outlying islands'),
+};
+const SYM_MAIN_ISLAND = {
+  jurisdictions: ['kinmen', 'penghu', 'lienchiang'] as JurisdictionId[],
+  why: t('三陽 12 月的優惠只限台灣本島的經銷商，離島買不到', 'SYM’s December offers are only at dealers on Taiwan’s main island, so not on the outlying islands'),
+};
+const KYMCO_DEC_SCRAP = t(
+  '須於 2026 年 12 月 31 日前完成要報廢機車的報廢，並在 6 個月內向國稅局申請汰舊換新貨物稅，核定後才享有。光陽說各營業區域可以改用等值的其他方案，車行給的不一定是這筆現金，請問車行。',
+  'The scooter being replaced must be scrapped by December 31, 2026, and the goods-tax scrap-and-replace claim filed with the tax office within six months; paid only after approval. KYMCO says each sales region may give an equivalent instead, so the dealer may not give this as cash; ask the dealer.',
+);
+const KYMCO_DEC_CREDIT = t('2026 年 12 月在台灣本島領牌即享，現場直接折抵；網購、大賣場買的車不適用，也不能和其他優惠方案一起用。光陽說各營業區域可以改用等值的其他方案，車行給的不一定是這筆現金，請問車行。', 'For scooters plated in December 2026 on Taiwan’s main island, deducted at the dealer; not for scooters bought online or at hypermarkets, and not combined with other offer schemes. KYMCO says each sales region may give an equivalent instead, so the dealer may not give this as cash; ask the dealer.');
+const SYM_DEC_PLATE = t('2026 年 12 月在台灣本島的經銷商領牌即享，現場直接折抵；網購、大賣場買的車不適用。', 'For scooters plated in December 2026 at a dealer on Taiwan’s main island, deducted at the dealer; not for scooters bought online or at hypermarkets.');
+
 export const gasModels: GasModel[] = [
   {
     id: 'kymco-new-haomai-125-drum',
     brand: KYMCO,
     name: t('新豪邁125 鼓煞（SZ25AE）', 'New Haomai 125, drum brake (SZ25AE)'),
     displacementCc: 125,
-    listPrice: { value: 62000, sources: ['kymco-2026-11-new-haomai'], confidence: 'verified', research: ['gas-prices#kymco-newhaomai-list'], note: t('建議空車價，不含牌險。', 'Suggested price, excluding plate and insurance.') },
-    goodsTaxScrapCut: { value: 3600, sources: ['kymco-2026-11-new-haomai', 'kymco-goods-tax-models'], confidence: 'verified', research: ['gas-prices#kymco-gov-tax-table'] },
+    listPrice: { value: 62000, sources: ['kymco-2026-12-new-haomai'], confidence: 'verified', research: ['gas-prices#kymco-newhaomai-list', DEC('kymco-gas#kymco-newhaomai-dec-list')], note: t('建議空車價，不含牌險。', 'Suggested price, excluding plate and insurance.') },
+    goodsTaxScrapCut: { value: 3600, sources: ['kymco-2026-12-new-haomai', 'kymco-goods-tax-models'], confidence: 'verified', research: ['gas-prices#kymco-gov-tax-table', DEC('kymco-gas#kymco-newhaomai-dec-scrap-price')] },
     promos: [
       { id: 'kymco-new-haomai-credit-2026-11', name: t('光陽購車金（直扣）', 'KYMCO purchase credit (deducted at sale)'), amount: 6500, when: 'always', paid: 'at-purchase', validFrom: '2026-11-01', validTo: '2026-11-30', windowBasis: 'plate', conditionText: NOV_PLATE, sources: ['kymco-2026-11-new-haomai'], confidence: 'verified', research: ['gas-prices#kymco-newhaomai-list'] },
       { id: 'kymco-new-haomai-scrap-2026-11', name: t('光陽汰舊加碼', 'KYMCO scrap bonus'), amount: 1400, when: 'goods-tax-scrap', paid: 'after-approval', validFrom: '2026-11-01', validTo: '2026-11-30', windowBasis: 'plate', scrapBy: '2026-11-30', conditionText: KYMCO_SCRAP_PROMO_TEXT, sources: ['kymco-2026-11-new-haomai'], confidence: 'verified', research: ['gas-prices#kymco-newhaomai-scrap-price', 'gas-prices#promo-condition-scrap'] },
+      { id: 'kymco-new-haomai-credit-2026-12', name: t('光陽購車金（直扣）', 'KYMCO purchase credit (deducted at sale)'), amount: 6500, when: 'always', paid: 'at-purchase', validFrom: '2026-12-01', validTo: '2026-12-31', windowBasis: 'plate', notIn: KYMCO_MAIN_ISLAND, conditionText: KYMCO_DEC_CREDIT, sources: ['kymco-2026-12-new-haomai'], confidence: 'verified', research: [DEC('kymco-gas#kymco-newhaomai-dec-credit'), DEC('kymco-gas#kymco-dec-main-island-only')] },
+      { id: 'kymco-new-haomai-scrap-2026-12', name: t('光陽汰舊加碼', 'KYMCO scrap bonus'), amount: 1400, when: 'goods-tax-scrap', paid: 'after-approval', validFrom: '2026-12-01', validTo: '2026-12-31', windowBasis: 'plate', scrapBy: '2026-12-31', notIn: KYMCO_MAIN_ISLAND, conditionText: KYMCO_DEC_SCRAP, sources: ['kymco-2026-12-new-haomai'], confidence: 'verified', research: [DEC('kymco-gas#kymco-newhaomai-dec-scrap'), DEC('kymco-gas#kymco-dec-main-island-only')] },
     ],
+    offersCheckedThrough: DEC_CHECKED,
     fuelEconomy: { value: 61.5, sources: [...FUEL], confidence: 'verified', research: fuelResearch, note: t('能源署測試值，實際騎乘通常較低。', 'Energy Administration test figure; real riding is usually lower.') },
     calculator: true,
   },
@@ -52,12 +77,15 @@ export const gasModels: GasModel[] = [
     brand: KYMCO,
     name: t('GP 125 USB都會版 鼓煞（SJ25ZG）', 'GP 125 USB city edition, drum brake (SJ25ZG)'),
     displacementCc: 125,
-    listPrice: { value: 59000, sources: ['kymco-2026-11-gp125'], confidence: 'verified', research: ['gas-prices#kymco-gp125-list'], note: t('建議空車價，不含牌險。', 'Suggested price, excluding plate and insurance.') },
-    goodsTaxScrapCut: { value: 3200, sources: ['kymco-2026-11-gp125', 'kymco-goods-tax-models'], confidence: 'verified', research: ['gas-prices#kymco-gov-tax-table'] },
+    listPrice: { value: 59000, sources: ['kymco-2026-12-gp125'], confidence: 'verified', research: ['gas-prices#kymco-gp125-list', DEC('kymco-gas#kymco-gp125-dec-list')], note: t('建議空車價，不含牌險。', 'Suggested price, excluding plate and insurance.') },
+    goodsTaxScrapCut: { value: 3200, sources: ['kymco-2026-12-gp125', 'kymco-goods-tax-models'], confidence: 'verified', research: ['gas-prices#kymco-gov-tax-table', DEC('kymco-gas#kymco-gp125-dec-scrap-price')] },
     promos: [
       { id: 'kymco-gp125-credit-2026-11', name: t('光陽購車金（直扣）', 'KYMCO purchase credit (deducted at sale)'), amount: 6500, when: 'always', paid: 'at-purchase', validFrom: '2026-11-01', validTo: '2026-11-30', windowBasis: 'unknown', conditionText: NOV_UNKNOWN, sources: ['kymco-2026-11-gp125'], confidence: 'verified', research: ['gas-prices#kymco-gp125-list'] },
       { id: 'kymco-gp125-scrap-2026-11', name: t('光陽汰舊再加碼', 'KYMCO scrap bonus'), amount: 1400, when: 'goods-tax-scrap', paid: 'after-approval', validFrom: '2026-11-01', validTo: '2026-11-30', windowBasis: 'unknown', scrapBy: '2026-11-30', conditionText: KYMCO_SCRAP_PROMO_TEXT, sources: ['kymco-2026-11-gp125'], confidence: 'verified', research: ['gas-prices#kymco-gp125-scrap-price', 'gas-prices#promo-condition-scrap'] },
+      { id: 'kymco-gp125-credit-2026-12', name: t('光陽購車金（直扣）', 'KYMCO purchase credit (deducted at sale)'), amount: 6500, when: 'always', paid: 'at-purchase', validFrom: '2026-12-01', validTo: '2026-12-31', windowBasis: 'plate', notIn: KYMCO_MAIN_ISLAND, conditionText: t('2026 年 12 月在台灣本島領牌即享，現場直接折抵；網購、大賣場買的車不適用。光陽說各營業區域可以改用等值的其他方案，車行給的不一定是這筆現金，請問車行。', 'For scooters plated in December 2026 on Taiwan’s main island, deducted at the dealer; not for scooters bought online or at hypermarkets. KYMCO says each sales region may give an equivalent instead, so the dealer may not give this as cash; ask the dealer.'), sources: ['kymco-2026-12-gp125'], confidence: 'verified', research: [DEC('kymco-gas#kymco-gp125-dec-credit'), DEC('kymco-gas#kymco-dec-main-island-only')] },
+      { id: 'kymco-gp125-scrap-2026-12', name: t('光陽汰舊再加碼（電匯）', 'KYMCO scrap bonus (bank transfer)'), amount: 1400, when: 'goods-tax-scrap', paid: 'after-approval', validFrom: '2026-12-01', validTo: '2026-12-31', windowBasis: 'plate', scrapBy: '2026-12-31', notIn: KYMCO_MAIN_ISLAND, conditionText: KYMCO_DEC_SCRAP, sources: ['kymco-2026-12-gp125'], confidence: 'verified', research: [DEC('kymco-gas#kymco-gp125-dec-scrap'), DEC('kymco-gas#kymco-dec-main-island-only')] },
     ],
+    offersCheckedThrough: DEC_CHECKED,
     fuelEconomy: null,
     calculator: {
       excluded: t('全國最便宜的 125cc 燃油售價之一（汰舊 45,600 元），但我們沒有可引用的官方油耗數字，無法計算油錢，暫不列入計算。', 'One of the cheapest 125cc gasoline-scooter prices (NT$45,600 with scrapping), but we have no citable official fuel-economy figure, so fuel costs cannot be computed; left out of the calculator for now.'),
@@ -68,11 +96,13 @@ export const gasModels: GasModel[] = [
     brand: KYMCO,
     name: t('新K1特仕版125（SZ25BD）', 'New K1 special edition 125 (SZ25BD)'),
     displacementCc: 125,
-    listPrice: { value: 77800, sources: ['kymco-2026-11-k1'], confidence: 'verified', research: ['gas-prices#kymco-k1-list'], note: t('建議空車價，前後碟煞。', 'Suggested price, disc brakes front and rear.') },
-    goodsTaxScrapCut: { value: 4000, sources: ['kymco-2026-11-k1'], confidence: 'verified', research: ['gas-prices#kymco-k1-list'] },
+    listPrice: { value: 77800, sources: ['kymco-2026-12-k1'], confidence: 'verified', research: ['gas-prices#kymco-k1-list', DEC('kymco-gas#kymco-k1-dec-list')], note: t('建議空車價，前後碟煞。', 'Suggested price, disc brakes front and rear.') },
+    goodsTaxScrapCut: { value: 4000, sources: ['kymco-2026-12-k1'], confidence: 'verified', research: ['gas-prices#kymco-k1-list', DEC('kymco-gas#kymco-k1-dec-list')] },
     promos: [
       { id: 'kymco-k1-credit-2026-11', name: t('光陽購車金（直扣）', 'KYMCO purchase credit (deducted at sale)'), amount: 11000, when: 'always', paid: 'at-purchase', validFrom: '2026-11-01', validTo: '2026-11-30', windowBasis: 'unknown', conditionText: NOV_UNKNOWN, sources: ['kymco-2026-11-k1'], confidence: 'verified', research: ['gas-prices#kymco-k1-list'] },
+      { id: 'kymco-k1-credit-2026-12', name: t('光陽購車金（直扣）', 'KYMCO purchase credit (deducted at sale)'), amount: 11000, when: 'always', paid: 'at-purchase', validFrom: '2026-12-01', validTo: '2026-12-31', windowBasis: 'plate', notIn: KYMCO_MAIN_ISLAND, conditionText: KYMCO_DEC_CREDIT, sources: ['kymco-2026-12-k1'], confidence: 'verified', research: [DEC('kymco-gas#kymco-k1-dec-credit'), DEC('kymco-gas#kymco-dec-main-island-only')] },
     ],
+    offersCheckedThrough: DEC_CHECKED,
     fuelEconomy: { value: 60.7, sources: [...FUEL], confidence: 'verified', research: fuelResearch },
     calculator: true,
   },
@@ -81,7 +111,7 @@ export const gasModels: GasModel[] = [
     brand: SYM,
     name: t('迪爵125 鼓煞（2026 年式）', 'DUKE 125, drum brake (2026)'),
     displacementCc: 125,
-    listPrice: { value: 78500, sources: ['nownews-2026-08-duke-price-sales'], confidence: 'secondary', research: ['gas-prices#sym-duke125-list'], note: t('三陽官網未列原價，此為媒體報導的原價。', 'SYM does not publish the price on its site; this is the price reported by the media.') },
+    listPrice: { value: 78500, sources: ['nownews-2026-08-duke-price-sales'], confidence: 'secondary', research: ['gas-prices#sym-duke125-list', DEC('sym-gas#sym-duke125-list-media-recheck'), DEC('sym-gas#sym-no-list-price-official')], note: t('三陽官網未列原價，此為媒體報導的原價。', 'SYM does not publish the price on its site; this is the price reported by the media.') },
     plateInsuranceIncluded: {
       value: 2000,
       sources: ['nownews-2026-08-duke-price-sales', 'tvbs-cars-2026-06-new-duke'],
@@ -90,7 +120,7 @@ export const gasModels: GasModel[] = [
       research: ['gas-prices#sym-duke-includes-plate-insurance'],
       note: t('三陽的原價看來含約 2,000 元牌險（兩筆報導的金額都要扣掉這 2,000 元才算得通）；為與其他品牌比較，計算先扣除。', 'SYM’s price appears to include about NT$2,000 for plate and insurance (two reported breakdowns only add up once it is removed); we remove it to compare like with like.'),
     },
-    goodsTaxScrapCut: { value: 4000, sources: ['sym-2026-11-offers'], confidence: 'verified', research: ['gas-prices#sym-duke125-nov-promo'] },
+    goodsTaxScrapCut: { value: 4000, sources: ['sym-2026-12-offers'], confidence: 'verified', research: ['gas-prices#sym-duke125-nov-promo', DEC('sym-gas#sym-duke-govtax-2026-12')] },
     promos: [
       { id: 'sym-duke-credit-2026-11', name: t('三陽購車補助金（直扣）', 'SYM purchase credit (deducted at sale)'), amount: 15500, when: 'always', paid: 'at-purchase', validFrom: '2026-11-02', validTo: '2026-11-30', windowBasis: 'plate', conditionText: NOV_PLATE, sources: ['sym-2026-11-offers'], confidence: 'verified', research: ['gas-prices#sym-duke125-nov-promo'] },
       {
@@ -107,7 +137,24 @@ export const gasModels: GasModel[] = [
         confidence: 'verified',
         research: ['gas-prices#sym-duke125-nov-promo'],
       },
+      { id: 'sym-duke-credit-2026-12', name: t('三陽購車補助金（直扣）', 'SYM purchase credit (deducted at sale)'), amount: 15500, when: 'always', paid: 'at-purchase', validFrom: '2026-12-01', validTo: '2026-12-31', windowBasis: 'plate', notIn: SYM_MAIN_ISLAND, conditionText: SYM_DEC_PLATE, sources: ['sym-2026-12-offers'], confidence: 'verified', research: [DEC('sym-gas#sym-duke-credit-2026-12'), DEC('sym-gas#sym-dec-main-island-exclusions')] },
+      {
+        id: 'sym-duke-scrap-2026-12',
+        name: t('迪爵熱銷汰舊再加碼（電匯）', 'SYM DUKE scrap bonus (bank transfer)'),
+        amount: 6000,
+        when: 'goods-tax-scrap',
+        paid: 'after-approval',
+        validFrom: '2026-12-01',
+        validTo: '2026-12-31',
+        windowBasis: 'plate',
+        notIn: SYM_MAIN_ISLAND,
+        conditionText: t('須汰舊，條件和國稅局汰舊換新貨物稅減徵 4,000 元相同，並要向國稅局申請；以電匯給付，官網沒有寫什麼時候給；以 12 月領牌日為準。', 'Requires scrapping, on the same conditions as the tax office’s NT$4,000 scrap-and-replace goods-tax cut, with an application to the tax office; paid by bank transfer, and the page does not say when; the December plate date counts.'),
+        sources: ['sym-2026-12-offers'],
+        confidence: 'verified',
+        research: [DEC('sym-gas#sym-duke-scrap-2026-12'), DEC('sym-gas#sym-dec-main-island-exclusions')],
+      },
     ],
+    offersCheckedThrough: DEC_CHECKED,
     fuelEconomy: { value: 60.9, sources: [...FUEL], confidence: 'verified', research: ['gas-prices#fuel-duke125-2026', 'gas-prices#fuel-ranking-2026'] },
     calculator: true,
     note: t('2026 上半年掛牌數第一的機車。', 'The best-selling scooter in the first half of 2026.'),
@@ -117,7 +164,7 @@ export const gasModels: GasModel[] = [
     brand: SYM,
     name: t('全新迪爵125 電驅版 鼓煞', 'New DUKE 125 hybrid-assist, drum brake'),
     displacementCc: 125,
-    listPrice: { value: 81500, sources: ['tvbs-cars-2026-06-new-duke'], confidence: 'verified', research: ['gas-prices#sym-new-duke-ev-list'] },
+    listPrice: { value: 81500, sources: ['tvbs-cars-2026-06-new-duke'], confidence: 'verified', research: ['gas-prices#sym-new-duke-ev-list', DEC('sym-gas#sym-new-duke-list-media-recheck')] },
     plateInsuranceIncluded: {
       value: 2000,
       sources: ['tvbs-cars-2026-06-new-duke'],
@@ -126,11 +173,14 @@ export const gasModels: GasModel[] = [
       research: ['gas-prices#sym-duke-includes-plate-insurance', 'gas-prices#sym-newduke-nov-nonscrap'],
       note: t('TVBS 內文說不含牌險，但表格標示含牌險並扣掉 2,000 元；計算先扣除以便比較。', 'TVBS’s text says the price excludes plate and insurance, but its table is headed as including them and subtracts NT$2,000; we remove it to compare.'),
     },
-    goodsTaxScrapCut: { value: 4000, sources: ['tvbs-cars-2026-06-new-duke', 'sym-2026-11-offers'], confidence: 'verified', research: ['gas-prices#sym-new-duke-ev-list'] },
+    goodsTaxScrapCut: { value: 4000, sources: ['tvbs-cars-2026-06-new-duke', 'sym-2026-12-offers'], confidence: 'verified', research: ['gas-prices#sym-new-duke-ev-list', DEC('sym-gas#sym-new-duke-govtax-2026-12')] },
     promos: [
       { id: 'sym-new-duke-credit-2026-11', name: t('三陽購車補助金（直扣）', 'SYM purchase credit (deducted at sale)'), amount: 10000, when: 'always', paid: 'at-purchase', validFrom: '2026-11-02', validTo: '2026-11-30', windowBasis: 'plate', conditionText: NOV_PLATE, sources: ['sym-2026-11-offers'], confidence: 'verified', research: ['gas-prices#sym-duke125-nov-promo'] },
       { id: 'sym-new-duke-extra-2026-11', name: t('三陽首購加碼（直扣）', 'SYM extra credit (deducted at sale)'), amount: 6000, when: 'always', paid: 'at-purchase', validFrom: '2026-11-02', validTo: '2026-11-30', windowBasis: 'plate', conditionText: NOV_PLATE, sources: ['sym-2026-11-offers'], confidence: 'verified', research: ['gas-prices#sym-duke125-nov-promo', 'gas-prices#sym-newduke-nov-nonscrap'] },
+      { id: 'sym-new-duke-credit-2026-12', name: t('三陽購車補助金（直扣）', 'SYM purchase credit (deducted at sale)'), amount: 10000, when: 'always', paid: 'at-purchase', validFrom: '2026-12-01', validTo: '2026-12-31', windowBasis: 'plate', notIn: SYM_MAIN_ISLAND, conditionText: SYM_DEC_PLATE, sources: ['sym-2026-12-offers'], confidence: 'verified', research: [DEC('sym-gas#sym-new-duke-credit-2026-12'), DEC('sym-gas#sym-dec-main-island-exclusions')] },
+      { id: 'sym-new-duke-extra-2026-12', name: t('全新迪爵熱銷再加碼購車金（直扣）', 'SYM New DUKE extra purchase credit (deducted at sale)'), amount: 6000, when: 'always', paid: 'at-purchase', validFrom: '2026-12-01', validTo: '2026-12-31', windowBasis: 'plate', notIn: SYM_MAIN_ISLAND, conditionText: SYM_DEC_PLATE, sources: ['sym-2026-12-offers'], confidence: 'verified', research: [DEC('sym-gas#sym-new-duke-extra-2026-12'), DEC('sym-gas#sym-dec-main-island-exclusions')] },
     ],
+    offersCheckedThrough: DEC_CHECKED,
     fuelEconomy: { value: 65.6, sources: [...FUEL], confidence: 'verified', research: fuelResearch },
     calculator: true,
   },
@@ -139,8 +189,8 @@ export const gasModels: GasModel[] = [
     brand: YAMAHA,
     name: t('Jog 125（2026 年式，前後鼓煞）', 'Jog 125 (2026, drum brake)'),
     displacementCc: 125,
-    listPrice: { value: 66000, sources: ['yamaha-jog-2026-11-offer', 'tvbs-cars-2026-05-jog'], confidence: 'verified', research: ['gas-prices#yamaha-jog125-list'], note: t('建議售價，不含牌險。', 'Suggested price, excluding plate and insurance.') },
-    goodsTaxScrapCut: { value: 4000, sources: ['yamaha-jog-2026-11-offer'], confidence: 'verified', research: ['gas-baseline-r2#r2-yamaha-jog-nov-official'] },
+    listPrice: { value: 66000, sources: ['yamaha-jog-2026-12-offer', 'tvbs-cars-2026-05-jog'], confidence: 'verified', research: ['gas-prices#yamaha-jog125-list', DEC('yamaha-gas#yamaha-jog-dec-list')], note: t('建議售價，不含牌險。', 'Suggested price, excluding plate and insurance.') },
+    goodsTaxScrapCut: { value: 4000, sources: ['yamaha-jog-2026-12-offer'], confidence: 'verified', research: ['gas-baseline-r2#r2-yamaha-jog-nov-official', DEC('yamaha-gas#yamaha-jog-dec-gov-tax')] },
     promos: [
       { id: 'yamaha-jog-credit-2026-11', name: t('山葉購車金', 'Yamaha purchase credit'), amount: 7000, when: 'always', paid: 'at-purchase', validFrom: '2026-11-01', validTo: '2026-11-30', windowBasis: 'plate', notIn: YAMAHA_MAIN_ISLAND, conditionText: t('11 月在台灣本島的實體經銷商領牌就有；網購不適用。', 'Any buyer plating in November at a physical dealer on Taiwan’s main island; not for online purchases.'), sources: ['yamaha-jog-2026-11-offer'], confidence: 'verified', research: ['gas-baseline-r2#r2-yamaha-jog-nov-official'] },
       {
@@ -161,10 +211,49 @@ export const gasModels: GasModel[] = [
         research: ['gas-baseline-r2#r2-yamaha-jog-nov-official'],
       },
       { id: 'yamaha-jog-scrap-2026-11', name: t('山葉 40 週年汰舊加碼感謝金', 'Yamaha 40th-anniversary scrap bonus'), amount: 1000, when: 'goods-tax-scrap', paid: 'after-approval', validFrom: '2026-11-01', validTo: '2026-11-30', windowBasis: 'plate', notIn: YAMAHA_MAIN_ISLAND, note: YAMAHA_TAX_TIMING, conditionText: t('要報廢機車，並符合國稅局的汰舊換新資格。', 'Requires scrapping a scooter and qualifying for the tax office’s scrap-and-replace cut.'), sources: ['yamaha-jog-2026-11-offer'], confidence: 'verified', research: ['gas-baseline-r2#r2-yamaha-jog-nov-official'] },
+      { id: 'yamaha-jog-credit-2026-12', name: t('山葉購車金', 'Yamaha purchase credit'), amount: 7000, when: 'always', paid: 'at-purchase', validFrom: '2026-12-01', validTo: '2026-12-31', windowBasis: 'plate', notIn: YAMAHA_MAIN_ISLAND, conditionText: t('12 月在台灣本島的實體經銷商領牌就有；網購不適用。', 'Any buyer plating in December at a physical dealer on Taiwan’s main island; not for online purchases.'), sources: ['yamaha-jog-2026-12-offer'], confidence: 'verified', research: [DEC('yamaha-gas#yamaha-jog-dec-credit'), DEC('yamaha-gas#yamaha-jog-dec-region')] },
+      {
+        id: 'yamaha-jog-conditional-2026-12',
+        name: t('山葉符合貨物稅減免資格加碼購車金', 'Yamaha extra credit for buyers qualifying for the goods-tax cut'),
+        amount: 5000,
+        when: 'goods-tax-scrap',
+        ambiguousScrap: true,
+        paid: 'after-approval',
+        validFrom: '2026-12-01',
+        validTo: '2026-12-31',
+        windowBasis: 'plate',
+        notIn: YAMAHA_MAIN_ISLAND,
+        conditionText: t('官網只寫「符合政府貨物稅減免資格」，沒寫是否須汰舊；計算保守地當作須汰舊，沒有機車可報廢的人也可能拿到（價格會再低 5,000 元），請問車行。', 'The page says only “qualifying for the government goods-tax cut” without saying whether scrapping is needed; we treat it as scrap-only, but a buyer with nothing to scrap may also get it (NT$5,000 less), so ask the dealer.'),
+        note: YAMAHA_TAX_TIMING,
+        sources: ['yamaha-jog-2026-12-offer'],
+        confidence: 'verified',
+        research: [DEC('yamaha-gas#yamaha-jog-dec-conditional'), DEC('yamaha-gas#yamaha-jog-dec-region')],
+      },
+      {
+        id: 'yamaha-jog-scrap-2026-12',
+        name: t('山葉 40 週年汰舊加碼感謝金', 'Yamaha 40th-anniversary scrap bonus'),
+        amount: 1000,
+        when: 'goods-tax-scrap',
+        paid: 'after-approval',
+        validFrom: '2026-12-01',
+        validTo: '2026-12-31',
+        windowBasis: 'plate',
+        notIn: YAMAHA_MAIN_ISLAND,
+        note: YAMAHA_TAX_TIMING,
+        // yamaha-all-dec-friend-scrap: a second December NT$1,000 for scrapping (promo-2026-total); the checker: do not add it without a dealer's word, or it may be counted twice
+        conditionText: t(
+          '要報廢機車，並符合國稅局的汰舊換新資格。Yamaha 12 月另有指定車系（含 JOG）的汰舊加碼 1,000 元，官網寫「可享原優惠以外」，但沒寫是不是也加在這筆 40 週年汰舊加碼之上，所以沒有算進去，請問車行。',
+          'Requires scrapping a scooter and qualifying for the tax office’s scrap-and-replace cut. Yamaha also lists a December NT$1,000 scrap bonus on selected models, the Jog among them, “on top of the original offer”; it does not say whether that also comes on top of this NT$1,000, so it is not counted here. Ask the dealer.',
+        ),
+        sources: ['yamaha-jog-2026-12-offer', 'yamaha-2026-12-friend-scrap'],
+        confidence: 'verified',
+        research: [DEC('yamaha-gas#yamaha-jog-dec-scrap-bonus'), DEC('yamaha-gas#yamaha-jog-dec-region'), DEC('yamaha-gas#yamaha-all-dec-friend-scrap')],
+      },
     ],
+    offersCheckedThrough: DEC_CHECKED,
     fuelEconomy: { value: 57.6, sources: [...FUEL], confidence: 'verified', research: fuelResearch },
     calculator: true,
-    note: t('沒有機車可報廢時，Yamaha 11 月優惠價約 57,000 元（若 5,000 元加碼不必汰舊則約 52,000 元）；46,700 元的廣告價須汰舊。2025 年全年第二暢銷的機車。', 'With nothing to scrap, the November price is about NT$57,000 (about NT$52,000 if the NT$5,000 extra does not need scrapping); the advertised NT$46,700 needs scrapping. The second best-selling scooter of 2025.'),
+    note: t('沒有機車可報廢時，Yamaha 12 月優惠價約 57,000 元（若 5,000 元加碼不必汰舊則約 52,000 元）；46,700 元的廣告價須汰舊。2025 年全年第二暢銷的機車。', 'With nothing to scrap, the December price is about NT$57,000 (about NT$52,000 if the NT$5,000 extra does not need scrapping); the advertised NT$46,700 needs scrapping. The second best-selling scooter of 2025.'),
   },
 ];
 
@@ -200,10 +289,11 @@ export const evModels: EvModel[] = [
       value: 59980,
       sources: ['gogoro-subsidy-calculator-data', 'gogoro-2026-ezzy-promo'],
       confidence: 'verified',
-      research: ['gogoro-official-r2#gogoro-official-list-prices', 'gogoro-official-r2#list-prices-roo-cash'],
+      research: ['gogoro-official-r2#gogoro-official-list-prices', 'gogoro-official-r2#list-prices-roo-cash', DEC('gogoro#gogoro-ezzy-list-price-dec'), DEC('gogoro#gogoro-ezzy-color-2000-dec')],
       note: t('基本色59,980元（Gogoro自己的價格資料）；四款新色原價61,980元，活動期間至 2026 年 12 月 31 日同樣折到59,980元。', 'Base colors NT$59,980 (Gogoro’s own price data); the four new colors list at NT$61,980 and are discounted to NT$59,980 until December 31, 2026.'),
     },
     promos: [],
+    offersCheckedThrough: DEC_CHECKED,
     domesticCells: 'unknown',
     battery: { system: 'gogoro', count: 1, basis: { text: t('Gogoro 活動頁：「購買單顆電池之全新智慧電動機車EZZY」。', 'Gogoro offer page: EZZY is a single-battery scooter.'), sources: ['gogoro-2026-ezzy-promo'], confidence: 'verified', research: ['gogoro-official-r2#gogoro-model-battery-plate'] } },
     efficiency: gogoroSingleEfficiency,
@@ -228,8 +318,9 @@ export const evModels: EvModel[] = [
     moeaClass: 'heavy-1-2',
     moeaClassBasis: { text: t('經濟部清單上的 Gogoro 白牌車款都是普通重型第 1 級（7,000 元級）；Gogoro 自己的計算也套用 7,000 元。', 'Every Gogoro white-plate code on the MOEA list is heavy class (普通重型) level 1 (NT$7,000 tier); Gogoro’s own calculator applies NT$7,000.'), sources: ['meid-approved-models-csv', 'gogoro-subsidy-calculator-data'], confidence: 'verified', research: ['gogoro-official-r2#moea-gogoro-approved-models'] },
     moeaListed: 'yes',
-    listPrice: { value: 74980, sources: ['gogoro-subsidy-calculator-data'], confidence: 'verified', research: ['gogoro-official-r2#gogoro-official-list-prices'], note: t('Gogoro自己的補助計算價格資料（2026 年 11 月 23 日）。', 'Gogoro’s own subsidy-calculator price data (November 23, 2026).') },
+    listPrice: { value: 74980, sources: ['gogoro-subsidy-calculator-data'], confidence: 'verified', research: ['gogoro-official-r2#gogoro-official-list-prices', DEC('gogoro#gogoro-ezzy500-list-price-dec')], note: t('Gogoro自己的補助計算價格資料（2026 年 11 月 23 日）。', 'Gogoro’s own subsidy-calculator price data (November 23, 2026).') },
     promos: [],
+    offersCheckedThrough: DEC_CHECKED,
     domesticCells: 'unknown',
     battery: { system: 'gogoro', count: 2, basis: { text: t('Gogoro 官網：「雙電池配置」。', 'Gogoro’s page: “dual-battery configuration.”'), sources: ['gogoro-ezzy-500-page'], confidence: 'verified', research: ['gogoro-official-r2#gogoro-model-battery-plate'] } },
     efficiency: {
@@ -260,10 +351,11 @@ export const evModels: EvModel[] = [
       value: 49812,
       sources: ['ionex-gov-calculator'],
       confidence: 'verified',
-      research: ['other-ev-brands#ionex-coolone-price'],
+      research: ['other-ev-brands#ionex-coolone-price', DEC('ionex#ionex-coolone-list-dec')],
       note: t('取自 Ionex 補助計算頁上的價格，不是印出來的建議售價，請向門市確認。', 'Taken from the price field in Ionex’s subsidy calculator, not a printed list price; confirm the shop price.'),
     },
     promos: [],
+    offersCheckedThrough: DEC_CHECKED,
     moeaListed: 'unknown',
     moeaListBasis: 'not-in-file',
     domesticCells: 'unknown',
@@ -290,10 +382,11 @@ export const evModels: EvModel[] = [
       value: 59808,
       sources: ['ionex-gov-calculator'],
       confidence: 'verified',
-      research: ['other-ev-brands#ionex-air-spec'],
+      research: ['other-ev-brands#ionex-air-spec', DEC('ionex#ionex-ione-air-list-dec')],
       note: t('取自 Ionex 補助計算頁上的價格，不是印出來的建議售價，請向門市確認。', 'Taken from the price field in Ionex’s subsidy calculator, not a printed list price; confirm the shop price.'),
     },
     promos: [],
+    offersCheckedThrough: DEC_CHECKED,
     moeaListed: 'yes',
     domesticCells: 'unknown',
     battery: { system: 'ionex', count: 1, basis: { text: t('產品頁：單顆 1,743 Wh 換電電池。', 'Product page: one 1,743 Wh swappable battery.'), sources: ['ionex-ione-air-product'], confidence: 'verified', research: ['other-ev-brands#ionex-air-battery'] } },
@@ -322,8 +415,9 @@ export const evModels: EvModel[] = [
     plateClassBasis: { text: t('報導未寫車種等級；「最低入手價」套用台北市重型最高補助，推定為普通重型。', 'Reports do not state the class; the “lowest price” applies Taipei’s heavy-class maximum, so we infer heavy.'), sources: ['tvbs-cars-2026-06-ev-sales'], confidence: 'secondary', research: ['other-ev-brands#gogoro-luna-lowest'] },
     moeaClass: 'heavy-1-2',
     moeaClassBasis: { text: t('推定為普通重型。', 'Inferred heavy class.'), sources: ['tvbs-cars-2026-06-ev-sales'], confidence: 'secondary', research: ['other-ev-brands#gogoro-luna-lowest'] },
-    listPrice: { value: 83980, sources: ['gogoro-subsidy-calculator-data', 'tvbs-cars-2026-06-ev-sales'], confidence: 'verified', research: ['gogoro-official-r2#gogoro-official-list-prices'] },
+    listPrice: { value: 83980, sources: ['gogoro-subsidy-calculator-data', 'tvbs-cars-2026-06-ev-sales'], confidence: 'verified', research: ['gogoro-official-r2#gogoro-official-list-prices', DEC('gogoro#gogoro-luna-list-price-dec')] },
     promos: [],
+    offersCheckedThrough: DEC_CHECKED,
     moeaListed: 'yes',
     domesticCells: 'unknown',
     battery: { system: 'gogoro', count: null, basis: { text: t('單顆或雙顆電池沒有查證到，無法決定適用的資費方案。', 'Whether it uses one or two batteries could not be checked, so the applicable plan cannot be chosen.'), sources: ['tvbs-cars-2026-06-ev-sales'], confidence: 'secondary', research: ['gogoro#specs-other'] } },
@@ -342,8 +436,9 @@ export const evModels: EvModel[] = [
     plateClassBasis: { text: t('車種等級為推定。', 'Class inferred.'), sources: ['ionex-gov-calculator'], confidence: 'secondary', research: ['other-ev-brands#ionex-ione-price'] },
     moeaClass: 'heavy-1-2',
     moeaClassBasis: { text: t('推定為普通重型。', 'Inferred heavy class.'), sources: ['ionex-gov-calculator'], confidence: 'secondary', research: ['other-ev-brands#ionex-ione-price'] },
-    listPrice: { value: 69804, sources: ['ionex-gov-calculator'], confidence: 'verified', research: ['other-ev-brands#ionex-ione-price'] },
+    listPrice: { value: 69804, sources: ['ionex-gov-calculator'], confidence: 'verified', research: ['other-ev-brands#ionex-ione-price', DEC('ionex#ionex-ione-list-dec')] },
     promos: [],
+    offersCheckedThrough: DEC_CHECKED,
     moeaListed: 'yes',
     domesticCells: 'unknown',
     battery: { system: 'ionex', count: null, basis: { text: t('單顆或雙顆電池沒有查證到。', 'Single or dual battery could not be checked.'), sources: ['ionex-gov-calculator'], confidence: 'secondary', research: ['other-ev-brands#ionex-ione-price'] } },
@@ -366,12 +461,13 @@ export const evModels: EvModel[] = [
     moeaListBasis: 'not-checked',
     listPrice: {
       value: 58000,
-      sources: ['pchome-zau-es1000'],
+      sources: ['zau-es1000-price', 'pchome-zau-es1000'],
       confidence: 'verified',
-      research: ['home-charge-evs-r2#zau-es1000-price'],
-      note: t('PChome零售價（劃掉的價格62,000元）；ZAU官網沒有公布建議售價，車行實際價格請直接問車行。', 'PChome retail price (struck-through NT$62,000); ZAU publishes no list price; ask a dealer for the shop price.'),
+      research: ['home-charge-evs-r2#zau-es1000-price', DEC('zau#zau-es1000-maker-list-price'), DEC('zau#zau-es1000-pchome-unchanged')],
+      note: t('ZAU官網的建議售價（含電池 1 顆，官網圖片的日期是 2025 年 6 月）；PChome零售價相同（劃掉的價格62,000元）。官網沒有寫這個價格含不含牌險，車行實際價格請直接問車行。', 'ZAU’s own suggested price, with one battery (from an image on its site dated June 2025); PChome lists the same price (struck-through NT$62,000). ZAU does not say whether it includes plate and insurance; ask a dealer for the shop price.'),
     },
     promos: [],
+    offersCheckedThrough: DEC_CHECKED,
     domesticCells: 'unknown',
     battery: { system: 'home', count: 1, basis: { text: t('官方規格：抽取式鋰電池 1 顆，60V/21.5Ah（1,290 Wh），一般插座充電 4.5 至 5.5 小時。', 'Official spec: one removable lithium battery, 60V/21.5Ah (1,290 Wh), 4.5–5.5 h on a normal socket.'), sources: ['zau-es1000-spec'], confidence: 'verified', research: ['home-charge-evs-r2#zau-es1000-spec'] } },
     efficiency: {
@@ -416,10 +512,11 @@ export const evModels: EvModel[] = [
       value: 75810,
       sources: ['ionex-gov-calculator', 'ctee-2025-09-ionex-fly-techno'],
       confidence: 'verified',
-      research: ['other-ev-brands#ionex-ione-price', 'other-ev-brands#ionex-flyt-news-price'],
-      note: t('取自 Ionex 補助計算頁上的價格（2026 年 11 月 25 日）；2025 年 9 月上市時的建議售價為75,800元。請向門市確認。', 'From the price field in Ionex’s subsidy calculator (November 25, 2026); the launch list price in September 2025 was NT$75,800. Confirm the dealer’s price.'),
+      research: ['other-ev-brands#ionex-ione-price', 'other-ev-brands#ionex-flyt-news-price', DEC('ionex#ionex-flyt-list-dec')],
+      note: t('取自 Ionex 補助計算頁上的價格（2026 年 12 月 1 日查）；2025 年 9 月上市時的建議售價為75,800元。請向門市確認。', 'From the price field in Ionex’s subsidy calculator (read December 1, 2026); the launch list price in September 2025 was NT$75,800. Confirm the dealer’s price.'),
     },
     promos: [],
+    offersCheckedThrough: DEC_CHECKED,
     moeaListed: 'unknown',
     moeaListBasis: 'not-in-file',
     domesticCells: 'unknown',
@@ -455,12 +552,13 @@ export const evModels: EvModel[] = [
     moeaListBasis: 'not-checked',
     listPrice: {
       value: 79000,
-      sources: ['pchome-zau-es2000'],
+      sources: ['zau-es2000-price', 'pchome-zau-es2000'],
       confidence: 'verified',
-      research: ['home-charge-evs-r2#zau-es2000-price'],
-      note: t('PChome零售價（劃掉的價格82,000元）；ZAU官網沒有公布建議售價，車行實際價格請直接問車行。', 'PChome retail price (struck-through NT$82,000); ZAU publishes no list price; ask a dealer for the shop price.'),
+      research: ['home-charge-evs-r2#zau-es2000-price', DEC('zau#zau-es2000-maker-list-price'), DEC('zau#zau-es2000-pchome-unchanged')],
+      note: t('ZAU官網的建議售價（含電池 2 顆，官網圖片的日期是 2025 年 6 月）；PChome零售價相同（劃掉的價格82,000元）。官網沒有寫這個價格含不含牌險，車行實際價格請直接問車行。', 'ZAU’s own suggested price, with two batteries (from an image on its site dated June 2025); PChome lists the same price (struck-through NT$82,000). ZAU does not say whether it includes plate and insurance; ask a dealer for the shop price.'),
     },
     promos: [],
+    offersCheckedThrough: DEC_CHECKED,
     domesticCells: 'unknown',
     battery: { system: 'home', count: 2, basis: { text: t('官方規格：抽取式鋰電池 2 顆串聯，36V×2×30Ah＝2,200 Wh，充電 7.5 至 8.5 小時。', 'Official spec: two removable lithium batteries in series, 36V × 2 × 30Ah = 2,200 Wh, 7.5–8.5 h to charge.'), sources: ['zau-es2000-spec'], confidence: 'verified', research: ['home-charge-evs-r2#zau-es2000-spec'] } },
     efficiency: {

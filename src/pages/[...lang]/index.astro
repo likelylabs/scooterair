@@ -139,9 +139,12 @@ const maskOrder = ['cloth', 'surgical', 'carbon', 'n95'] as const;
 // The page's table is answerTimeline()'s (src/lib/money-home.ts): the /electric/ opening's own
 // cells and periods. The views (money-view.ts) draw it here and again in the browser.
 const D = homeMoneyData(locale);
-// the day the prices were checked: without the year while it is this year's
+// the days the prices (econ meta.pricesCheckedOn) and the subsidies (checkedOn) were checked:
+// without the year while it is this year's
 const checkedOn = econData.meta.checkedOn;
 const checkedDate = formatDate(checkedOn, locale, checkedOn.slice(0, 4) !== D.built.slice(0, 4));
+const pricesOn = econData.meta.pricesCheckedOn;
+const pricesDate = formatDate(pricesOn, locale, pricesOn.slice(0, 4) !== D.built.slice(0, 4));
 const { sheet: sheet13, ...s13 } = t.s13;
 const { sheet: sheet14, ...s14 } = t.s14;
 const H: V.HomeWords = {
@@ -149,7 +152,7 @@ const H: V.HomeWords = {
   sheet13: sheet13 as unknown as Record<string, string>,
   s14: s14 as unknown as Record<string, string>,
   sheet14: sheet14 as unknown as Record<string, string>,
-  checked: fill(t.common.checked, { date: checkedDate }),
+  checked: fill(t.common.checked, { date: checkedDate, prices: pricesDate }),
   bars: { gas: chartText.month.gasOf[locale], swap: chartText.month.swapOf[locale] },
 };
 const MW = moneyWords(locale, econData);

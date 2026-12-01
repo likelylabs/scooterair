@@ -11,6 +11,8 @@ const meidLink = { label: t('經濟部產業發展署：中央及各縣市補助
 
 export const econMeta: EconMeta = {
   checkedOn: CHECKED,
+  // the December 2026 re-check of list prices and dealer offers (src/data/checked/dealer-offers-2026-12.*)
+  pricesCheckedOn: '2026-12-01',
   programmeYearEnd: '2026-12-31',
   nextYear: t(
     '截至 2026 年 11 月 25 日，經濟部購車補助沒有後續方案，各縣市也沒有公布 2027 年（民國 116 年）的金額；環境部 11 月 11 日預告草案，擬將空污補助延長到 2030 年底，但草案還沒有生效，新北市與桃園市表示正在研擬。',
