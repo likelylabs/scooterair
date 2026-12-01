@@ -11,9 +11,12 @@ const TAIPEI = t('台北市', 'Taipei City');
 const KAOHSIUNG = t('高雄市', 'Kaohsiung City');
 const SIX_CITIES = t('全國與六都', "Taiwan and the six special municipalities");
 const NOV_2026 = t('2026 年 11 月', 'November 2026');
+// December 2026 re-check (src/data/checked/dealer-offers-2026-12.kymco-gas and .sym-gas, read
+// 2026-12-01): the December offers carry the same amounts as November's, main island only.
+const DEC_2026 = t('2026 年 12 月', 'December 2026');
 const PROMO_CAVEAT = t(
-  '車廠每個月的優惠，11 月 30 日結束。最低價要汰舊，也要通過國稅局核定；金額不含牌照和保險費。12 月以後的優惠，我們查的時候還沒公布。',
-  'Monthly manufacturer offers that run until November 30. The lowest prices require scrapping an old scooter and tax-office approval, and leave out the plate and insurance. Later offers had not been published when we checked.',
+  '車廠每個月的優惠，12 月 31 日結束，只限台灣本島。最低價要汰舊，也要通過國稅局核定；金額不含牌照和保險費。2027 年 1 月的優惠，我們 12 月 1 日查的時候還沒公布。',
+  'Monthly manufacturer offers that run until December 31, on Taiwan’s main island only. The lowest prices require scrapping an old scooter and tax-office approval, and leave out the plate and insurance. January 2027 offers had not been published when we checked on December 1.',
 );
 
 export const economics = {
@@ -27,13 +30,13 @@ export const economics = {
     },
     display: t('45,600 元起（須汰舊）', 'from NT$45,600 (with scrapping)'),
     statement: t(
-      '2026 年 11 月最便宜的 125cc 燃油機車官方優惠價是光陽 GP 125 的 45,600 元，但必須淘汰舊機車；沒有舊車可汰換時約 50,500 元，熱銷的迪爵125約 59,000 元。',
-      'In November 2026 the cheapest official offer on a 125cc gasoline scooter was NT$45,600 for the KYMCO GP 125, but only with an old scooter to scrap. Without one it was about NT$50,500, and the best-selling SYM DUKE 125 about NT$59,000.',
+      '2026 年 12 月最便宜的 125cc 燃油機車官方優惠價是光陽 GP 125 的 45,600 元，但必須淘汰舊機車；沒有舊車可汰換時約 50,500 元，熱銷的迪爵125約 59,000 元。',
+      'In December 2026 the cheapest official offer on a 125cc gasoline scooter is NT$45,600 for the KYMCO GP 125, but only with an old scooter to scrap. Without one it is about NT$50,500, and the best-selling SYM DUKE 125 about NT$59,000.',
     ),
-    period: NOV_2026,
+    period: DEC_2026,
     place: TW,
-    sources: ['kymco-2026-11-gp125', 'kymco-2026-11-new-haomai', 'sym-2026-11-offers', 'nownews-2026-08-duke-price-sales'],
-    locator: 'KYMCO 1480: 「汰舊換新最低價45,600元(不含牌險)=建議空車價59,000元-購車金6,500元-…」; SYM page 133; NOWnews 「原價78500元」',
+    sources: ['kymco-2026-12-gp125', 'kymco-2026-12-new-haomai', 'sym-2026-12-offers', 'nownews-2026-08-duke-price-sales'],
+    locator: 'KYMCO 1480 (12月): 「汰舊換新最低價45,600元(不含牌險)=建議空車價59,000元-購車金6,500元-…」; SYM page 133 (Dec 01 2026); NOWnews 「原價78500元」',
     confidence: 'verified',
     evidence: 'market-tw',
     caveat: t(
@@ -41,7 +44,7 @@ export const economics = {
       `${PROMO_CAVEAT.en} The no-scrap prices and the DUKE price are our arithmetic on the official offer breakdowns; the DUKE list price is from a media report.`,
     ),
     requiresCaveat: true,
-    research: 'econ/gas-prices#kymco-gp125-scrap-price',
+    research: 'econ/gas-prices#kymco-gp125-scrap-price; checked/dealer-offers-2026-12.kymco-gas#kymco-gp125-dec-scrap-price',
   },
   'econ-ev-entry-prices': {
     data: {
@@ -57,18 +60,19 @@ export const economics = {
       '補助前最便宜的電動機車，都是綠牌或輕型。光陽 Ionex CoolOne 約 49,812 元；可在家充電的 ZAU ES-1000 約 58,000 元；Gogoro EZZY 59,980 元。它們和 125cc 燃油機車，性能不是同一級。最便宜的白牌 Gogoro，是 EZZY 500 的 74,980 元。',
       'Before subsidies, the cheapest electric scooters are all green-plate or light class: KYMCO Ionex CoolOne about NT$49,812, the home-charged ZAU ES-1000 about NT$58,000 and Gogoro EZZY NT$59,980. None is a performance match for a 125cc. The cheapest white-plate Gogoro is the EZZY 500 at NT$74,980.',
     ),
-    period: t('2026 年 11 月', 'November 2026'),
+    // all six prices re-read on 2026-12-01 (checked/dealer-offers-2026-12.ionex, .gogoro, .zau)
+    period: DEC_2026,
     place: TW,
-    sources: ['ionex-gov-calculator', 'gogoro-subsidy-calculator-data', 'pchome-zau-es1000'],
-    locator: 'Ionex calculator price fields EE15AA 49812; Gogoro subsidy.json EZZY 59980, EZZY 500 74980, Luna 83980; PChome ZAU ES-1000 58000',
+    sources: ['ionex-gov-calculator', 'gogoro-subsidy-calculator-data', 'zau-es1000-price', 'pchome-zau-es1000'],
+    locator: 'Ionex calculator price fields EE15AA 49812; Gogoro subsidy.json EZZY 59980, EZZY 500 74980, Luna 83980; ZAU ES-1000 建議售價58,000元 (含電池1入); PChome ZAU ES-1000 58000',
     confidence: 'verified',
     evidence: 'market-tw',
     caveat: t(
-      'Ionex 的價格，取自官網算補助的網頁。Gogoro 的價格，取自它自己算補助的資料。ZAU 是購物網站的售價。這些都不是廠商印出的原價，請向車行確認。',
-      'The Ionex prices come from its subsidy calculator, the Gogoro prices from Gogoro’s own calculator data and the ZAU price from a retail site. None is a printed list price, so confirm with the dealer.',
+      'Ionex 的價格，取自官網算補助的網頁。Gogoro 的價格，取自它自己算補助的資料。這兩家的價格都不是廠商印出的原價。ZAU 是它官網上公布的原價，購物網站的售價相同。請向車行確認。',
+      'The Ionex prices come from its subsidy calculator and the Gogoro prices from Gogoro’s own calculator data; neither is a printed list price. The ZAU price is the list price on ZAU’s own site, and a retail site lists the same. Confirm with the dealer.',
     ),
     requiresCaveat: true,
-    research: 'econ/other-ev-brands#ionex-coolone-price',
+    research: 'econ/other-ev-brands#ionex-coolone-price; checked/dealer-offers-2026-12.ionex#ionex-coolone-list-dec; checked/dealer-offers-2026-12.gogoro#gogoro-ezzy-list-price-dec; checked/dealer-offers-2026-12.zau#zau-es1000-maker-list-price',
   },
   'econ-central-subsidy-2026': {
     data: {

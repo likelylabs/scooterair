@@ -1,0 +1,57 @@
+{
+  "group": "zau",
+  "file": "/tmp/claude-0/-home-user-scooterair/3096f22d-9964-5310-9b6f-44efda6d48e8/scratchpad/dec/research/zau.checked.json",
+  "checkedOn": "2026-12-01",
+  "decemberPosted": "no",
+  "verdicts": [
+    {
+      "id": "zau-es1000-maker-list-price",
+      "verdict": "confirmed",
+      "quoteSeen": "Image (alt=\"建議售價\" on es-1000.html, src wp-content/uploads/2025/06/1140612-ZAU...-ES1000-EDM-out_3-1.jpg): ZAU 電動機車 / 含電池1入 ES-1000 / 珍珠白 曜石黑 / 建議售價58,000元 / (可以申請政府補助款). EXIF datetime 2025:06:12 22:15:04.",
+      "note": "Read the image myself. Same price for both colours shown (珍珠白, 曜石黑). Image is from June 2025 and the page copy is from 29 Oct 2025 (HTTrack), so the source date should be shown as the image date, not December 2026. Nothing about plate, insurance or what is excluded."
+    },
+    {
+      "id": "zau-es2000-maker-list-price",
+      "verdict": "confirmed",
+      "quoteSeen": "Image (alt=\"價格\" on es-2000.html, src ...-ES2000-EDM-out-3-1.jpg): ZAU 電動機車 / 含電池2入 ES-2000 / 珍珠白 曜石黑 / 建議售價79,000元 / (可以申請政府補助款). EXIF datetime 2025:06:12 22:37:25.",
+      "note": "Read the image myself. Same price for both colours. Same dating caveat as the ES-1000. No exclusions stated."
+    },
+    {
+      "id": "zau-es1000-pchome-unchanged",
+      "verdict": "confirmed",
+      "quoteSeen": "\"name\":\"【ZAU】ES-1000普通輕型電動機車(珍珠白)\" ... \"price\":58000,\"salePrice\":62000 ... rendered prod_price $58,000, prod_salePrice $62,000; originButtonPrice {\"M\":62000,\"P\":58000}",
+      "note": "Only the 珍珠白 colour is listed. No coupon, discount or promotion label on the listing (discount 0, couponIdList [], nowHasDirectPromotions false)."
+    },
+    {
+      "id": "zau-es2000-pchome-unchanged",
+      "verdict": "confirmed",
+      "quoteSeen": "\"name\":\"【ZAU】ES-2000普通重型電動機車(珍珠白)\" ... \"price\":79000,\"salePrice\":82000 ... rendered $79,000 / $82,000; originButtonPrice {\"M\":82000,\"P\":79000}",
+      "note": "Only 珍珠白 listed; no promotion or coupon on the listing."
+    },
+    {
+      "id": "zau-no-december-offer",
+      "verdict": "confirmed",
+      "quoteSeen": "News list dates: 2025-03-24 (全球首創：科技 x 騎行新突破！「eBike智能晶片鞋」!), 2025-03-12 (2025年自行車展敬邀參觀!), 2025-02-18 (💰限時限量 !基隆青年電動機車申請攻略來了 🚀). No 優惠/折扣/現折/分期/汰舊/報廢 on home, ES-1000, ES-2000 pages.",
+      "note": "I checked the home page, both model pages and the news list (not FAQ/service/store pages). The only other date string on the news page (2025-10-25) is the LiteSpeed cache comment, not a post."
+    },
+    {
+      "id": "zau-site-static-copy",
+      "verdict": "confirmed",
+      "quoteSeen": "Mirrored from zau.com.tw/ by HTTrack Website Copier/3.x [XR&CO'2014], Wed, 29 Oct 2025 02:18:09 GMT -- ; Page cached by LiteSpeed Cache 7.6.2 on 2025-10-25 14:33:37",
+      "note": "Model pages carry HTTrack dates of 29 Oct 2025 02:24 GMT; news list 02:33 GMT."
+    },
+    {
+      "id": "zau-no-november-promo-on-file",
+      "verdict": "confirmed",
+      "quoteSeen": "vehicles.ts in the working copy: zau-es1000 promos: [] and zau-es2000 promos: []; the list-price notes say 'ZAU官網沒有公布建議售價' / 'ZAU publishes no list price'.",
+      "note": "Checked against the repository file, not a web page. The cited URL shows no offer text, which matches."
+    }
+  ],
+  "extraFacts": [
+    "Both maker images state (可以申請政府補助款) a government subsidy can be applied for. vehicles.ts says subsidy eligibility for both is unconfirmed and counts no MOEA-dependent subsidy. The maker's line does not name which subsidy or confirm the MOEA list, so it is not enough to change the calculation, but the notes should not contradict it.",
+    "The news list sidebar has a post titled 'Feb 27 2024 取得補助資格' (obtained subsidy eligibility), which the finder did not mention. It may bear on MOEA/subsidy status; I did not open it, and it is dated 2024.",
+    "The maker's price is the same for both colours (珍珠白 and 曜石黑); PChome lists only 珍珠白.",
+    "The list-price notes in vehicles.ts for both models ('ZAU publishes no list price', source PChome only) should be corrected: the maker publishes 建議售價 58,000 (含電池1入) and 79,000 (含電池2入), dated June 2025 by the image file."
+  ],
+  "blockedHosts": []
+}

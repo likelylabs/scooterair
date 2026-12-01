@@ -48,7 +48,8 @@ export default copy({
     stale: { 'zh-TW': '這裡的價格已經過期。', en: 'These prices are out of date.' },
     staleLink: { 'zh-TW': '最新的請看「換電動」那一頁', en: 'See today’s on the Going electric page' },
     secondsOnly: { 'zh-TW': '{s} 秒', en: '{s} seconds' },
-    checked: { 'zh-TW': '價格和補助 {date}查', en: 'Prices and subsidies checked {date}' },
+    // only the scooter prices and dealer offers were re-checked on 1 December 2026; the rest keeps its day
+    checked: { 'zh-TW': '車價 {prices}查；補助、油價、電費和換電費 {date}查', en: 'Scooter prices checked {prices}; subsidies, fuel, electricity and swap fees {date}' },
     ugm3: { 'zh-TW': '微克／立方公尺', en: 'µg/m³' },
   },
 

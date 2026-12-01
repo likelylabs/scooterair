@@ -380,7 +380,9 @@ test('[moea-after-1210-foreign-national] after 10 December a foreign national ge
   assert.equal(line(late, 'moea-new-7000'), undefined);
   assert.equal(excludedReason(late, 'moea-new-7000'), 'expired');
   assert.equal(late.electric.purchase.net.value, 74980);
-  assert.equal(late.comparison.purchaseGap, 480);
+  // 480 before the December 2026 re-check; SYM's December credit of 15,500 (sym-duke-credit-2026-12,
+  // deducted at sale, New Taipei is on the main island) now lowers the DUKE: 480 + 15,500 = 15,980
+  assert.equal(late.comparison.purchaseGap, 15980);
   assert.equal(msg(late, 'moea-filing')[0].severity, 'critical');
   assert.equal(line(evaluate({ ...s, date: '2026-12-10' }), 'moea-new-7000'), 7000);
   // An ROC national after 10 December keeps the money (the portal date is for foreign nationals).

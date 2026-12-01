@@ -107,6 +107,10 @@ export default copy({
       'screen-local-ended': { 'zh-TW': '{county}自己的補助已在 {date}結束', en: '{county}’s subsidy ended {date}' },
       'screen-gogoro-filing': { 'zh-TW': '{date}：Gogoro 幫忙申請經濟部補助到這天', en: '{date}: Gogoro stops filing MOEA claims' },
       'screen-gogoro-filing-after': { 'zh-TW': 'Gogoro {date}起不再幫忙申請經濟部補助', en: 'Gogoro stopped MOEA filing on {date}' },
+      // December 2026 re-check: with the dealer offers checked, the purchase deadline is often the screen's
+      // one date; the en sentence wrapped to two lines at 360 px and grew the screen past site check 9
+      'screen-purchase': { 'zh-TW': '{date}前買車、領牌，才領得到補助', en: 'Buy and register by {date} for subsidies' },
+      'screen-purchase-others': { 'zh-TW': '{date}前買車、領牌，才領得到其他補助', en: 'Other subsidies: buy and register by {date}' },
       foreign: { 'zh-TW': '{date}：外籍人士申請經濟部補助的最後一天', en: '{date}: last day for foreign nationals to apply for the MOEA subsidy' },
       'promo-end': { 'zh-TW': '{date}：燃油機車的車行優惠結束', en: '{date}: gasoline-scooter dealer offers end' },
       'purchase-others': { 'zh-TW': '{date}前買車、領牌，才領得到其他補助', en: 'Buy and register by {date} to get the other subsidies.' },

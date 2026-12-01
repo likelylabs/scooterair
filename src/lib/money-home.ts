@@ -15,7 +15,7 @@
 // Nothing here types a figure or a sentence.
 
 import { econData } from '../data/econ/index.ts';
-import type { JurisdictionId } from '../data/econ/types.ts';
+import type { EconDataset, JurisdictionId } from '../data/econ/types.ts';
 import money from '../i18n/pages/money.ts';
 import electric from '../i18n/pages/electric.ts';
 import { localize, type Locale } from '../i18n/pages/_copy.ts';
@@ -28,10 +28,16 @@ import { shortModel, statusHtml, type ContactView } from '../components/pages/el
 import { contactViews } from '../components/pages/electric/contacts.ts';
 import type { HomeBrief, HomeCell, HomeMoneyData, HomeMonth, HomeTable } from '../components/pages/home/money-view.ts';
 
-const memo = new Map<string, HomeMoneyData>();
+const memos = new WeakMap<EconDataset, Map<string, HomeMoneyData>>();
 
-/** Home's money table in one language, from `from` (default today in Taiwan): one table per period of answerTimeline(). */
-export function homeMoneyData(locale: Locale, from?: string): HomeMoneyData {
+/**
+ * Home's money table in one language, from `from` (default today in Taiwan): one table per period of
+ * answerTimeline(). `data` defaults to the site's dataset; tests pass another (a fixture of the
+ * dataset as it stood before a dealer-offer re-check, to show the "offers not checked" wording).
+ */
+export function homeMoneyData(locale: Locale, from?: string, data: EconDataset = econData): HomeMoneyData {
+  if (!memos.has(data)) memos.set(data, new Map());
+  const memo = memos.get(data)!;
   const key = `${locale}|${from ?? ''}`;
   const hit = memo.get(key);
   if (hit) return hit;
@@ -72,7 +78,7 @@ export function homeMoneyData(locale: Locale, from?: string): HomeMoneyData {
   const brief = (b: MoneyBrief): HomeBrief => ({ s: w(b.short), p: b.plate as HomeBrief['p'], sure: b.plateSure, ...(b.topSpeedKmh !== undefined ? { kmh: b.topSpeedKmh } : {}), car: b.car, five: b.five, kind: b.kind, ...(b.crossMonth !== undefined ? { cross: b.crossMonth } : {}), dv: b.dayVerdict, fv: b.fiveVerdict });
   const toCell = (a: Omit<MoneyAnswer, 'eLines' | 'gLines'>, date: string): HomeCell => {
     // the ledger rows: the full answer for the same case (the engine run is memoised)
-    const full = moneyCore({ county: a.county, scrap: a.scrap, km: a.km, charge: 'no', date }, locale);
+    const full = moneyCore({ county: a.county, scrap: a.scrap, km: a.km, charge: 'no', date }, locale, data);
     const rows = (r: [string, number, 0 | 1][] | undefined) => (r ?? []).map(([label, amount, max]) => [w(label), amount, max] as [number, number, 0 | 1]);
     return {
       car: a.car,
@@ -101,7 +107,7 @@ export function homeMoneyData(locale: Locale, from?: string): HomeMoneyData {
 
   // names for the monthly bars: maker first, the plan without its maker
   const evName = (id: string) => {
-    const m = econData.evModels.find((x) => x.id === id);
+    const m = data.evModels.find((x) => x.id === id);
     return m ? readerText(shortModel(m.brand[locale], m.name[locale])) : id;
   };
   // one rule per language for the monthly bars' names (charts/strings.ts month.gasOf, month.swapOf):
@@ -115,17 +121,17 @@ export function homeMoneyData(locale: Locale, from?: string): HomeMoneyData {
     return maker && full.startsWith(maker) && full.length > maker.length ? full.slice(maker.length).trim() : full;
   };
   const gasName = (id: string) => {
-    const m = econData.gasModels.find((x) => x.id === id);
+    const m = data.gasModels.find((x) => x.id === id);
     if (!m) return id;
     return locale === 'en' ? bare(m.brand[locale], m.name[locale]) : readerText(shortModel(m.brand[locale], m.name[locale]));
   };
   // the sheet names maker and model in full in both languages (MERGE-RULINGS M39)
   const gasFull = (id: string) => {
-    const m = econData.gasModels.find((x) => x.id === id);
+    const m = data.gasModels.find((x) => x.id === id);
     return m ? readerText(shortModel(m.brand[locale], m.name[locale])) : id;
   };
   const evBare = (id: string) => {
-    const m = econData.evModels.find((x) => x.id === id);
+    const m = data.evModels.find((x) => x.id === id);
     return m ? bare(m.brand[locale], m.name[locale]) : id;
   };
   const planName = (model: string, plan: string) => {
@@ -133,7 +139,7 @@ export function homeMoneyData(locale: Locale, from?: string): HomeMoneyData {
     return plan.startsWith(`${maker} `) ? plan.slice(maker.length + 1) : plan;
   };
   const monthOf = (km: number, date: string): HomeMonth => {
-    const m = monthCase(km, { date });
+    const m = monthCase(km, { date }, data);
     const swap = (o: typeof m.swapPlan): [number, number, number, number] => {
       const model = evName(o.model);
       const plan = readerText(o.planName[locale]);
@@ -151,15 +157,15 @@ export function homeMoneyData(locale: Locale, from?: string): HomeMoneyData {
   const L = localize(electric, locale);
   const St = L.status as unknown as Record<string, string>;
   const banner = Object.fromEntries(Object.entries(money.banner).map(([k, v]) => [k, (v as Record<Locale, string>)[locale]]));
-  const ids = Object.keys(econData.jurisdictions) as JurisdictionId[];
+  const ids = Object.keys(data.jurisdictions) as JurisdictionId[];
   const contactsOf = (id: JurisdictionId): ContactView[] => contactViews(locale, id); // merge ruling M66
   const linkOf = (id: JurisdictionId) => {
-    const l = econData.jurisdictions[id].officialLinks[0];
+    const l = data.jurisdictions[id].officialLinks[0];
     return l ? { label: readerText(l.label[locale]), url: l.url } : null;
   };
-  const nameOf = (id: JurisdictionId) => readerText(econData.jurisdictions[id].name[locale]);
+  const nameOf = (id: JurisdictionId) => readerText(data.jurisdictions[id].name[locale]);
 
-  const tl = answerTimeline(locale, from ? { from } : {});
+  const tl = answerTimeline(locale, from ? { from } : {}, data);
   const tables: HomeTable[] = [];
   const seen = new Map<string, number>();
   const periods: HomeMoneyData['periods'] = [];
@@ -178,14 +184,14 @@ export function homeMoneyData(locale: Locale, from?: string): HomeMoneyData {
     }
     periods.push({ from: p.from, t: seen.get(k)! });
   }
-  const foreignDate = econData.programmes.flatMap((p) => p.conditions.flatMap((c) => (c.kind === 'applicant-deadline' ? [c.date] : []))).sort()[0] ?? null;
+  const foreignDate = data.programmes.flatMap((p) => p.conditions.flatMap((c) => (c.kind === 'applicant-deadline' ? [c.date] : []))).sort()[0] ?? null;
   const out: HomeMoneyData = {
     locale,
     built: tl[0].from,
     defaults: { county: DEFAULTS.county, scrap: DEFAULTS.scrap, km: DEFAULTS.km },
     km: [...HOME_KM],
     counties: ids.map((id) => ({ id, name: nameOf(id) })),
-    horizon: econData.meta.horizonMonths,
+    horizon: data.meta.horizonMonths,
     foreignDate,
     periods,
     tables,

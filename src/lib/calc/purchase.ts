@@ -358,8 +358,17 @@ export function purchaseLedger(side: 'electric' | 'gasoline', input: Situation, 
 
   // --- dealer promotions -------------------------------------------------------------------
   const promoUpside: LedgerInternals['promoUpside'] = [];
+  // A month's offer and the next month's of the same kind share an id stem ('…-credit-2026-11',
+  // '…-credit-2026-12'). Once a later offer of the same stem has started, the earlier one that
+  // ended is history, not something the buyer missed: it is not listed as "ended" and does not feed
+  // the "offers have ended, list price used" note (December 2026 re-check: the November rows
+  // contradicted the December offers counted above them). Display only: no amount changes.
+  const stem = (id: string) => id.replace(/-\d{4}-\d{2}$/, '');
+  const superseded = (pr: (typeof model.promos)[number]) =>
+    model.promos.some((q) => q !== pr && stem(q.id) === stem(pr.id) && cmp(q.validFrom, pr.validTo) > 0 && cmp(s.date as string, q.validFrom) >= 0);
   for (const pr of model.promos) {
     const before = cmp(s.date as string, pr.validFrom) < 0;
+    if (!before && cmp(s.date as string, pr.validTo) > 0 && superseded(pr)) continue;
     if (before || cmp(s.date as string, pr.validTo) > 0) {
       const from = date(pr.validFrom);
       const to = date(pr.validTo);

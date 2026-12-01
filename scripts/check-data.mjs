@@ -193,9 +193,14 @@ function checkedDoc(topic) {
   return checkedDocs.get(topic);
 }
 const CHECKED_USABLE = new Set(['confirmed', 'confirmed-with-correction']);
+// The monthly dealer-offer re-checks (December 2026 onward) are copied as found and as checked into
+// src/data/checked/dealer-offers-<YYYY-MM>.<group>.found.json and .checked.json, one pair per maker
+// group, unchanged. A reference to one is 'checked/dealer-offers-<YYYY-MM>.<group>#<id>'; the same
+// verdict rule applies. This is an added topic form; the plain '<topic>' form is unchanged.
+const CHECKED_TOPIC = String.raw`(?:[a-z-]+|dealer-offers-\d{4}-\d{2}\.[a-z-]+)`;
 /** The checked fact a 'checked/<topic>#<id>' reference names, or the reason it cannot back an entry. */
 function checkedFinding(ref) {
-  const m = /^checked\/([a-z-]+)#([a-z0-9-]+)$/.exec(ref);
+  const m = new RegExp(`^checked\\/(${CHECKED_TOPIC})#([a-z0-9-]+)$`).exec(ref);
   if (!m) return { error: `malformed reference "${ref}" (expected checked/<topic>#<id>)` };
   const doc = checkedDoc(m[1]);
   if (!doc) return { error: `src/data/checked/${m[1]}.found.json or .checked.json does not exist` };
@@ -208,7 +213,7 @@ function checkedFinding(ref) {
 
 function checkResearchRefs(where, research) {
   if (typeof research !== 'string') return;
-  for (const m of research.matchAll(/\bchecked\/[a-z-]+#[a-z0-9-]+/g)) {
+  for (const m of research.matchAll(new RegExp(`\\bchecked\\/${CHECKED_TOPIC}#[a-z0-9-]+`, 'g'))) {
     const r = checkedFinding(m[0]);
     if (r.error) err(where, r.error);
   }
@@ -540,6 +545,10 @@ if (econ) {
     seenIds.add(id);
   };
   if (!isDate(econ.meta.checkedOn) || !isDate(econ.meta.programmeYearEnd)) err('econ meta', 'dates must be YYYY-MM-DD');
+  if (!isDate(econ.meta.pricesCheckedOn) || econ.meta.pricesCheckedOn < econ.meta.checkedOn) err('econ meta', 'pricesCheckedOn must be YYYY-MM-DD and not before checkedOn');
+  // the prices day is a day the offers were re-checked: some model's offersCheckedThrough is that day
+  if (![...econ.gasModels, ...econ.evModels].some((m) => m.offersCheckedThrough === econ.meta.pricesCheckedOn) && econ.meta.pricesCheckedOn !== econ.meta.checkedOn) err('econ meta', `pricesCheckedOn ${econ.meta.pricesCheckedOn} is no model's offersCheckedThrough`);
+  for (const m of [...econ.gasModels, ...econ.evModels]) if (m.offersCheckedThrough && m.offersCheckedThrough > econ.meta.pricesCheckedOn) err(`econ model ${m.id}`, `offersCheckedThrough ${m.offersCheckedThrough} is after the dataset's pricesCheckedOn ${econ.meta.pricesCheckedOn}`);
   checkL10n('econ meta.nextYear', econ.meta.nextYear);
 
   for (const [id, j] of Object.entries(econ.jurisdictions)) {
@@ -607,6 +616,32 @@ if (econ) {
     if (!isDate(pr.validFrom) || !isDate(pr.validTo)) err(`${w} promo ${pr.id}`, 'dates must be YYYY-MM-DD');
     checkL10n(`${w} promo ${pr.id}.name`, pr.name);
     checkL10n(`${w} promo ${pr.id}.conditionText`, pr.conditionText);
+    // A promo resting on a monthly dealer-offer re-check (checked/dealer-offers-<YYYY-MM>.<group>#<id>)
+    // has its amount and window in one of the facts it cites, as the research wrote them; the scrap
+    // deadline, when it has one, is the cited window's end. The id carries the month.
+    const dealerRefs = (pr.research ?? []).filter((r) => /^checked\/dealer-offers-\d{4}-\d{2}\./.test(r));
+    if (dealerRefs.length) {
+      const fs = dealerRefs.map((r) => checkedFinding(r).f).filter(Boolean);
+      if (!fs.some((f) => f.amount === String(pr.amount) && f.validFrom === pr.validFrom && f.validTo === pr.validTo))
+        err(`${w} promo ${pr.id}`, `amount ${pr.amount} and window ${pr.validFrom}..${pr.validTo} are not the amount and window of any dealer-offer fact it cites`);
+      const month = /dealer-offers-(\d{4}-\d{2})\./.exec(dealerRefs[0])[1];
+      if (!pr.id.endsWith(`-${month}`) || pr.validFrom.slice(0, 7) !== month) err(`${w} promo ${pr.id}`, `a promo from the ${month} re-check needs an id ending -${month} and a window starting in that month`);
+      if (pr.scrapBy !== undefined && pr.scrapBy !== pr.validTo) err(`${w} promo ${pr.id}`, `scrapBy ${pr.scrapBy} is not the cited window's end ${pr.validTo}`);
+    }
+  };
+  // A model whose offers were re-checked in a monthly dealer-offer re-check says so: every model with
+  // a promo from that re-check has offersCheckedThrough on or after the promo's first day.
+  const dealerChecked = (m) => {
+    for (const pr of m.promos) {
+      const r = (pr.research ?? []).find((x) => /^checked\/dealer-offers-\d{4}-\d{2}\./.test(x));
+      if (r && !(isDate(m.offersCheckedThrough) && m.offersCheckedThrough >= pr.validFrom)) err(`econ model ${m.id}`, `promo ${pr.id} comes from a dealer-offer re-check, but offersCheckedThrough (${m.offersCheckedThrough ?? 'none'}) is not on or after its first day`);
+    }
+  };
+  [...econ.gasModels, ...econ.evModels].forEach(dealerChecked);
+  // A list price citing a dealer-offer re-check's list-price fact is that fact's amount.
+  const dealerListPrice = (w, m) => {
+    const fs = (m.listPrice.research ?? []).filter((r) => /^checked\/dealer-offers-\d{4}-\d{2}\./.test(r)).map((r) => checkedFinding(r).f).filter((f) => f && f.kind === 'list-price' && f.amount !== undefined);
+    if (fs.length && !fs.some((f) => f.amount === String(m.listPrice.value))) err(`${w}.listPrice`, `value ${m.listPrice.value} is not the amount of the dealer-offer list-price fact it cites (${fs.map((f) => f.amount).join(', ')})`);
   };
   for (const m of econ.gasModels) {
     const w = `econ gas model ${m.id}`;
@@ -615,6 +650,7 @@ if (econ) {
     checkL10n(`${w}.name`, m.name);
     checkProvenance(`${w}.listPrice`, m.listPrice, { feeds });
     nonNeg(`${w}.listPrice`, m.listPrice.value);
+    dealerListPrice(w, m);
     if (m.plateInsuranceIncluded) checkProvenance(`${w}.plateInsuranceIncluded`, m.plateInsuranceIncluded, { feeds });
     checkProvenance(`${w}.goodsTaxScrapCut`, m.goodsTaxScrapCut, { feeds });
     if (feeds && !m.fuelEconomy) err(w, 'a calculator model needs a fuel economy');
@@ -628,6 +664,7 @@ if (econ) {
     checkL10n(`${w}.name`, m.name);
     checkProvenance(`${w}.listPrice`, m.listPrice, { feeds });
     nonNeg(`${w}.listPrice`, m.listPrice.value);
+    dealerListPrice(w, m);
     for (const k of ['plateClassBasis', 'moeaClassBasis']) checkProvenance(`${w}.${k}`, m[k], { feeds });
     checkProvenance(`${w}.battery.basis`, m.battery.basis, { feeds });
     checkProvenance(`${w}.efficiency`, m.efficiency, { feeds });
@@ -1191,7 +1228,7 @@ for (const f of Object.values(facts)) {
   if (typeof f.research !== 'string' || !/\bchecked\//.test(f.research)) continue;
   const dates = f.sources.map((id) => sources[id]?.accessed);
   if (dates.some((d) => !isDate(d))) err(`fact ${f.id}`, 'rests on checked research but cites a source without a YYYY-MM-DD read date');
-  const checkedOn = [...f.research.matchAll(/\bchecked\/([a-z-]+)#/g)].map((m) => checkedDoc(m[1])?.checked?.checkedOn ?? '2026-11-28');
+  const checkedOn = [...f.research.matchAll(new RegExp(`\\bchecked\\/(${CHECKED_TOPIC})#`, 'g'))].map((m) => checkedDoc(m[1])?.checked?.checkedOn ?? '2026-11-28');
   const latest = checkedOn.sort().pop();
   if (latest && !dates.some((d) => isDate(d) && d >= latest)) err(`fact ${f.id}`, `rests on research checked on ${latest} but none of its sources was read on or after that day`);
 }

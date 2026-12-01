@@ -748,7 +748,7 @@ export function renderResult(e: Evaluation, choice: Pick<Choice, 'evAuto' | 'gas
   // the dated list (the result repeats it at the top, §10.1), the three cards, what goes under them, the one chart
   const dates = datesOn(a.dates, s.date);
   const answersBlock = [
-    `<p class="el-asof">${esc(fill(T.asOf, { date: day(s.date, locale), checked: day(e.dataCheckedOn, locale) }))}</p>`,
+    `<p class="el-asof">${esc(fill(T.asOf, { date: day(s.date, locale), checked: day(e.dataCheckedOn, locale), prices: day(data.meta.pricesCheckedOn, locale) }))}</p>`,
     datesHtml(locale, W, dates, a, 'el-dates el-dates--top'),
     moneyCardsHtml(locale, W, a, { level: 3, scrap: scrapNote }),
     underFiveHtml(locale, W, a, { auto: choice.evAuto && choice.gasAuto, socketHref: ctx.links.noSocket }),

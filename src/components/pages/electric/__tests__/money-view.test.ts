@@ -62,11 +62,17 @@ test('T8: the five-year pick is a lever, in its "also" form', () => {
   assert.match(sp(all('zh-TW', a)), /電動機車裡騎五年最省的一輛：Gogoro EZZY（綠牌）比燃油機車便宜 2,520 元，騎五年也少花約 10,355 元。/);
 });
 
-test('T11, T19: from 1 December the unchecked offers are said, by the sign of the price gap', () => {
-  const less = moneyAnswer({ county: 'new-taipei', scrap: 'yes', km: 300, charge: 'no', date: '2026-12-01' }, 'zh-TW');
+test('T11, T19: from 1 December the unchecked offers are said, by the sign of the price gap', async () => {
+  // on the dataset before the December 2026 dealer-offer re-check: the live data was re-checked on
+  // 2026-12-01, so it says nothing about unchecked offers that day
+  const { beforeDecemberRecheck } = await import('../../../../lib/__tests__/pre-recheck.ts');
+  const PRE = beforeDecemberRecheck(econData);
+  const live = moneyAnswer({ county: 'new-taipei', scrap: 'yes', km: 300, charge: 'no', date: '2026-12-01' }, 'zh-TW');
+  assert.doesNotMatch(all('zh-TW', live), /還沒查|可能比這裡/);
+  const less = moneyAnswer({ county: 'new-taipei', scrap: 'yes', km: 300, charge: 'no', date: '2026-12-01' }, 'zh-TW', PRE);
   assert.match(all('zh-TW', less), /電動機車省下的錢可能比這裡少/);
   // T19 named the home-charged case; on the data as it stands its gap turns negative on 12-01, so the white-plate home-charged case stands in
-  const more = moneyAnswer({ county: 'new-taipei', scrap: 'yes', km: 300, charge: 'yes', plate: 'heavy', date: '2026-12-01' }, 'zh-TW');
+  const more = moneyAnswer({ county: 'new-taipei', scrap: 'yes', km: 300, charge: 'yes', plate: 'heavy', date: '2026-12-01' }, 'zh-TW', PRE);
   assert.ok(more.car >= 0, String(more.car));
   assert.match(all('zh-TW', more), /電動機車多付的錢可能比這裡多/);
 });

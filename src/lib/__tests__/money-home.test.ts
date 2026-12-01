@@ -35,15 +35,18 @@ const sp = (x: string) => x.replace(/\u2060/g, '').replace(/\u00a0/g, ' ').repla
 const text = (h: string) => sp(h.replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/g, ' ')).trim();
 
 const payloads = new Map<string, import('../../components/pages/home/money-view.ts').HomeMoneyPayload>();
-/** The page's payload, built as index.astro builds it. */
-function payload(loc: Loc, from = NOV) {
-  const key = `${loc}|${from}`;
+// the dataset before the December 2026 dealer-offer re-check (the "offers not checked" state on 1 December)
+const { beforeDecemberRecheck } = await import('./pre-recheck.ts');
+const PRE = beforeDecemberRecheck(econData);
+/** The page's payload, built as index.astro builds it (`data`: the live dataset unless a test passes PRE). */
+function payload(loc: Loc, from = NOV, data = econData) {
+  const key = `${loc}|${from}|${data === econData ? 'live' : 'pre'}`;
   if (payloads.has(key)) return payloads.get(key)!;
   const t = localize(home, loc);
   const { sheet: sheet13, ...s13 } = t.s13;
   const { sheet: sheet14, ...s14 } = t.s14;
   const P = {
-    D: homeMoneyData(loc, from),
+    D: homeMoneyData(loc, from, data),
     W: V.homeWords(moneyWords(loc, econData)),
     H: {
       s13: s13 as unknown as Record<string, string>,
@@ -225,7 +228,12 @@ test('T3 on home: no break-even within five years is said as such, never as a mo
 
 test('T11 on home: from 1 December the unchecked offers are said under the figure and after the line under the bars', () => {
   for (const loc of LOCS) {
-    const P = payload(loc);
+    // the live data was re-checked on 2026-12-01: nothing is "not checked" on the default case
+    const live = payload(loc);
+    assert.equal(V.promoShort(live, V.tableOn(live.D, DEC), { county: 'new-taipei', scrap: 'yes', km: 300 }), '');
+    assert.equal(V.cellOf(live, V.tableOn(live.D, DEC), { county: 'new-taipei', scrap: 'yes', km: 300 }).car, -2120);
+    // the state these sentences are for: the dataset before the December re-check
+    const P = payload(loc, NOV, PRE);
     const t = V.tableOn(P.D, DEC);
     const c = { county: 'new-taipei', scrap: 'yes' as const, km: 300 };
     const x = V.cellOf(P, t, c);

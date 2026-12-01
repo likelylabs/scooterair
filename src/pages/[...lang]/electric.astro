@@ -58,6 +58,8 @@ const plain = (s: string) => s.replaceAll('|', '');
 const d = (iso: string) => formatDate(iso, locale, true);
 const deadline = d(yearEnd);
 const checked = d(data.meta.checkedOn);
+// the scooter prices and dealer offers have their own check day (econ meta.pricesCheckedOn)
+const prices = d(data.meta.pricesCheckedOn);
 const filing = d(snapshot.filingEnd);
 const nf = (v: number, digits = 0) => new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'zh-TW', { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(v);
 const perKm = (v: number) => fill(T.fmt.perKm, { n: nf(v, 2) });
@@ -309,7 +311,7 @@ const stationFinder = sourceUrl('moenv-motor-station-search');
   <!-- 2–3. The calculator and the live result -->
   <Section id="calc" title={T.calc.title} width="wide">
     <p class="el-calc-lead" data-js-only>{T.calc.carried}</p>
-    <p id="el-calc-lead" class="el-calc-lead" data-js-only>{fill(T.calc.lead, { date: '\u0000', checked }).split('\u0000')[0]}<span data-money-fill="today">{d(today)}</span>{fill(T.calc.lead, { date: '\u0000', checked }).split('\u0000')[1]}</p>
+    <p id="el-calc-lead" class="el-calc-lead" data-js-only>{fill(T.calc.lead, { date: '\u0000', checked, prices }).split('\u0000')[0]}<span data-money-fill="today">{d(today)}</span>{fill(T.calc.lead, { date: '\u0000', checked, prices }).split('\u0000')[1]}</p>
     <div class="el-foreign" data-fact="econ-moenv-foreign-nationals">
       <Callout tone="note" label={T.foreign.title}>
         <p>{T.foreign.body}</p>
@@ -368,7 +370,7 @@ const stationFinder = sourceUrl('moenv-motor-station-search');
             {x.before && (
               <div data-money-when="A static">
                 <div class="el-example__phase">
-                  <h4 class="el-example__when">{fill(T.examples.before, { deadline, checked })}</h4>
+                  <h4 class="el-example__when">{fill(T.examples.before, { deadline, checked, prices })}</h4>
                   <ElectricResult id={`ex-${x.key}-a`} locale={locale} rendered={headOnly(x.before.rendered, i)} city={x.answers.jurisdiction} />
                 </div>
               </div>

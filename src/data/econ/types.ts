@@ -592,8 +592,17 @@ export interface SpendReference extends Provenance {
 }
 
 export interface EconMeta {
-  /** When the research was checked. */
+  /**
+   * When the research was checked: the subsidies, quotas, fuel and electricity. The freshness rules
+   * (promoUnchecked's fallback, the calculator's stale-data note, the release gate) run on this date.
+   */
   checkedOn: ISODate;
+  /**
+   * When the scooter list prices and the makers' dealer offers were last re-checked (each model's
+   * `offersCheckedThrough` says which models). Printed as the "prices checked" day beside
+   * `checkedOn` (the subsidies), and the day the film's MP4 is worked out for. Never before `checkedOn`.
+   */
+  pricesCheckedOn: ISODate;
   /** The last day 2026 programmes accept purchases. */
   programmeYearEnd: ISODate;
   /** What we know about 2027 as of `checkedOn`. */

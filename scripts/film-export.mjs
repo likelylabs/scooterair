@@ -19,8 +19,9 @@
 // shows, with the captions burnt in.
 //
 // THE NUMBERS IN IT. The air numbers are the estimate slots. The money figures are those of
-// the day the prices were last checked (the chip in the picture says which day), not of the
-// day the script runs, so the file goes out of date only when the prices are checked again.
+// the day the prices were last checked (econ meta.pricesCheckedOn; the chip in the picture says
+// which day, beside the day the subsidies were checked), not of the day the script runs, so the
+// file goes out of date only when the prices are checked again. The manifest's asOf is that day.
 //
 // WHAT --check COMPARES. A hash of: the film's source files (scene, timeline, HUD, player,
 // page), the drawing kit and the air rule it draws with, the art and token stylesheets, the
@@ -109,7 +110,7 @@ const END_ADDRESS = { 'zh-TW': 'likelylabs.com/scooterair', en: 'likelylabs.com/
 function shown(locale) {
   const d = filmData(locale, { asChecked: true });
   const end = [filmCopy.end.title[locale], filmCopy.endcard.ask[locale], filmCopy.endcard.credit[locale], site.name[locale], OWNER.handle, END_ADDRESS[locale]];
-  return { captions: d.captions.map((c) => [c.t, c.lead ?? '', c.main, c.note ?? '', c.foot ?? '', c.chip?.label ?? '']), text: { ...d.text, glyphs: undefined }, end, asOf: d.money.checkedOn };
+  return { captions: d.captions.map((c) => [c.t, c.lead ?? '', c.main, c.note ?? '', c.foot ?? '', c.chip?.label ?? '']), text: { ...d.text, glyphs: undefined }, end, asOf: d.money.date };
 }
 function inputsHash() {
   const h = createHash('sha256');
