@@ -1,0 +1,68 @@
+{
+  "group": "Yamaha gasoline: Jog 125 (2026, drum brakes)",
+  "file": "/tmp/claude-0/-home-user-scooterair/3096f22d-9964-5310-9b6f-44efda6d48e8/scratchpad/dec/research/yamaha-gas.checked.json",
+  "checkedAccessed": "2026-12-01",
+  "decemberPosted": "yes",
+  "verdicts": [
+    {
+      "id": "yamaha-jog-dec-page-reissued",
+      "verdict": "confirmed",
+      "quoteSeen": "2026/12/01 … 40週年 一騎感動JOG125 汰舊最低入手46,700元 … 活動日期 : 2026/12/1-2026/12/31(以領牌為主)",
+      "note": "Opened https://www.yamaha-motor.com.tw/news/promo-2026-JOG today (HTTP 200). Page date 2026/12/01, window 1-31 Dec 2026, plate basis. Same title and breakdown as the November source on file (sources.ts yamaha-jog-2026-11-offer). Feed /api/promo_list.ashx (POST motorgroup=JOG) confirms IssueDate 2026-12-01, eDaTE 2027-01-01, memo 2026/12; it also shows WriteTime 2026-11-30 and sDate 2026-11-30T17:00:54 (likely UTC, i.e. 1 Dec Taipei)."
+    },
+    {
+      "id": "yamaha-jog-dec-list",
+      "verdict": "confirmed",
+      "quoteSeen": "建議售價(不含牌險)66,000元-YAMAHA購車金7,000元-政府新購貨物稅減徵2,000元-符合政府貨物稅減免資格再加碼購車金5,000元-YAMAHA 40週年汰舊加碼感謝金1,000元-政府貨物稅減免4,000元-政府舊車回收300元=46,700元",
+      "note": "66,000 excludes plate and insurance, as stated. Caveat also confirmed: /api/comparelist.ashx (v=1, model=LSA125) returns ModelName JOG, ModelType 鼓煞, FrontBrake/RearBrake 鼓煞, SalePrice '實際價格請洽YAMAHA服務據點'. Only one variant (drum) exists in the feed, so no disc/drum mix-up. TVBS not re-opened by me."
+    },
+    {
+      "id": "yamaha-jog-dec-credit",
+      "verdict": "confirmed",
+      "quoteSeen": "YAMAHA購車金7,000元 … 活動日期 : 2026/12/1-2026/12/31(以領牌為主) … 活動僅限台灣本島地區之 YAMAHA 官方公告之授權實體服務據點 … 不含離島地區。凡透過網路進行任何形式之購車或交易流程 … 均不適用。",
+      "note": "Amount matches November on file (yamaha-jog-credit-2026-11, 7000). Window and limits as stated."
+    },
+    {
+      "id": "yamaha-jog-dec-conditional",
+      "verdict": "confirmed",
+      "quoteSeen": "符合政府貨物稅減免資格再加碼購車金5,000元",
+      "note": "Page still does not say whether scrapping is required; the ambiguity on file (ambiguousScrap) still holds. Same 5,000 as November."
+    },
+    {
+      "id": "yamaha-jog-dec-scrap-bonus",
+      "verdict": "confirmed",
+      "quoteSeen": "YAMAHA 40週年汰舊加碼感謝金1,000元 … 配合汰舊換新享40周年慶加碼最低入手46,700元",
+      "note": "Scrap link comes from the name (汰舊加碼) and the headline. The page does not say when it is paid, as the finder says."
+    },
+    {
+      "id": "yamaha-jog-dec-gov-tax",
+      "verdict": "confirmed",
+      "quoteSeen": "響應政府貨物稅最高補助6,000元 配合汰舊換新享40周年慶加碼最低入手46,700元",
+      "note": "Breakdown includes 政府新購貨物稅減徵2,000元, 政府貨物稅減免4,000元, 政府舊車回收300元. Arithmetic checked: 66,000-7,000-2,000-5,000-1,000-4,000-300 = 46,700."
+    },
+    {
+      "id": "yamaha-jog-dec-region",
+      "verdict": "confirmed",
+      "quoteSeen": "活動僅限台灣本島地區之 YAMAHA 官方公告之授權實體服務據點，因物流與服務限制，不含離島地區。凡透過網路進行任何形式之購車或交易流程（含網路下單、線上付款、網購平台預約或取車）均不適用。",
+      "note": "Word for word on the page today."
+    },
+    {
+      "id": "yamaha-all-dec-friend-scrap",
+      "verdict": "confirmed",
+      "quoteSeen": "本月優惠内容(以下方案僅可擇一申請)：感謝禮方案：活動期間購買YAMAHA指定車系*，並汰舊YAMAHA機車乙台，可享原優惠以外，再加碼1,000元感謝禮金！歡迎禮方案：活動期間汰舊任一廠牌的非YAMAHA舊車並新購YAMAHA指定車系*，再持任何YAMAHA行照乙張(不限本人)，即可享原優惠以外，再加碼1,000元歡迎禮金！ … 活動日期 : 2026/12/1~2026/12/31 (以領牌為主) … 汰舊優惠需符合國稅局汰舊換新補助資格方可享有。 … 同一YAMAHA車輛行照僅可擇一方案申請乙次並限購新車乙台，不得重覆申請，不可使用當次新購之車輛行照申請。 … (僅包含JOG、AXIS Z、Limi、Vinoora、RS neo、BWS、CYGNUS車系、Force、Augur、NMAX、R15、MT-15、CUXiE)",
+      "note": "Page opened (https://www.yamaha-motor.com.tw/news/promo-2026-total, dated 2026/12/01). All stated conditions are on it, including the main-island / physical-dealer / no-online limit. The finder's caution stands: it is scrap-only (not for every buyer), and whether this 1,000 is extra to the Jog page's '40週年汰舊加碼感謝金1,000元' is not stated. The page says '可享原優惠以外' (on top of the original offer) and also '各車系適用優惠專案詳情請見YAMAHA官網最新消息説明', while the Jog page's 46,700 does not count it. Do not add it to the Jog net price without asking a dealer, or the 1,000 may be counted twice. The feed lists it under JOG (motor_group_3 'JOG')."
+    },
+    {
+      "id": "yamaha-jog-official-fuel",
+      "verdict": "confirmed",
+      "quoteSeen": "測試值(平均油耗) 57.6 (Km/L) … 年油耗量以年平均行駛4,500公里除以測試值計算 … 其實際油耗值常低於測試值。",
+      "note": "57.6 is in the model page's static HTML (https://www.yamaha-motor.com.tw/motor/motor_JOG). 78 L and class 1 come from /api/comparelist.ashx (OilYear '78公升', OilAverage '57.6 (公里/公升)', EnergyRating '1級'), as the finder said. The page's own table cells for 能源效率等級 and 年耗油量 are empty in the HTML and are filled from that feed."
+    }
+  ],
+  "extraFacts": [
+    "Yamaha's per-model promo feed for the Jog (/api/promo_list.ashx, motorgroup=JOG, read 2026-12-01) lists only two December promos: promo-2026-JOG and promo-2026-total. There is no zero-interest, financing or other Jog-specific offer, which supports the finder's notFound item.",
+    "In promo-2026-total, the 感謝禮 option needs a YAMAHA scooter scrapped. The 歡迎禮 option needs a non-Yamaha scooter scrapped plus any Yamaha registration (not necessarily the buyer's, and not the new scooter's). Each registration can be used once, for one new scooter. A buyer with nothing to scrap gets neither.",
+    "No price or offer changed from November: list 66,000, credits 7,000 / 5,000 / 1,000, government 2,000 / 4,000 / 300, net 46,700 with scrapping. The only change is the new window, 1-31 Dec 2026 by plate date."
+  ],
+  "blockedHosts": []
+}

@@ -21,6 +21,7 @@ const { kSentences, money: ntd } = await import('../../../../i18n/ui.ts');
 const { checkPhrases, filmCase, filmData, filmLengthLabel, filmPeriods, filmPlayLabel, stillCaption } = await import('../film-data.ts');
 const { filmLengthWords } = await import('../../home/home-figures.ts');
 const { moneyAnswer } = await import('../../../../lib/money-answer.ts');
+const { econData } = await import('../../../../data/econ/index.ts');
 const { captionHtml, enSentences, zhPhrases } = await import('../caption-html.ts');
 const { BEATS, COLD, CUES, DURATION, LIMITS, T, checkTimeline, cueAt, readingUnits, signalAt } = await import('../timeline.ts');
 type CueId = import('../timeline.ts').CueId;
@@ -109,12 +110,17 @@ test('the money beat reads only the one money answer, never home’s money scree
   assert.deepEqual(fromHome.sort(), ['DEFAULTS', 'HOME_KM', 'monthCase']);
 });
 
-test('the MP4’s footer dates its prices with the year; the page’s only when it is not this year', () => {
+// December 2026 re-check: the prices (econ meta.pricesCheckedOn) and the subsidies (checkedOn) now carry
+// their own days, so the footer names both; the MP4 is worked out for the prices day. Review fix: only
+// the scooter prices were re-checked, so the second day covers "the rest" (subsidies, fuel, electricity
+// and swap fees), not only the subsidies, and English says "scooter prices" as zh says 車價.
+test('the MP4’s footer dates its scooter prices and the rest with the year; the page’s only when not this year', () => {
   const checkedOn = filmData('en', { asChecked: true }).money.checkedOn;
   const y = checkedOn.slice(0, 4);
-  assert.match(filmData('en', { asChecked: true }).money.money.footer[0], new RegExp(`checked [A-Z][a-z]+ \\d+, ${y}$`));
-  assert.match(filmData('zh-TW', { asChecked: true }).money.money.footer[0], new RegExp(`價格和補助 ${y} 年 \\d+ 月 \\d+ 日查過$`));
-  assert.doesNotMatch(filmData('en', { date: `${y}-12-01` }).money.money.footer[0], new RegExp(`, ${y}$`));
+  assert.equal(filmData('en', { asChecked: true }).money.date, econData.meta.pricesCheckedOn);
+  assert.match(filmData('en', { asChecked: true }).money.money.footer[0], new RegExp(`scooter prices checked [A-Z][a-z]+ \\d+, ${y}, the rest [A-Z][a-z]+ \\d+, ${y}$`));
+  assert.match(filmData('zh-TW', { asChecked: true }).money.money.footer[0], new RegExp(`車價 ${y} 年 \\d+ 月 \\d+ 日、其他 ${y} 年 \\d+ 月 \\d+ 日查過$`));
+  assert.doesNotMatch(filmData('en', { date: `${y}-12-01` }).money.money.footer[0], new RegExp(`, ${y}`));
 });
 
 test('the cold open says home screen 1’s headline with its turn in the same frame, never the joke alone (SPEC-HERO §2.2, §4)', () => {

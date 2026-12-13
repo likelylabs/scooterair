@@ -1,23 +1,23 @@
 {
   "version": 2,
-  "hash": "88af8c53ea703b6c",
+  "hash": "25ec6ea9869c35dd",
   "width": 1080,
   "height": 1920,
   "fps": 25,
   "duration": 139,
   "endCard": 3,
-  "asOf": "2026-11-25",
+  "asOf": "2026-12-01",
   "files": {
     "zh-TW": {
       "file": "scooterair-film-zh.mp4",
-      "bytes": 12086199,
-      "sha256": "9dc9e65bce559544c228248d375c493e94284642039730e7e5e929ddc9d08fa7",
+      "bytes": 12085481,
+      "sha256": "31d7fe322938dbec1cb9a433fb634382cd356ef022aa2a5ba3095f25620a4ad4",
       "frames": 3551
     },
     "en": {
       "file": "scooterair-film-en.mp4",
-      "bytes": 12253848,
-      "sha256": "afd0bd963006dbdf470b616e6ffe19d6bb113f6860bdaea773ef1b7e982f40aa",
+      "bytes": 12232718,
+      "sha256": "7bf357f9c680625eb980630c1fe723133661432dd0013d62ea56526ba39fc03b",
       "frames": 3551
     }
   }

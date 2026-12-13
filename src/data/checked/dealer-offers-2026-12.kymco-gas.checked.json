@@ -1,0 +1,33 @@
+{
+  "group": "kymco-gas",
+  "file": "/tmp/claude-0/-home-user-scooterair/3096f22d-9964-5310-9b6f-44efda6d48e8/scratchpad/dec/research/kymco-gas.checked.json",
+  "checkedOn": "2026-12-01",
+  "decemberPosted": "yes",
+  "verdicts": [
+    {"id": "kymco-news-list-december", "verdict": "confirmed-with-correction", "quoteSeen": "2026年12月GP  125 USB都會版 購車優惠專案 / 活動期間：2026/12/01-2026/12/31(領牌完成) ... 2026年12月新豪邁125鼓煞購車優惠專案 ... 新 K1 特仕版125/150均一價 好事成雙，雙車同價 / 活動期間：2026/12/01-2026/12/31(領牌完成)", "note": "December posts are listed for all three. Correct the slug claim: the news list now links to December slugs (https://www.kymco.com.tw/news/1480-2026年12月GP-125-USB都會版-購車優惠專案 and https://www.kymco.com.tw/news/1482-2026年12月新豪邁125鼓煞購車優惠專案). The old 11月 slug URLs still return 200 with identical content (same article id), so they work, but the source URLs on file should be updated to the 12月 slugs. The K1 link is unchanged (https://www.kymco.com.tw/event2026/k1-sport/). The commented-out 2026/10/30至2026/12/31 is present in an HTML comment on both news pages, as the finder said."},
+    {"id": "kymco-newhaomai-dec-list", "verdict": "confirmed", "quoteSeen": "新豪邁125鼓煞(SZ25AE)汰舊換新最低價48,200元(不含牌險)=建議空車價62,000元-購車金6,500元-汰舊加碼1,400元-汰舊換新貨物稅減徵3,600元-新購車貨物稅減徵2000元-廢車回收300元", "note": "Drum variant SZ25AE; model page motor/freeway lists drum SZ25AE and disc SZ25AG with no price. Prefer the 12月 slug URL."},
+    {"id": "kymco-newhaomai-dec-credit", "verdict": "confirmed", "quoteSeen": "活動期間： 2026/12/01-2026/12/31 (領牌完成) ... 1、購買新豪邁125送購車金6,500元(直扣)。... 3. 優惠購車方案不可與其他優惠方案合併使用。... 5. 本活動限台灣本島。機關車、特販車、網購車及大賣場車不適用。", "note": "All stated conditions seen. Note the credit line names 新豪邁125 generally (not only drum)."},
+    {"id": "kymco-newhaomai-dec-scrap", "verdict": "confirmed", "quoteSeen": "2、新豪邁125汰舊加碼1,400元。... 4. 車主須於 2026/12/01-2026/12/31 領牌完成 ，汰舊車輛須於2026年12月31日前完成報廢，並於六個月內完成國稅局汰舊換新補助申請，經國稅局核定符合補助資格者，方可享有本活動汰舊加碼優惠。", "note": "Scrap-only bonus, not for every buyer. The Haomai page does not say how it is paid (the GP page says 電匯)."},
+    {"id": "kymco-newhaomai-dec-scrap-price", "verdict": "confirmed", "quoteSeen": "汰舊換新最低價48,200元(不含牌險)=建議空車價62,000元-購車金6,500元-汰舊加碼1,400元-汰舊換新貨物稅減徵3,600元-新購車貨物稅減徵2000元-廢車回收300元", "note": "Arithmetic checks: 62000-6500-1400-3600-2000-300=48200. Includes government tax cuts and scrap recycling, so it is not a maker-only price."},
+    {"id": "kymco-newhaomai-dec-theft", "verdict": "confirmed", "quoteSeen": "3. 【丟車贈車】專案活動期間，自民國115年12月1日至民國115年12月31日止。", "note": "Also requires purchase on a regional distributor's instalment plan, Taiwan main island, PDI done."},
+    {"id": "kymco-gp125-dec-list", "verdict": "confirmed", "quoteSeen": "汰舊換新最低價45,600元(不含牌險)=建議空車價59,000元-購車金6,500元- 光陽汰舊再加碼1,400元-汰舊換新貨物稅減徵最高3,200元-新購車貨物稅減徵2000元-廢車回收300元 ... 3. 以上價格不含牌照險、配件及領牌相關規費。", "note": "Variant SJ25ZG (USB都會版); model page also lists disc SJ25ZH, no prices. Prefer the 12月 slug URL."},
+    {"id": "kymco-gp125-dec-credit", "verdict": "confirmed", "quoteSeen": "活動期間： 2026/12/01-2026/12/31 (領牌完成) ... 1、購買GP 125送購車金6,500元。(直扣)", "note": "Confirmed GP page has no no-combination line (its notes 1-7 contain none)."},
+    {"id": "kymco-gp125-dec-scrap", "verdict": "confirmed", "quoteSeen": "2、汰舊加碼1400元。(電匯或各營業區域得以等值替代方案執行) ... 汰舊車輛須於2026年12月31日前完成報廢，並於六個月內完成國稅局汰舊換新補助申請， 經國稅局核定符合補助資格者，方可享有本活動汰舊加碼優惠。", "note": "Paid by wire transfer (not deducted at sale) after approval."},
+    {"id": "kymco-gp125-dec-scrap-price", "verdict": "confirmed", "quoteSeen": "3、GP 125(SJ25ZG )(USB都會版)汰舊換新最低價45,600元(不含牌險)", "note": "Arithmetic checks: 59000-6500-1400-3200-2000-300=45600."},
+    {"id": "kymco-gp125-dec-theft", "verdict": "confirmed", "quoteSeen": "3.【丟車贈車】專案活動期間，自民國115年12月1日至民國115年12月31日止。", "note": ""},
+    {"id": "kymco-k1-dec-list", "verdict": "confirmed", "quoteSeen": "新K1特仕版125/150汰舊換新最低價60,500元(不含牌險)=(建議空車價77,800元-購車金11,000元-汰舊換新貨物稅減徵 4,000元-新購車貨物稅減徵 2,000元-廢車回收300元)(限SZ25BD/SJ30LA)。", "note": "77,800 is the shared list price of 125 (SZ25BD) and 150 (SJ30LA). Model page shows 均一價＄60,500 only, which is the after-scrap/after-tax-cut price, not a list price. The K1 page itself does not say the list price excludes plate/insurance beyond the (不含牌險) on the formula."},
+    {"id": "kymco-k1-dec-credit", "verdict": "confirmed", "quoteSeen": "2026/12/01-2026/12/31(領牌完成) 購買新K1特仕版125/150送購車金11,000元(直扣)。... 以上優惠購車不可與其他優惠方案合併使用。 本活動限台灣本島。機關車、特販車、 網購車及大賣場車不適用。", "note": "No KYMCO scrap bonus on K1, confirmed."},
+    {"id": "kymco-k1-dec-zero-interest", "verdict": "confirmed", "quoteSeen": "分期12期零利率(分期現金同價)。", "note": ""},
+    {"id": "kymco-k1-dec-scrap-price", "verdict": "confirmed", "quoteSeen": "新K1特仕版125/150汰舊換新最低價60,500元(不含牌險)", "note": "Arithmetic checks: 77800-11000-4000-2000-300=60500."},
+    {"id": "kymco-k1-dec-theft", "verdict": "confirmed", "quoteSeen": "【丟車贈車】專案活動期間，自民國 115 年 12 月 1 日至民國 115 年 12 月 31 日止。", "note": ""},
+    {"id": "kymco-dec-main-island-only", "verdict": "confirmed", "quoteSeen": "5. 本活動限台灣本島。機關車、特販車、網購車及大賣場車不適用。", "note": "Same sentence seen on all three pages (K1: 本活動限台灣本島。機關車、特販車、 網購車及大賣場車不適用。). All three also say 各營業區域得以等值替代方案執行 (regions may substitute an equivalent), i.e. the cash amount may not be what a given dealer gives."}
+  ],
+  "extraFacts": [
+    "The news list links the Haomai and GP offers with December slugs: /news/1482-2026年12月新豪邁125鼓煞購車優惠專案 and /news/1480-2026年12月GP-125-USB都會版-購車優惠專案; the 11月-slug URLs serve identical content. Update the source URLs.",
+    "Government scrap-and-replace commodity-tax cut used in the advertised build-up differs by model: Haomai drum 3,600, GP 125 USB 'up to 3,200' (最高3,200), K1 4,000; the GP page's note 6 separately cites the government's 4,000 headline and says actual refunds depend on the Ministry of Finance. If the site computes the scrap price from a flat 4,000 it will not match the makers' 48,200 / 45,600.",
+    "GP scrap bonus is paid by wire transfer (電匯) after tax-office approval, not deducted at sale; Haomai page does not say how its 1,400 is paid.",
+    "Haomai credit and scrap lines name 新豪邁125 generally; only the 48,200 build-up is tied to the drum SZ25AE.",
+    "All three pages: 以官網公告活動結束日為準 and KYMCO reserves the right to change or end the offer."
+  ],
+  "blockedHosts": []
+}

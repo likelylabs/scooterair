@@ -17,6 +17,18 @@ const pinned = JSON.parse(readFileSync(new URL('./pinned/pinned-outputs.json', i
 // Re-pinned on 2026-11-28 (Update 5 facts lane) for data changes only, no engine change: Chiayi
 // City's 2026 money stopped on 2026-08-14 (cases 91-97 lose its lines), and Yilan's delivery-rider
 // project lines were added (cases 112-118 list them as not eligible; no number moves).
+// Re-pinned on 2026-12-01 for the December 2026 dealer-offer re-check, data only, no engine change:
+// KYMCO, SYM and Yamaha posted December offers with November's amounts (2026-12-01..12-31, plate
+// basis, Taiwan's main island only). Cases dated 2026-11-26 and 2026-11-30 move no number; they only
+// list the December offers as not yet valid. Cases dated 2026-12-01 and 2026-12-31 now count them
+// (gasoline net, totals and break-even move; on Kinmen, Penghu and Lienchiang they are listed as not
+// offered there), and ranking 5 (Keelung, a December day) has gasoline net 64,000 -> 57,000 (Jog:
+// Yamaha's 7,000 credit). Cases dated 2027-01-05 list them as ended.
+// Re-pinned again on 2026-12-01 (review fix of that re-check): an ended offer whose next-month
+// successor of the same kind has started is no longer listed as "ended" (purchase.ts), because the
+// November rows contradicted the December offers counted above them. Only `gasoline.excluded` moves,
+// in the 66 cases dated 2026-12-01, 2026-12-31 and 2027-01-05: the November rows go; on 2027-01-05
+// the December rows stay as ended. No amount, total, break-even or ranking changes.
 test('a spread of 154 situations and 7 rankings gives exactly the pinned numbers', () => {
   clearParityCache(econData);
   const now = compute();

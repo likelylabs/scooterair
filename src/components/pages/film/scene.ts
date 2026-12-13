@@ -310,7 +310,7 @@ export interface FilmText {
     heading: string;
     /** the two price tags: the case when you can only swap batteries, then the same case charged at home */
     tags: { head: string; day: { text: string; tone: Tone }; five: { text: string; tone: Tone } }[];
-    /** plain small lines under the tags: 本站計算‧每月騎 300 公里‧價格和補助 11 月 25 日查過, and any confirm line */
+    /** plain small lines under the tags: 本站計算‧每月騎 300 公里‧車價 12 月 1 日、補助 11 月 25 日查過, and any confirm line */
     footer: string[];
     /** 每月騎 300 公里：只算油錢、電費或換電費 */
     perMonth: string;

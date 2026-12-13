@@ -113,7 +113,7 @@ export default copy({
       nothingConfirmed: { 'zh-TW': '{year} 年的補助還沒有確定', en: '{year} subsidies are not confirmed yet' },
     },
     /** Under the tags, plain small text: whose sum it is, the distance and the day the prices were checked. */
-    checked: { 'zh-TW': '{kind}‧每月騎 {km} 公里‧價格和補助 {date}查過', en: '{kind} · {km} km a month · prices and subsidies checked {date}' },
+    checked: { 'zh-TW': '{kind}‧每月騎 {km} 公里‧車價 {prices}、其他 {date}查過', en: '{kind} · {km} km a month · scooter prices checked {prices}, the rest {date}' },
     /** The heading of the three monthly bars (SPEC-MONEY §4.4). */
     perMonth: { 'zh-TW': '每月騎 {km} 公里：只算油錢、電費或換電費', en: 'At {km} km a month: gasoline, electricity or swap fees only' },
     /** The three bars, in this order, with the figures home's monthly screen prints. */

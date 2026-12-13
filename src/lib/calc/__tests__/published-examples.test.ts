@@ -123,10 +123,20 @@ test('Gasoline promotions reproduce the manufacturers\' printed prices', () => {
   assert.equal(at('sym-new-duke-125-drum', null as never), 61500);
   assert.equal(at('yamaha-jog-125'), 46700);
   assert.equal(at('yamaha-jog-125', null as never), 57000);
-  // GP 125 (not in the calculator: no citable fuel economy) from its offer page arithmetic.
+  // The December 2026 re-check: the makers print the same prices for December (KYMCO 48,200 and 60,500,
+  // Yamaha 46,700; checked/dealer-offers-2026-12.*), so the same figures come out on a December day.
+  const dec = (gasolineModel: string, scrap = fourStroke2005) => evaluate(situation({ jurisdiction: 'hualien', gasolineModel, scrap, date: '2026-12-15' })).gasoline.purchase.net.value;
+  assert.equal(dec('kymco-new-haomai-125-drum'), 48200);
+  assert.equal(dec('kymco-k1-125'), 60500);
+  assert.equal(dec('yamaha-jog-125'), 46700);
+  assert.equal(dec('sym-duke-125-drum'), 48700);
+  assert.equal(dec('sym-new-duke-125-drum', null as never), 61500);
+  // GP 125 (not in the calculator: no citable fuel economy) from its offer page arithmetic, month by
+  // month (the November offers stay on file as history beside the December ones).
   const gp = econData.gasModels.find((m) => m.id === 'kymco-gp125-drum');
   assert.ok(gp);
-  assert.equal(gp.listPrice.value - gp.promos.reduce((a, p) => a + p.amount, 0) - gp.goodsTaxScrapCut.value - 2000 - 300, 45600);
+  for (const month of ['2026-11', '2026-12'])
+    assert.equal(gp.listPrice.value - gp.promos.filter((p) => p.validFrom.startsWith(month)).reduce((a, p) => a + p.amount, 0) - gp.goodsTaxScrapCut.value - 2000 - 300, 45600, month);
 });
 
 function amountOf(id: string) {

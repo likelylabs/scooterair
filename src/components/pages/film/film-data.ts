@@ -148,7 +148,9 @@ export function moneyPart({ a, month }: MoneyInput, locale: Locale, o: { withYea
   // The day carries its year when it is not this year's, and always in the MP4 (`withYear`), which is
   // passed on and watched long after the day
   const checkedOn = econData.meta.checkedOn;
-  const footer = [fill(film.hud.checked[locale], { kind: chips.derived.label[locale], km: int(a.km, locale), date: formatDate(checkedOn, locale, !!o.withYear || checkedOn.slice(0, 4) !== a.date.slice(0, 4)) })];
+  const pricesOn = econData.meta.pricesCheckedOn;
+  const yr = (d: string) => !!o.withYear || d.slice(0, 4) !== a.date.slice(0, 4);
+  const footer = [fill(film.hud.checked[locale], { kind: chips.derived.label[locale], km: int(a.km, locale), date: formatDate(checkedOn, locale, yr(checkedOn)), prices: formatDate(pricesOn, locale, yr(pricesOn)) })];
   if (!b.plateSure) footer.push(fill(T.confirmPlate[locale], { model: b.short }));
   if (a.promoUnchecked.gas) {
     const m = a.promoUnchecked.month;
@@ -294,8 +296,9 @@ const memo = new Map<string, FilmData>();
  *              file only goes out of date when the prices are checked again
  */
 export function filmData(locale: Locale, o: { date?: string; asChecked?: boolean } = {}): FilmData {
-  const date = o.asChecked ? econData.meta.checkedOn : o.date;
-  const key = `${locale}|${date ?? 'today'}`;
+  // the MP4 is worked out for the day the prices were last checked (econ meta.pricesCheckedOn)
+  const date = o.asChecked ? econData.meta.pricesCheckedOn : o.date;
+  const key = `${locale}|${date ?? 'today'}|${o.asChecked ? 'mp4' : 'page'}`;
   const hit = memo.get(key);
   if (hit) return hit;
 

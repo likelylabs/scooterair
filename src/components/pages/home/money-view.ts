@@ -113,7 +113,7 @@ export interface HomeWords {
   sheet13: Record<string, string>;
   s14: Record<string, string>;
   sheet14: Record<string, string>;
-  /** the day prices were checked, filled in: 「價格和補助是 11 月 25 日查的。」 */
+  /** the days prices and subsidies were checked, filled in: 「車價 12 月 1 日查，補助 11 月 25 日查」 */
   checked: string;
   /** chart words for the bars: 加油（{gas}）, {model}・{plan} */
   bars: Record<string, string>;
@@ -295,7 +295,8 @@ export function datesShown(p: Pick<HomeMoneyPayload, 'D'>, t: HomeTable, c: Home
 }
 
 /** Date kinds with a one-clause form for the screen (money.ts home.dates `screen-*`); the full sentence stays in the sheet. */
-const screenKey = (d: DateShown): string => (d.kind === 'local-ended' ? 'screen-local-ended' : d.kind === 'gogoro-filing' ? (d.after ? 'screen-gogoro-filing-after' : 'screen-gogoro-filing') : d.kind === 'local-early' ? 'screen-local-early' : '');
+const screenKey = (d: DateShown): string =>
+  d.kind === 'local-ended' ? 'screen-local-ended' : d.kind === 'gogoro-filing' ? (d.after ? 'screen-gogoro-filing-after' : 'screen-gogoro-filing') : d.kind === 'local-early' ? 'screen-local-early' : d.kind === 'purchase' ? (d.others ? 'screen-purchase-others' : 'screen-purchase') : '';
 
 /**
  * The one date on the price screen (§7.2), under the figure: the earliest item of the reader's
@@ -313,7 +314,7 @@ export function screenDateHtml(p: Pick<HomeMoneyPayload, 'D' | 'W'>, t: HomeTabl
   if (!d) return '';
   const loc = p.D.locale;
   const k = screenKey(d);
-  const W = k && p.W.dates[k] ? { ...p.W, dates: { ...p.W.dates, [d.kind === 'gogoro-filing' && d.after ? 'gogoro-filing-after' : d.kind === 'local-ended' ? (d.papers && d.apply ? 'local-ended-papers' : 'local-ended') : d.kind]: p.W.dates[k] } } : p.W;
+  const W = k && p.W.dates[k] ? { ...p.W, dates: { ...p.W.dates, [d.kind === 'gogoro-filing' && d.after ? 'gogoro-filing-after' : d.kind === 'local-ended' ? (d.papers && d.apply ? 'local-ended-papers' : 'local-ended') : d.kind === 'purchase' && d.others ? 'purchase-others' : d.kind]: p.W.dates[k] } } : p.W;
   return `<span data-date-kind="${d.kind}"${'date' in d ? ` data-date="${d.date}"` : ''}>${esc(tidy(loc, dateText(loc, W, d, cellOf(p, t, c))))}</span>`;
 }
 

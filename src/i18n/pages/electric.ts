@@ -79,7 +79,9 @@ export default copy({
     kmLegend: { 'zh-TW': '一個月騎多遠？', en: 'How far do you ride a month?' },
     kmSub: { 'zh-TW': '公里', en: 'km' },
     // the date chip and the price working (opening-view workSide)
-    chipChecked: { 'zh-TW': '價格和補助 {date}查', en: 'prices and subsidies checked {date}' },
+    // December 2026 re-check: only the scooter prices and dealer offers were re-checked; the subsidies,
+    // fuel, electricity and swap fees keep the earlier check day, so each date says what it covers
+    chipChecked: { 'zh-TW': '車價 {prices}查；補助、油價、電費和換電費 {date}查', en: 'scooter prices checked {prices}; subsidies, fuel, electricity and swap fees {date}' },
     workSummary: { 'zh-TW': '怎麼算出來的', en: 'How this was worked out' },
     workList: { 'zh-TW': '原價', en: 'List price' },
     workNone: { 'zh-TW': '沒有可以扣的補助或優惠', en: 'No subsidy or offer to take off' },
@@ -304,8 +306,8 @@ export default copy({
     carried: { 'zh-TW': '上面答過的已經幫你填好，只要補上其他的。', en: 'What you answered above is already filled in; just add the rest.' },
     carriedQ: { 'zh-TW': '已從上面帶入', en: 'Carried over from above' },
     lead: {
-      'zh-TW': '每改一個答案，結果就馬上重算。算的是 {date}買車，價格和補助是 {checked}查的。',
-      en: 'Change any answer and the result is worked out again, for buying on {date}, with the prices and subsidies we checked on {checked}.',
+      'zh-TW': '每改一個答案，結果就馬上重算。算的是 {date}買車，車價是 {prices}查的，補助、油價、電費和換電費是 {checked}查的。',
+      en: 'Change any answer and the result is worked out again, for buying on {date}, with the scooter prices we checked on {prices} and the subsidies, fuel, electricity and swap fees we checked on {checked}.',
     },
     noscript: {
       'zh-TW': '這個計算要開 JavaScript 才會算。沒有也沒關係：下面有幾個預先算好的例子，每一個都有結論，第一個還列出完整的算法。',
@@ -444,7 +446,7 @@ export default copy({
       month: { 'zh-TW': '每個月', en: 'Each month' },
       warn: { 'zh-TW': '提醒', en: 'Warnings' },
     },
-    asOf: { 'zh-TW': '算的是 {date}買車。價格和補助是 {checked}查的；名額的查證日期，寫在每個縣市旁邊。', en: 'For a purchase on {date}; prices and subsidies as checked on {checked}. Each city or county’s spots show their own check date.' },
+    asOf: { 'zh-TW': '算的是 {date}買車。車價是 {prices}查的，補助、油價、電費和換電費是 {checked}查的；名額的查證日期，寫在每個縣市旁邊。', en: 'For a purchase on {date}; scooter prices as checked on {prices}; subsidies, fuel, electricity and swap fees on {checked}. Each city or county’s spots show their own check date.' },
     summary: {
       'zh-TW': '{city}，{scrap}，每月 {km} 公里，{plan}。電動：{ev}；燃油：{gas}。',
       en: '{city}, {scrap}, {km} km a month, {plan}. Electric: {ev}. Gasoline: {gas}.',
@@ -634,7 +636,7 @@ export default copy({
       en: 'Different people, different results, each a complete calculation. The ones where it does not add up come first.',
     },
     tabsLabel: { 'zh-TW': '計算例子', en: 'Worked examples' },
-    before: { 'zh-TW': '在 {deadline}前買車、領牌（{checked}查證的資料）', en: 'Buying and registering by {deadline} (data checked {checked})' },
+    before: { 'zh-TW': '在 {deadline}前買車、領牌（車價 {prices}、其他資料 {checked}查證）', en: 'Buying and registering by {deadline} (scooter prices checked {prices}, everything else {checked})' },
     after: { 'zh-TW': '{from}以後買，2027 年沒有方案時', en: 'Buying from {from}, with no 2027 program' },
     people: {
       judge: {

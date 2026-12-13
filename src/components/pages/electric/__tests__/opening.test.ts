@@ -54,7 +54,9 @@ test('SPEC-MONEY §4.3, T1: the opening and home print one answer table, with th
     assert.deepEqual(cell.no, slimCore(moneyAnswer({ county: 'new-taipei', scrap: 'yes', km: 300, charge: 'no', date: p.from }, 'zh-TW')));
   }
   assert.equal(O.tables[0]['new-taipei'].yes[300].no.car, -2120);
-  assert.equal(O.tables[1]['new-taipei'].yes[300].no.car, -11520);
+  // -11,520 before the December 2026 re-check (the November offers had ended); the December offers
+  // equal November's, so the 1 December period gives the same −2,120 (Yamaha Jog 125 at 46,700)
+  assert.equal(O.tables[1]['new-taipei'].yes[300].no.car, -2120);
   // the precomputed table holds no ledger rows
   assert.equal('eLines' in O.tables[0].kaohsiung.no[150].yes, false);
 });
